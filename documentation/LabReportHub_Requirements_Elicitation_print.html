@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>LabReportHub - Requirements Elicitation Document</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 22mm 18mm 22mm 18mm;
+  }
+
+  body {
+    font-family: "Times New Roman", Times, serif;
+    font-size: 9.8pt;
+    line-height: 1.35;
+    color: #1a1a1a;
+    margin: 0;
+    padding: 0;
+  }
+
+  .title-block {
+    text-align: center;
+    border-bottom: 2px solid #222;
+    padding-bottom: 12px;
+    margin-bottom: 18px;
+  }
+  .discipline-tag {
+    font-size: 9pt;
+    font-weight: bold;
+    color: #666;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+  .main-title {
+    font-size: 20pt;
+    font-weight: bold;
+    color: #111;
+    margin: 0 0 6px 0;
+    line-height: 1.2;
+  }
+  .doc-type {
+    font-size: 13pt;
+    font-weight: bold;
+    color: #444;
+    margin: 0 0 14px 0;
+  }
+
+  table.meta-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0 16px 0;
+    font-size: 9pt;
+  }
+  table.meta-table td {
+    padding: 5px 8px;
+    border: 1px solid #ccc;
+  }
+  table.meta-table td.lbl {
+    font-weight: bold;
+    background: #f4f4f4;
+    width: 32%;
+  }
+
+  h1.sec-title {
+    font-size: 12.5pt;
+    font-weight: bold;
+    color: #111;
+    border-bottom: 1px solid #444;
+    padding-bottom: 3px;
+    margin: 16px 0 8px 0;
+    page-break-after: avoid;
+  }
+
+  h2.subsec-title {
+    font-size: 10.8pt;
+    font-weight: bold;
+    color: #2a2a2a;
+    margin: 10px 0 4px 0;
+    page-break-after: avoid;
+  }
+
+  p {
+    margin: 0 0 7px 0;
+    text-align: justify;
+  }
+
+  ul {
+    margin: 4px 0 8px 20px;
+    padding: 0;
+  }
+  li {
+    margin-bottom: 3px;
+  }
+
+  .table-caption {
+    font-size: 8.5pt;
+    font-weight: bold;
+    font-style: italic;
+    color: #333;
+    margin: 10px 0 3px 0;
+    page-break-after: avoid;
+  }
+
+  table.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 4px 0 12px 0;
+    font-size: 8pt;
+    line-height: 1.2;
+    page-break-inside: auto;
+  }
+  table.data-table tr {
+    page-break-inside: avoid;
+    page-break-after: auto;
+  }
+  table.data-table th {
+    background: #eaeaea;
+    font-weight: bold;
+    color: #000;
+    text-align: left;
+    padding: 4px 6px;
+    border: 1px solid #bbb;
+  }
+  table.data-table td {
+    padding: 4px 6px;
+    border: 1px solid #ccc;
+    vertical-align: top;
+  }
+  table.data-table tr:nth-child(even) td {
+    background: #fafafa;
+  }
+
+  .callout-box {
+    background: #f8f9fa;
+    border-left: 3px solid #333;
+    padding: 6px 10px;
+    margin: 8px 0;
+    font-size: 9pt;
+  }
+</style>
+</head>
+<body>
+
+
+<div class="title-block">
+  <div class="discipline-tag">Academic Software Engineering Specification</div>
+  <div class="main-title">LabReportHub – Medical Test Report Management and Comparison System</div>
+  <div class="doc-type">REQUIREMENTS ELICITATION DOCUMENT</div>
+  <table class="meta-table">
+    <tr><td class="lbl">Document Version:</td><td>Version 1.0 (Final Academic Release)</td></tr>
+    <tr><td class="lbl">Project Discipline:</td><td>Software Requirements Engineering</td></tr>
+    <tr><td class="lbl">Lifecycle Stage:</td><td>Requirements Engineering — Phase 1: Elicitation</td></tr>
+    <tr><td class="lbl">Date of Preparation:</td><td>October 2026</td></tr>
+    <tr><td class="lbl">Primary Methodology:</td><td>Triangulated Strategy (Artifact Analysis + Evolutionary Prototyping + Scenario Modeling)</td></tr>
+    <tr><td class="lbl">System Scope & Boundary:</td><td>Report Storage, Longitudinal Comparison, Vaccine Tracking (Non-Diagnostic Platform)</td></tr>
+  </table>
+</div>
+
+<h1 class="sec-title">1. Introduction and Project Overview</h1>
+<h2 class="subsec-title">1.1 Context and Background</h2>
+<p>In modern healthcare management, individuals frequently undergo diagnostic laboratory tests (such as Complete Blood Counts, Lipid Panels, Blood Glucose tests, and Renal Function tests) and receive routine vaccinations across multiple independent diagnostic centers, clinics, and hospitals. Historically, these diagnostic records and immunization cards are issued as physical paper printouts or isolated digital documents. Over time, physical paper documents deteriorate, become disorganized, or are misplaced altogether. Furthermore, because different clinical laboratories utilize disparate reporting formats, differing biological reference intervals, and varying units of measurement, patients face considerable difficulty tracking physiological indicators longitudinally. When consulting new physicians, patients must physically transport heavy paper folders, risking loss of critical medical history. In addition, patients frequently miss follow-up test deadlines (such as quarterly diabetic HbA1c reviews) and multi-dose vaccine boosters.</p>
+<h2 class="subsec-title">1.2 Project Scope: LabReportHub</h2>
+<p>LabReportHub is a patient-centered, responsive web application engineered to solve these challenges. The system empowers users to securely store, organize, search, view, compare, and share their medical test reports and vaccine records from any device. Key system capabilities include multi-format report upload (PDF, PNG, JPG), simulated camera capture for physical reports and vaccine cards on mobile devices, an editable verification workflow for extracted parameters, longitudinal comparison tables with multi-point trendline graphs, immunization dose tracking, scheduled repeat-test and vaccine booster reminders with configurable lead times, and time-limited, PIN-protected report sharing for consulting doctors.</p>
+<h2 class="subsec-title">1.3 Explicit Non-Diagnostic System Boundary</h2>
+<p>It is a core engineering principle that LabReportHub is strictly a medical report management and comparison platform, NOT a medical diagnosis tool. The system organizes, standardizes, and visualizes historical test results and highlights whether observed values fall outside lab-defined reference ranges. However, it does not interpret clinical meaning, predict medical conditions, provide therapeutic suggestions, or replace licensed medical advice. Prominent medical disclaimer banners are integrated across the application to reinforce this boundary.</p>
+<h1 class="sec-title">2. Purpose of Requirements Elicitation</h1>
+<h2 class="subsec-title">2.1 Role in Requirements Engineering</h2>
+<p>Requirements elicitation constitutes the foundational phase of the software engineering life cycle. Its primary purpose is to uncover, extract, understand, and document the genuine operational needs, constraints, and expectations of all stakeholders. Rather than relying on assumptions, a structured elicitation process ensures that software specifications reflect realistic user workflows, authentic medical laboratory data structures, and practical technical boundaries.</p>
+<h2 class="subsec-title">2.2 Objectives for LabReportHub</h2>
+<p>For LabReportHub, the elicitation process specifically aims to:
+• Identify user pain points regarding physical report preservation, multi-lab formatting differences, and appointment scheduling.
+• Determine the essential attributes comprising laboratory test reports (test names, dates, parameters, observed values, reference ranges, units) and immunization cards.
+• Define usability expectations across desktop computers, tablets, and smartphones, ensuring full accessibility on narrow screens.
+• Establish boundaries between the current functional frontend prototype and proposed future production services.
+• Formulate verifiable functional and non-functional requirements that serve as the baseline for system analysis, design, and testing.</p>
+<h1 class="sec-title">3. Stakeholders</h1>
+<h2 class="subsec-title">3.1 Stakeholder Identification and Classification</h2>
+<p>Stakeholders represent any individuals, groups, or entities that influence or are influenced by the system. In the context of LabReportHub, stakeholders are classified into five distinct categories:</p>
+<div class="table-caption">Table 3.1: Stakeholder Classification and Profile Matrix</div>
+<table class="data-table"><thead><tr>
+<th>Stakeholder Group</th>
+<th>Representative Role</th>
+<th>Primary Responsibilities / Goals</th>
+<th>Key Concerns & Interests</th>
+</tr></thead><tbody>
+<tr>
+<td>Primary End Users</td>
+<td>Patients, Individuals, Family Caregivers</td>
+<td>Upload/photograph medical reports and vaccine cards; track test parameters over time; receive reminders; share records with doctors.</td>
+<td>Ease of use, mobile convenience, privacy of sensitive health data, preventing accidental loss of medical records.</td>
+</tr>
+<tr>
+<td>Secondary Users</td>
+<td>Consulting Healthcare Providers (Physicians/Specialists)</td>
+<td>Review patient-shared historical test records and vaccine status during medical consultations.</td>
+<td>Rapid access without account creation friction; clarity of parameter trends; verified lab origins; time-limited access.</td>
+</tr>
+<tr>
+<td>External Entities</td>
+<td>Diagnostic Centers and Hospitals</td>
+<td>Primary source of paper and electronic diagnostic reports and vaccination certificates.</td>
+<td>Maintaining report integrity; accurate representation of lab reference ranges and measurement units.</td>
+</tr>
+<tr>
+<td>Academic Evaluators</td>
+<td>Faculty Instructors & Project Review Committee</td>
+<td>Assess software engineering methodology, elicitation rigor, standards adherence, traceability, and prototype verification.</td>
+<td>Compliance with academic software engineering standards (IEEE/ISO/IEC 29148); absence of fabricated empirical claims.</td>
+</tr>
+<tr>
+<td>System Developers</td>
+<td>Software Engineering Project Team</td>
+<td>Design, implement, test, and document the responsive React/Vite prototype and plan production enhancements.</td>
+<td>Technical feasibility, responsive design ergonomics, maintainable code architecture, testability of requirements.</td>
+</tr>
+</tbody></table>
+<h1 class="sec-title">4. Possible Elicitation Techniques Considered</h1>
+<h2 class="subsec-title">4.1 Overview of Candidate Techniques</h2>
+<p>To elicit comprehensive requirements for LabReportHub, the project team evaluated several standard software engineering elicitation techniques. Each technique was examined with respect to its methodology, expected benefits, and practical limitations in an academic software development setting.</p>
+<div class="table-caption">Table 4.1: Comparative Analysis of Considered Requirements Elicitation Techniques</div>
+<table class="data-table"><thead><tr>
+<th>Technique</th>
+<th>Description</th>
+<th>Potential Advantages</th>
+<th>Limitations & Risks for LabReportHub</th>
+</tr></thead><tbody>
+<tr>
+<td>Technique 1: Direct Stakeholder Interviews</td>
+<td>One-on-one formal or semi-structured discussions with patients and practicing doctors.</td>
+<td>Provides rich qualitative insights into personal frustrations with paper records.</td>
+<td>Clinical professionals have severe scheduling constraints; formal clinical interviews require institutional ethics board clearance; high risk of subjective bias.</td>
+</tr>
+<tr>
+<td>Technique 2: Questionnaires and Surveys</td>
+<td>Distributing structured digital questionnaires to a large sample of general individuals.</td>
+<td>Capable of gathering broad quantitative statistics regarding how often people misplace reports.</td>
+<td>Questions are static and cannot capture detailed laboratory data structures; low response quality; tempting to fabricate numbers if response rates are low (explicitly banned).</td>
+</tr>
+<tr>
+<td>Technique 3: Document and Artifact Analysis</td>
+<td>Detailed technical inspection of authentic diagnostic test reports, lab formats, WHO vaccine cards, and clinical reporting conventions.</td>
+<td>Directly reveals ground-truth data attributes: parameter names, biological reference intervals, units (mg/dL, mmol/L), dose sequences, and visual layouts.</td>
+<td>Static inspection alone does not reveal interactive usability preferences or mobile navigation expectations.</td>
+</tr>
+<tr>
+<td>Technique 4: Evolutionary Prototyping</td>
+<td>Iteratively constructing interactive, high-fidelity UI components (React/Vite) representing core workflows.</td>
+<td>Allows immediate hands-on validation of desktop and mobile layouts, camera capture, verification modals, and responsive comparison charts.</td>
+<td>Requires rapid development effort; potential risk of stakeholders mistaking a frontend prototype for a finished production system.</td>
+</tr>
+<tr>
+<td>Technique 5: Scenario-Based Task Walkthroughs</td>
+<td>Constructing concrete, step-by-step patient scenarios (e.g. chronic diabetic monitoring, vaccine dose series) and tracing system interactions.</td>
+<td>Ensures that end-to-end user journeys are logical, coherent, and free of workflow dead-ends.</td>
+<td>Relies on realistic scenario modeling; must be paired with concrete data artifacts to ensure biological accuracy.</td>
+</tr>
+<tr>
+<td>Technique 6: Direct Observation (Ethnography)</td>
+<td>Shadowing patients and receptionists in hospital diagnostic departments and waiting rooms.</td>
+<td>Observes authentic physical document handover in real time.</td>
+<td>Violates hospital privacy protocols; ethically inappropriate without hospital administration consent; inefficient for software logic.</td>
+</tr>
+</tbody></table>
+<h1 class="sec-title">5. Requirement Elicitation Approach Selection Process</h1>
+<h2 class="subsec-title">5.1 Evaluation Framework and Decision Criteria</h2>
+<p>Selecting an appropriate elicitation methodology is a critical engineering decision that dictates the validity, rigor, and feasibility of the resulting specifications. For an academic software engineering project focused on health information management, the project team formulated four strict evaluation criteria to assess each candidate technique:</p>
+<p>1. Academic and Ethical Feasibility: The method must adhere strictly to academic research ethics, avoiding unauthorized access to private clinical records, hospital wards, or unconsented human subject experimentation.
+2. Domain Realism and Data Accuracy: The method must yield exact, standardized laboratory data structures (parameters, units, biological intervals, vaccine schedules) without speculative guesswork.
+3. Rapid Iterative UX Validation: The method must provide actionable feedback on interface ergonomics, responsive smartphone layouts, touch targets, and visual comparison graphs.
+4. Traceability and Empirical Verifiability: Every identified requirement must be traceable to concrete artifacts or observable interactions, eliminating unverified claims or invented survey statistics.</p>
+<div class="table-caption">Table 5.1: Elicitation Technique Decision Matrix</div>
+<table class="data-table"><thead><tr>
+<th>Elicitation Technique</th>
+<th>Ethical Feasibility (Weight: 25%)</th>
+<th>Domain Realism (Weight: 30%)</th>
+<th>UX Validation (Weight: 25%)</th>
+<th>Verifiability (Weight: 20%)</th>
+<th>Overall Suitability</th>
+</tr></thead><tbody>
+<tr>
+<td>Interviews</td>
+<td>Moderate (Ethics clearance needed)</td>
+<td>Moderate (Subjective recall)</td>
+<td>Low (Abstract dialogue)</td>
+<td>Moderate</td>
+<td>Medium (60%)</td>
+</tr>
+<tr>
+<td>Questionnaires / Surveys</td>
+<td>Moderate (Risk of bias)</td>
+<td>Low (Oversimplified data)</td>
+<td>Low (No interaction)</td>
+<td>Low (Prone to fabrication)</td>
+<td>Low (45%)</td>
+</tr>
+<tr>
+<td>Document / Artifact Analysis</td>
+<td>High (De-identified public samples)</td>
+<td>Very High (Exact lab standards)</td>
+<td>Low (Static documents)</td>
+<td>Very High (Concrete artifacts)</td>
+<td>High (82%)</td>
+</tr>
+<tr>
+<td>Evolutionary Prototyping</td>
+<td>High (Self-contained software)</td>
+<td>High (Interactive validation)</td>
+<td>Very High (Desktop/Mobile UX)</td>
+<td>High (Direct code inspection)</td>
+<td>Very High (90%)</td>
+</tr>
+<tr>
+<td>Scenario Task Walkthroughs</td>
+<td>High (Controlled modeling)</td>
+<td>High (Simulated clinical flows)</td>
+<td>High (End-to-end paths)</td>
+<td>High (Verifiable logic)</td>
+<td>High (85%)</td>
+</tr>
+<tr>
+<td>Observation (Ethnography)</td>
+<td>Very Low (Hospital privacy issues)</td>
+<td>High (Real clinical setting)</td>
+<td>Low (Passive viewing)</td>
+<td>Moderate</td>
+<td>Unacceptable (35%)</td>
+</tr>
+</tbody></table>
+<h1 class="sec-title">6. Selected Approach and Justification for Choosing It</h1>
+<h2 class="subsec-title">6.1 The Selected Multi-Method Elicitation Strategy</h2>
+<p>Based on the evaluation matrix in Section 5, the project team selected a Triangulated Elicitation Strategy combining three complementary, academically sound methods:</p>
+<p>1. Document and Artifact Analysis: Thorough examination of de-identified physical diagnostic laboratory reports, digital PDF test results (CBC, Lipid Panel, HbA1c, Renal Profile), and standardized WHO/EPI vaccination cards.
+2. Scenario-Based Persona Modeling: Formulating structured patient scenarios representing core use cases, including chronic condition monitoring (e.g. 6-month diabetic HbA1c and lipid tracking) and multi-dose immunization schedules.
+3. Evolutionary Prototyping: Constructing an interactive, high-fidelity React 18 + Vite web prototype to elicit and refine interactive behaviors, touch-friendly mobile layouts, verification modals, and responsive comparison charts.</p>
+<h2 class="subsec-title">6.2 Justification for LabReportHub</h2>
+<p>This combined approach is uniquely suited for LabReportHub for several compelling reasons:</p>
+<ul>
+  <li>Domain-Accurate Data Architecture: Diagnostic medicine operates under rigorous international conventions. Directly analyzing real laboratory report artifacts provided exact parameter names (e.g., Hemoglobin, Fasting Blood Sugar, Total Cholesterol, Serum Creatinine), standard units (g/dL, mg/dL, mmol/L), and biological reference intervals. This ensured that the system data model reflects genuine clinical realities without requiring intrusive interviews.</li>
+</ul>
+<ul>
+  <li>Tangible Ergonomic Feedback on Mobile and Desktop: Abstract functional descriptions cannot adequately specify how a complex comparison table or a multi-parameter graph should behave on a narrow 375px smartphone screen. Developing an interactive React/Vite prototype allowed the team to immediately discover usability bottlenecks, such as the need for card-based table reflow, minimum 44x44px touch targets, camera photo upload simulation, and sticky navigation.</li>
+</ul>
+<ul>
+  <li>Solving Human-in-the-Loop Verification: Artifact analysis revealed that automated optical character recognition (OCR) frequently misreads low-resolution phone photos or complex tabular layouts. This insight directly drove the requirement for an interactive verification modal where users review and edit extracted values before database persistence.</li>
+</ul>
+<ul>
+  <li>Ethical and Academic Integrity: This methodology requires no unauthorized clinical human experimentation, protects patient privacy through de-identified samples, and produces 100% auditable, verifiable requirements free of fabricated survey metrics.</li>
+</ul>
+<h1 class="sec-title">7. How Functional and Non-Functional Requirements Were Identified</h1>
+<h2 class="subsec-title">7.1 Identification Process for Functional Requirements</h2>
+<p>Functional requirements were identified by systematically decomposing patient health management journeys into distinct operational stages:</p>
+<ul>
+  <li>Ingestion and Capture: Analyzing paper lab reports and immunization cards revealed the need for multi-format upload (PDF, JPG, PNG) and smartphone camera photo capture. Realizing OCR vulnerabilities led to the requirement for an editable verification grid before saving (FR-UPL-01..04, FR-SCAN-01..04).</li>
+</ul>
+<ul>
+  <li>Record Organization and Search: Reviewing patient collections of dozens of tests led to requirements for automated categorization (Hematology, Diabetes, Lipid, Renal, Thyroid), date sorting, diagnostic center indexing, and instant keyword filtering (FR-DASH-01..04, FR-REP-01..06).</li>
+</ul>
+<ul>
+  <li>Longitudinal Comparison: Examining physician consultation workflows demonstrated that doctors do not evaluate numbers in isolation; they evaluate trends over time. This elicited the requirement for selecting up to 3 reports, parameter normalization, delta calculations, and multi-point interactive trendline charts (FR-CMP-01..06).</li>
+</ul>
+<ul>
+  <li>Immunization Tracking: Inspecting WHO vaccination cards identified the requirement for tracking specific dose numbers (Dose 1, Dose 2, Booster), administration dates, next due dates, and status classification (Completed, Upcoming, Reminder Set) (FR-VAX-01..12).</li>
+</ul>
+<ul>
+  <li>Preventative Health Reminders: Analyzing chronic disease monitoring protocols elicited the requirement for repeat-test reminders (e.g. 3-month HbA1c, 6-month CBC) and vaccine booster alerts with five configurable advance notice intervals (FR-REM-01..07, FR-NOTIF-01..05).</li>
+</ul>
+<ul>
+  <li>Secure Sharing: Analyzing specialist consultation visits identified the requirement for selective report sharing, configurable expiration periods (24h, 7d, 30d), optional 4-to-6 digit PIN protection, and instant link revocation (FR-SHR-01..05).</li>
+</ul>
+<ul>
+  <li>Mobile Accessibility: Smartphone usage patterns elicited requirements for mobile responsive layouts, touch-friendly navigation, stacked comparison tables, and mobile camera integration (FR-MOB-01..08).</li>
+</ul>
+<h2 class="subsec-title">7.2 Identification Process for Non-Functional Requirements</h2>
+<p>Non-functional requirements were established by mapping health information system constraints against the ISO/IEC 25010 software quality model:
+• Security and Privacy: Sensitive personal health information mandates strict tenant isolation, encrypted transport (HTTPS), hashed passwords, and expiring access tokens (NFR-SEC-01..02, NFR-PRIV-01..02).
+• Usability and Ergonomics: The system must be usable by non-technical patients of all ages, adhering to WCAG 2.1 AA contrast ratios (>= 4.5:1), standard touch targets (>= 44x44px), and 3-click primary task navigation (NFR-USAB-01..02, NFR-MOB-02).
+• Mobile Usability: The application must adapt fluidly to screen widths ranging from 360px to 1024px+ without requiring horizontal page scrolling or pinch-to-zoom (NFR-MOB-01).
+• Performance: Client-side routing and chart updates must complete within 200 ms, with search queries executing under 50 ms (NFR-PERF-01..02).
+• Safety Disclaimers: Non-diagnostic legal boundaries necessitate prominent disclaimers clarifying that comparison graphs are historical logs, not medical diagnoses (NFR-SAFE-01).</p>
+<h1 class="sec-title">8. Summary of Elicited Requirements</h1>
+<h2 class="subsec-title">8.1 Comprehensive Elicited Requirements Catalog</h2>
+<p>The requirements elicited through document analysis, scenario modeling, and evolutionary prototyping are summarized in Table 8.1. Each requirement is assigned a formal identifier, functional category, statement of obligation, elicitation source, and implementation priority.</p>
+<div class="table-caption">Table 8.1: Summary Catalog of Elicited Requirements</div>
+<table class="data-table"><thead><tr>
+<th>Requirement ID</th>
+<th>Functional Area</th>
+<th>Elicited Requirement Statement</th>
+<th>Elicitation Source</th>
+<th>Priority</th>
+</tr></thead><tbody>
+<tr>
+<td>FR-AUTH-01</td>
+<td>Authentication</td>
+<td>The system shall allow users to register with name, email, and password.</td>
+<td>Persona Walkthrough</td>
+<td>Must Have</td>
+</tr>
+<tr>
+<td>FR-AUTH-02</td>
+<td>Authentication</td>
+<td>The system shall authenticate users and maintain protected session boundaries.</td>
+<td>Prototyping</td>
+<td>Must Have</td>
+</tr>
+<tr>
+<td>FR-PROF-01</td>
+<td>Profile Management</td>
+<td>The system shall store demographic and biometric profile data (blood group, height, weight).</td>
+<td>Document Analysis</td>
+<td>Must Have</td>
+</tr>
+<tr>
+<td>FR-DASH-01</td>
+<td>Dashboard</td>
+<td>The system shall provide aggregate health metric counters (Total Reports, Tests, Vaccines).</td>
+<td>Prototyping</td>
+<td>Must Have</td>
+</tr>
+<tr>
+<td>FR-DASH-05</td>
+<td>Dashboard</td>
+<td>The system shall display upcoming medical test and vaccine reminders ordered by urgency.</td>
+<td>Scenario Walkthrough</td>
+<td>Must Have</td>
+</tr>
+<tr>
+<td>FR-UPL-01</td>
+<td>Report Ingestion</td>
+<td>The system shall allow uploading medical reports in PDF, JPG, and PNG formats (<= 10MB).</td>
+<td>Document Analysis</td>
+<td>Must Have</td>
+</tr>
+<tr>
+<td>FR-SCAN-01</td>
+<td>Extraction & Verification</td>
+<td>The system shall extract or simulate extraction of test parameters and reference ranges.</td>
+<td>Artifact Inspection</td>
+<td>Must Have</td>
+</tr>
+<tr>
+<td>FR-SCAN-02</td>
+<td>Extraction & Verification</td>
+<td>The system shall provide an editable verification modal for users to adjust values before saving.</td>
+<td>Prototyping (UX Issue)</td>
+<td>Must Have</td>
+</tr>
+<tr>
+<td>FR-REP-01</td>
+<td>Report Management</td>
+<td>The system shall index reports with test date, diagnostic center, and test category.</td>
+<td>Document Analysis</td>
+<td>Must Have</td>
+</tr>
+<tr>
+<td>FR-REP-03</td>
+<td>Catalog Search</td>
+<td>The system shall allow real-time filtering of reports by test name, center, and date.</td>
+<td>Prototyping</td>
+<td>Must Have</td>
+</tr>
+<tr>
+<td>FR-CMP-01</td>
+<td>Comparison</td>
+<td>The system shall allow selecting up to 3 reports of the same type for side-by-side comparison.</td>
+<td>Scenario Walkthrough</td>
+<td>Must Have</td>
+</tr>
+<tr>
+<td>FR-CMP-03</td>
+<td>Comparison</td>
+<td>The system shall calculate numerical differences and percent changes across historical dates.</td>
+<td>Scenario Walkthrough</td>
+<td>Must Have</td>
+</tr>
+<tr>
+<td>FR-CMP-04</td>
+<td>Comparison</td>
+<td>The system shall render multi-point trendline graphs displaying parameter progression over time.</td>
+<td>Prototyping</td>
+<td>Must Have</td>
+</tr>
+<tr>
+<td>FR-VAX-01</td>
+<td>Vaccine Registry</td>
+<td>The system shall maintain an immunization registry tracking vaccine name, dose, and dates.</td>
+<td>WHO Card Analysis</td>
+<td>Must Have</td>
+</tr>
+<tr>
+<td>FR-VAX-04</td>
+<td>Vaccine Scanning</td>
+<td>The system shall support uploading vaccine card photos or capturing cards via mobile camera.</td>
+<td>Prototyping & Artifact</td>
+<td>Should Have</td>
+</tr>
+<tr>
+<td>FR-VAX-08</td>
+<td>Vaccine Status</td>
+<td>The system shall categorize vaccine doses into Completed, Upcoming, and Reminder Set.</td>
+<td>Scenario Walkthrough</td>
+<td>Must Have</td>
+</tr>
+<tr>
+<td>FR-REM-03</td>
+<td>Reminders</td>
+<td>The system shall allow scheduling repeat-test reminders linked to specific lab categories.</td>
+<td>Scenario Walkthrough</td>
+<td>Must Have</td>
+</tr>
+<tr>
+<td>FR-REM-05</td>
+<td>Reminders</td>
+<td>The system shall support 5 advance notice intervals (Same day, 1 day, 3 days, 1 week, 1 month).</td>
+<td>Scenario Walkthrough</td>
+<td>Must Have</td>
+</tr>
+<tr>
+<td>FR-NOTIF-01</td>
+<td>Notifications</td>
+<td>The system shall maintain an in-app notification center with an unread badge indicator.</td>
+<td>Prototyping</td>
+<td>Must Have</td>
+</tr>
+<tr>
+<td>FR-SHR-01</td>
+<td>Doctor Sharing</td>
+<td>The system shall allow users to select specific reports to share with a consulting physician.</td>
+<td>Persona Walkthrough</td>
+<td>Must Have</td>
+</tr>
+<tr>
+<td>FR-SHR-03</td>
+<td>Sharing Security</td>
+<td>The system shall support configurable link expiration durations (24h, 7d, 30d).</td>
+<td>Scenario Walkthrough</td>
+<td>Must Have</td>
+</tr>
+<tr>
+<td>FR-SHR-04</td>
+<td>Sharing Security</td>
+<td>The system shall support an optional 4-to-6 digit numeric PIN to unlock shared records.</td>
+<td>Prototyping</td>
+<td>Should Have</td>
+</tr>
+<tr>
+<td>FR-MOB-01</td>
+<td>Mobile Support</td>
+<td>The system shall be accessible through compatible mobile web browsers on smartphones.</td>
+<td>Prototyping</td>
+<td>Must Have</td>
+</tr>
+<tr>
+<td>FR-MOB-02</td>
+<td>Mobile Support</td>
+<td>The system shall adapt navigation, forms, cards, tables, and charts to mobile screen sizes.</td>
+<td>Prototyping</td>
+<td>Must Have</td>
+</tr>
+<tr>
+<td>FR-MOB-04</td>
+<td>Mobile Support</td>
+<td>The system shall allow users to capture photos of reports and vaccine cards using device cameras.</td>
+<td>Mobile UX Analysis</td>
+<td>Should Have</td>
+</tr>
+<tr>
+<td>FR-MOB-07</td>
+<td>Mobile Support</td>
+<td>The system shall render comparison tables and trendline charts on small screens without cutoffs.</td>
+<td>Prototyping</td>
+<td>Must Have</td>
+</tr>
+<tr>
+<td>NFR-SEC-01</td>
+<td>Security</td>
+<td>The system shall enforce HTTPS encryption and secure password handling.</td>
+<td>Standards Review</td>
+<td>Must Have</td>
+</tr>
+<tr>
+<td>NFR-PRIV-01</td>
+<td>Privacy</td>
+<td>Patients shall access only their own medical records, preventing cross-user data leakage.</td>
+<td>Standards Review</td>
+<td>Must Have</td>
+</tr>
+<tr>
+<td>NFR-USAB-01</td>
+<td>Usability</td>
+<td>The user interface shall maintain a contrast ratio >= 4.5:1 (WCAG 2.1 AA).</td>
+<td>Prototyping</td>
+<td>Must Have</td>
+</tr>
+<tr>
+<td>NFR-MOB-01</td>
+<td>Mobile Usability</td>
+<td>The application shall adapt seamlessly to smartphone screen viewports (360px–480px).</td>
+<td>Prototyping</td>
+<td>Must Have</td>
+</tr>
+<tr>
+<td>NFR-SAFE-01</td>
+<td>Medical Safety</td>
+<td>The system shall display visible disclaimers clarifying that comparison data is not medical advice.</td>
+<td>Legal Review</td>
+<td>Must Have</td>
+</tr>
+</tbody></table>
+<h1 class="sec-title">9. Limitations and Assumptions</h1>
+<h2 class="subsec-title">9.1 Academic Prototype Scope Limitations</h2>
+<p>It is essential to clarify the operational boundary between the current software engineering prototype and a commercial production deployment. The existing LabReportHub system is an academic frontend prototype developed using React 18 and Vite. It utilizes in-memory component state and browser localStorage to persist demo accounts, test records, vaccination entries, and reminder notifications. OCR scanning is demonstrated through simulated extraction routines that populate the verification modal with realistic clinical parameters. Real production deployment would require an automated server-side OCR pipeline (e.g., Tesseract/AWS Textract), a persistent relational database (e.g., PostgreSQL), and external SMS/email delivery gateways.</p>
+<h2 class="subsec-title">9.2 Operational Assumptions</h2>
+<p>The requirements elicitation process operated under the following standard assumptions:
+• Client Environment: Users access the system using modern standards-compliant web browsers (Google Chrome, Mozilla Firefox, Apple Safari, Microsoft Edge) supporting HTML5, CSS Flexbox/Grid, and modern JavaScript.
+• Mobile Hardware: Smartphone users possess devices with responsive viewports (minimum 360px width) and integrated camera hardware capable of capturing legible photos of printed documents.
+• User Competency: End users possess basic digital literacy required to operate a web browser, upload files, and navigate forms.
+• Document Legibility: Paper medical reports and vaccination cards submitted for upload possess sufficient contrast and clarity to permit human verification and optical character recognition.</p>
+
+</body>
+</html>

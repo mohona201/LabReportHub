@@ -1,0 +1,1707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Requirements Analysis Document for ClassMate AI</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 20mm 18mm 20mm 18mm;
+  }
+  body {
+    font-family: 'Times New Roman', Times, serif;
+    font-size: 11pt;
+    line-height: 1.25;
+    color: #000;
+    background: #fff;
+    margin: 0;
+    padding: 0;
+  }
+  .page-break {
+    page-break-before: always;
+  }
+  h1 {
+    font-size: 15pt;
+    font-weight: bold;
+    text-transform: uppercase;
+    margin-top: 18pt;
+    margin-bottom: 8pt;
+    page-break-after: avoid;
+    border-bottom: 1px solid #000;
+    padding-bottom: 3pt;
+  }
+  h2 {
+    font-size: 13pt;
+    font-weight: bold;
+    margin-top: 14pt;
+    margin-bottom: 6pt;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 11.5pt;
+    font-weight: bold;
+    margin-top: 10pt;
+    margin-bottom: 4pt;
+    page-break-after: avoid;
+  }
+  p {
+    margin-top: 0;
+    margin-bottom: 6pt;
+    text-align: justify;
+    text-justify: inter-word;
+  }
+  ul, ol {
+    margin-top: 2pt;
+    margin-bottom: 6pt;
+    padding-left: 20pt;
+  }
+  li {
+    margin-bottom: 3pt;
+    text-align: justify;
+  }
+  .title-page {
+    text-align: center;
+    padding-top: 50pt;
+    padding-bottom: 30pt;
+    page-break-after: always;
+  }
+  .title-page .inst {
+    font-size: 13pt;
+    font-weight: bold;
+    margin-bottom: 4pt;
+  }
+  .title-page .dept {
+    font-size: 11pt;
+    margin-bottom: 40pt;
+  }
+  .title-page .doc-title {
+    font-size: 18pt;
+    font-weight: bold;
+    letter-spacing: 0.5px;
+    margin-bottom: 12pt;
+  }
+  .title-page .project-name {
+    font-size: 14pt;
+    font-weight: bold;
+    margin-bottom: 8pt;
+  }
+  .title-page .project-sub {
+    font-size: 12pt;
+    font-style: italic;
+    margin-bottom: 70pt;
+  }
+  .title-page .meta-block {
+    font-size: 11pt;
+    line-height: 1.5;
+    margin-bottom: 50pt;
+  }
+  .toc-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 3pt;
+    font-size: 10pt;
+  }
+  .toc-title {
+    background: #fff;
+    padding-right: 5pt;
+  }
+  .toc-dots {
+    flex-grow: 1;
+    border-bottom: 1px dotted #666;
+    margin: 0 5pt 3pt 5pt;
+  }
+  .toc-page {
+    background: #fff;
+    padding-left: 5pt;
+    font-weight: bold;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8pt;
+    margin-bottom: 10pt;
+    font-size: 9pt;
+    page-break-inside: auto;
+  }
+  tr {
+    page-break-inside: avoid;
+    page-break-after: auto;
+  }
+  th, td {
+    border: 1px solid #000;
+    padding: 4.5pt 5.5pt;
+    vertical-align: top;
+    text-align: left;
+  }
+  th {
+    font-weight: bold;
+    background-color: #f7f7f7;
+  }
+  .table-caption {
+    font-weight: bold;
+    font-size: 10pt;
+    margin-top: 10pt;
+    margin-bottom: 3pt;
+  }
+  pre {
+    background: #fbfbfb;
+    border: 1px solid #333;
+    padding: 8pt;
+    font-family: 'Courier New', monospace;
+    font-size: 8.5pt;
+    line-height: 1.15;
+    overflow-x: auto;
+    page-break-inside: avoid;
+    margin-top: 6pt;
+    margin-bottom: 8pt;
+  }
+  .note {
+    font-style: italic;
+    font-size: 9.5pt;
+    margin-top: 3pt;
+    margin-bottom: 8pt;
+  }
+</style>
+</head>
+<body>
+
+<div class="title-page">
+  <div class="inst">[Institution / University Name]</div>
+  <div class="dept">[Department of Computer Science and Engineering]<br>[Course Name / Code: Software Engineering / Requirements Engineering]</div>
+
+  <div class="doc-title">REQUIREMENTS ANALYSIS DOCUMENT</div>
+  <div class="project-name">Project: ClassMate AI</div>
+  <div class="project-sub">A Multilingual AI Lecture Assistant for Intelligent Lecture Analysis and Study Notes</div>
+
+  <div class="meta-block">
+    <strong>Prepared By:</strong><br>
+    [Student Name(s) and ID(s)]<br><br>
+    <strong>Supervised By:</strong><br>
+    [Supervisor Name and Designation]<br>
+    [Department of Computer Science and Engineering]<br><br>
+    <strong>Submission Date:</strong> [Submission Date: October 2026]<br>
+    <strong>Document Version:</strong> 1.0 (Academic Requirements Engineering Submission)
+  </div>
+</div>
+
+<div class="page-break"></div>
+<h1>TABLE OF CONTENTS</h1>
+<div class="toc-row"><span class="toc-title">1.0 Introduction</span><span class="toc-dots"></span><span class="toc-page">3</span></div>
+<div class="toc-row" style="padding-left: 15pt;"><span class="toc-title">1.1 Document Purpose</span><span class="toc-dots"></span><span class="toc-page">3</span></div>
+<div class="toc-row" style="padding-left: 15pt;"><span class="toc-title">1.2 Relationship to Requirements Elicitation Document</span><span class="toc-dots"></span><span class="toc-page">3</span></div>
+<div class="toc-row"><span class="toc-title">2.0 System Overview</span><span class="toc-dots"></span><span class="toc-page">3</span></div>
+<div class="toc-row" style="padding-left: 15pt;"><span class="toc-title">2.1 System Description and Core Mission</span><span class="toc-dots"></span><span class="toc-page">3</span></div>
+<div class="toc-row" style="padding-left: 15pt;"><span class="toc-title">2.2 Educational Need and Value Proposition</span><span class="toc-dots"></span><span class="toc-page">4</span></div>
+<div class="toc-row"><span class="toc-title">3.0 Scope of the System</span><span class="toc-dots"></span><span class="toc-page">4</span></div>
+<div class="toc-row" style="padding-left: 15pt;"><span class="toc-title">3.1 Current Planned Scope</span><span class="toc-dots"></span><span class="toc-page">4</span></div>
+<div class="toc-row" style="padding-left: 15pt;"><span class="toc-title">3.2 Scope of Existing Frontend Prototype</span><span class="toc-dots"></span><span class="toc-page">5</span></div>
+<div class="toc-row" style="padding-left: 15pt;"><span class="toc-title">3.3 Proposed Backend and Infrastructure Scope</span><span class="toc-dots"></span><span class="toc-page">5</span></div>
+<div class="toc-row" style="padding-left: 15pt;"><span class="toc-title">3.4 Out-of-Scope Capabilities and Future Enhancements</span><span class="toc-dots"></span><span class="toc-page">5</span></div>
+<div class="toc-row"><span class="toc-title">4.0 Stakeholders and User Classes</span><span class="toc-dots"></span><span class="toc-page">6</span></div>
+<div class="toc-row" style="padding-left: 15pt;"><span class="toc-title">4.1 Primary User: University Students</span><span class="toc-dots"></span><span class="toc-page">6</span></div>
+<div class="toc-row" style="padding-left: 15pt;"><span class="toc-title">4.2 Specialized User Profiles and Operational Needs</span><span class="toc-dots"></span><span class="toc-page">6</span></div>
+<div class="toc-row"><span class="toc-title">5.0 Functional Requirements Specification (FR-001 to FR-046)</span><span class="toc-dots"></span><span class="toc-page">7</span></div>
+<div class="toc-row" style="padding-left: 15pt;"><span class="toc-title">5.1 Functional Requirements Taxonomy</span><span class="toc-dots"></span><span class="toc-page">7</span></div>
+<div class="toc-row" style="padding-left: 15pt;"><span class="toc-title">5.2 Master Functional Requirements Table (Table 5.1)</span><span class="toc-dots"></span><span class="toc-page">7</span></div>
+<div class="toc-row"><span class="toc-title">6.0 Non-Functional Requirements Specification (NFR-001 to NFR-022)</span><span class="toc-dots"></span><span class="toc-page">15</span></div>
+<div class="toc-row" style="padding-left: 15pt;"><span class="toc-title">6.1 Quality Attributes and Standards</span><span class="toc-dots"></span><span class="toc-page">15</span></div>
+<div class="toc-row" style="padding-left: 15pt;"><span class="toc-title">6.2 Master Non-Functional Requirements Table (Table 6.1)</span><span class="toc-dots"></span><span class="toc-page">15</span></div>
+<div class="toc-row"><span class="toc-title">7.0 Use Case Analysis (UC-01 to UC-07)</span><span class="toc-dots"></span><span class="toc-page">19</span></div>
+<div class="toc-row" style="padding-left: 15pt;"><span class="toc-title">7.1 UC-01: User Login and Session Initialization</span><span class="toc-dots"></span><span class="toc-page">19</span></div>
+<div class="toc-row" style="padding-left: 15pt;"><span class="toc-title">7.2 UC-02: Upload Lecture Media and Course Materials</span><span class="toc-dots"></span><span class="toc-page">20</span></div>
+<div class="toc-row" style="padding-left: 15pt;"><span class="toc-title">7.3 UC-03: Process Lecture Media and Generate Multilingual Transcript</span><span class="toc-dots"></span><span class="toc-page">21</span></div>
+<div class="toc-row" style="padding-left: 15pt;"><span class="toc-title">7.4 UC-04: Match Transcript Segments with Slides</span><span class="toc-dots"></span><span class="toc-page">22</span></div>
+<div class="toc-row" style="padding-left: 15pt;"><span class="toc-title">7.5 UC-05: Analyze Lecture and Generate Study Notes</span><span class="toc-dots"></span><span class="toc-page">23</span></div>
+<div class="toc-row" style="padding-left: 15pt;"><span class="toc-title">7.6 UC-06: Search and Review Stored Lectures</span><span class="toc-dots"></span><span class="toc-page">24</span></div>
+<div class="toc-row" style="padding-left: 15pt;"><span class="toc-title">7.7 UC-07: Export Study Notes to PDF</span><span class="toc-dots"></span><span class="toc-page">25</span></div>
+<div class="toc-row"><span class="toc-title">8.0 System Models and Architectural Diagrams</span><span class="toc-dots"></span><span class="toc-page">26</span></div>
+<div class="toc-row" style="padding-left: 15pt;"><span class="toc-title">8.1 Use Case Model (Figure 8.1)</span><span class="toc-dots"></span><span class="toc-page">26</span></div>
+<div class="toc-row" style="padding-left: 15pt;"><span class="toc-title">8.2 End-to-End System Workflow Pipeline (Figure 8.2)</span><span class="toc-dots"></span><span class="toc-page">27</span></div>
+<div class="toc-row" style="padding-left: 15pt;"><span class="toc-title">8.3 Level 0 System Context Diagram (Figure 8.3)</span><span class="toc-dots"></span><span class="toc-page">28</span></div>
+<div class="toc-row" style="padding-left: 15pt;"><span class="toc-title">8.4 Conceptual Data Model (Figure 8.4)</span><span class="toc-dots"></span><span class="toc-page">29</span></div>
+<div class="toc-row"><span class="toc-title">9.0 Data Requirements and Data Dictionary</span><span class="toc-dots"></span><span class="toc-page">30</span></div>
+<div class="toc-row" style="padding-left: 15pt;"><span class="toc-title">9.1 Entity Definitions and Data Dictionary (Table 9.1)</span><span class="toc-dots"></span><span class="toc-page">30</span></div>
+<div class="toc-row" style="padding-left: 15pt;"><span class="toc-title">9.2 Data Lifecycle and Privacy Constraints</span><span class="toc-dots"></span><span class="toc-page">32</span></div>
+<div class="toc-row"><span class="toc-title">10.0 External Interface Requirements</span><span class="toc-dots"></span><span class="toc-page">32</span></div>
+<div class="toc-row" style="padding-left: 15pt;"><span class="toc-title">10.1 User Interface Prototype Walkthrough (Screens 1 to 8)</span><span class="toc-dots"></span><span class="toc-page">32</span></div>
+<div class="toc-row" style="padding-left: 15pt;"><span class="toc-title">10.2 Hardware and Device Interfaces</span><span class="toc-dots"></span><span class="toc-page">34</span></div>
+<div class="toc-row" style="padding-left: 15pt;"><span class="toc-title">10.3 Software Interfaces</span><span class="toc-dots"></span><span class="toc-page">34</span></div>
+<div class="toc-row" style="padding-left: 15pt;"><span class="toc-title">10.4 Communications Interfaces</span><span class="toc-dots"></span><span class="toc-page">35</span></div>
+<div class="toc-row"><span class="toc-title">11.0 Business Rules</span><span class="toc-dots"></span><span class="toc-page">35</span></div>
+<div class="toc-row"><span class="toc-title">12.0 Technical and Environmental Constraints</span><span class="toc-dots"></span><span class="toc-page">36</span></div>
+<div class="toc-row"><span class="toc-title">13.0 Engineering Assumptions and Dependencies</span><span class="toc-dots"></span><span class="toc-page">37</span></div>
+<div class="toc-row"><span class="toc-title">14.0 Requirements Prioritization (MoSCoW Summary)</span><span class="toc-dots"></span><span class="toc-page">38</span></div>
+<div class="toc-row"><span class="toc-title">15.0 Requirements Traceability Matrix (RTM)</span><span class="toc-dots"></span><span class="toc-page">39</span></div>
+<div class="toc-row"><span class="toc-title">16.0 Acceptance and Verification Strategy</span><span class="toc-dots"></span><span class="toc-page">43</span></div>
+<div class="toc-row" style="padding-left: 15pt;"><span class="toc-title">16.1 Verification Methodology</span><span class="toc-dots"></span><span class="toc-page">43</span></div>
+<div class="toc-row" style="padding-left: 15pt;"><span class="toc-title">16.2 Sample Verification Test Cases (TC-01 to TC-08)</span><span class="toc-dots"></span><span class="toc-page">43</span></div>
+<div class="toc-row"><span class="toc-title">17.0 Open Issues and Implementation Risks</span><span class="toc-dots"></span><span class="toc-page">46</span></div>
+<div class="toc-row"><span class="toc-title">18.0 Conclusion</span><span class="toc-dots"></span><span class="toc-page">47</span></div>
+
+<div class="page-break"></div>
+<h1>1.0 INTRODUCTION</h1>
+<h2>1.1 Document Purpose</h2>
+<p>
+This Requirements Analysis Document presents a comprehensive, formal, and testable specification of the software requirements and system behavior for ClassMate AI — A Multilingual AI Lecture Assistant for Intelligent Lecture Analysis and Study Notes. The primary purpose of this document is to bridge the conceptual needs discovered during requirements elicitation with the formal architectural, data, and functional specifications necessary for system implementation and verification. It establishes the definitive contract between end users (university students and instructors) and the software engineering team, delineating system boundaries, operational use cases, quality standards, and verifiable acceptance criteria.
+</p>
+<h2>1.2 Relationship to Requirements Elicitation Document</h2>
+<p>
+This document directly succeeds and operationalizes the findings of the companion Requirements Elicitation Document for ClassMate AI. While the elicitation document justified the multi-method discovery strategy (incorporating prototype walkthroughs, stakeholder interviews, surveys, and technical workshops), this analysis document formalizes the raw user insights into unambiguous functional requirements (FR-001 through FR-046), quantifiable non-functional constraints (NFR-001 through NFR-022), detailed use cases (UC-01 through UC-07), system models, and a complete bidirectional requirements traceability matrix.
+</p>
+
+<h1>2.0 SYSTEM OVERVIEW</h1>
+<h2>2.1 System Description and Core Mission</h2>
+<p>
+ClassMate AI is a specialized web-based academic productivity platform engineered to resolve the severe cognitive and logistical challenges students encounter when reviewing oral classroom lectures. The system ingests multi-modal lecture materials—specifically audio or video recordings paired with digital presentation slide decks (PDF/PPTX)—and executes an automated, asynchronous processing pipeline. This pipeline extracts speech audio, generates time-synchronized transcripts supporting multilingual and code-switched dialogue (Bengali, English, and conversational Banglish), aligns spoken time intervals with corresponding visual slides, and utilizes large language models to synthesize structured, high-retention study notes. Students interact with the platform through a unified web interface to monitor processing status, review synchronized audio-transcript-slide streams, search across historical archives, and export clean, print-ready PDF study guides.
+</p>
+<h2>2.2 Educational Need and Value Proposition</h2>
+<p>
+Modern university instruction across South Asia and bilingual academic institutions relies extensively on hybrid oral delivery. Instructors routinely switch between English technical nomenclature and Bengali grammatical structures, creating complex code-switched speech patterns that conventional monolingual speech-to-text systems fail to transcribe accurately. Furthermore, students are forced to manually reconcile hour-long audio recordings with detached slide decks, leading to cognitive fragmentation and inefficient exam preparation. ClassMate AI transforms monolithic, unindexed classroom recordings into structured, searchable, and interconnected knowledge assets. By providing slide-aligned timestamps, verified definitions, illustrative examples, and offline PDF exports, the system democratizes academic comprehension and reduces revision overhead for students of diverse linguistic backgrounds.
+</p>
+
+<h1>3.0 SCOPE OF THE SYSTEM</h1>
+<p>To establish rigorous engineering accountability and prevent scope creep, system capabilities are explicitly partitioned across four operational dimensions:</p>
+<h2>3.1 Current Planned Scope</h2>
+<ul>
+  <li><strong>Authentication & Workspace:</strong> User authentication, secure session handling, and personal workspace isolation.</li>
+  <li><strong>Multi-Modal Ingestion:</strong> Client-side validation and multipart upload of lecture audio/video files and presentation slides.</li>
+  <li><strong>Processing Orchestration:</strong> Asynchronous job dispatching, progress tracking across processing stages, and failure notification.</li>
+  <li><strong>Multilingual ASR:</strong> Multi-dialect speech recognition supporting Bengali, English, and code-switched Banglish with millisecond timestamps.</li>
+  <li><strong>Slide Alignment:</strong> Temporal and visual-textual alignment associating transcript intervals with individual presentation slides.</li>
+  <li><strong>Study Note Synthesis:</strong> AI-powered extraction of comprehensive summaries, core concepts, formal definitions, and practical examples.</li>
+  <li><strong>Search & Retrieval:</strong> Full-text keyword and metadata searching across processed lecture transcripts and note archives.</li>
+  <li><strong>PDF Documentation Export:</strong> Standardized academic PDF generation for offline study guide distribution.</li>
+</ul>
+
+<h2>3.2 Scope of Existing Frontend Prototype</h2>
+<p>
+The project currently features a functioning, interactive eight-screen React prototype that establishes the visual hierarchy, navigational structure, and user interaction patterns. The eight screens encompass: (1) Welcome / Login, (2) Student Dashboard, (3) Add / Upload Lecture, (4) Lecture Processing, (5) Lecture Analysis Overview, (6) Multilingual Transcript + Slide Match, (7) AI-Generated Study Notes, and (8) Search & Review Lecture. These screens demonstrate the intended user experience but operate with simulated local state; they do not possess live backend connections.
+</p>
+
+<h2>3.3 Proposed Backend and Infrastructure Scope</h2>
+<p>
+The backend services represent proposed engineering requirements to be constructed during subsequent implementation phases. These include: relational PostgreSQL database schemas for persistence; Amazon S3 or Supabase Storage compatible object stores for heavy media files; Redis-backed Celery job queues for asynchronous audio extraction and transcoding (via FFmpeg); containerized Whisper-based ASR inference microservices; and an orchestrated LLM synthesis pipeline utilizing structured JSON prompting.
+</p>
+
+<h2>3.4 Out-of-Scope Capabilities and Future Enhancements</h2>
+<p>
+The following capabilities are explicitly declared out-of-scope for the current project release and are reserved for future academic cycles: direct integration with third-party Learning Management Systems (e.g., Google Classroom, Moodle, Canvas API); real-time live lecture streaming and live-captioning; multi-speaker voice biometric diarization (distinguishing student questions from instructor delivery); and automated quiz generation with grading integration.
+</p>
+
+<h1>4.0 STAKEHOLDERS AND USER CLASSES</h1>
+<h2>4.1 Primary User: University Students</h2>
+<p>
+The primary user class consists of university students enrolled in undergraduate and graduate degree programs. These users possess standard digital literacy, access the web primarily via personal laptops and desktop computers (with occasional mobile browsing), and face acute time constraints during mid-semester and final examination periods. Their primary operational goals are rapid lecture comprehension, locating specific instructor explanations without listening to hours of recordings, and generating clean revision materials.
+</p>
+<h2>4.2 Specialized User Profiles and Operational Needs</h2>
+<ul>
+  <li><strong>1. Student Class Representatives (Power Users):</strong> Responsible for capturing high-quality classroom audio/video on behalf of their cohort, uploading materials promptly, and generating standardized study guides for class distribution. Needs: Bulk upload capabilities, fast processing, and high-fidelity PDF exports.</li>
+  <li><strong>2. Multilingual & ESL Learners:</strong> Students who struggle with English technical jargon or rapid instructor code-switching. Needs: Accurate Bengali script and Banglish transcription, clear vocabulary definitions, and split-screen visual slide synchronization.</li>
+  <li><strong>3. Auditory Accommodation Learners:</strong> Students who cannot effectively rely on oral lectures and require structured text transcripts and visual slide alignment for equitable learning. Needs: High-contrast typography, keyboard navigation, and accurate text representations.</li>
+</ul>
+<p>
+Secondary stakeholders include Academic Course Instructors (who require assurances regarding intellectual property and recording confidentiality) and System Administrators (who oversee compute quotas, server storage, and API budget allocations).
+</p>
+
+<div class="page-break"></div>
+<h1>5.0 FUNCTIONAL REQUIREMENTS SPECIFICATION (FR-001 TO FR-046)</h1>
+<h2>5.1 Functional Requirements Taxonomy</h2>
+<p>
+The functional requirements define the mandatory behavioral capabilities that ClassMate AI must execute. Each requirement is assigned a permanent, unique identifier (FR-001 through FR-046) and categorized across fourteen functional domains. All statements use standard 'The system shall...' syntax and incorporate verifiable acceptance criteria.
+</p>
+<h2>5.2 Master Functional Requirements Table</h2>
+<p class="table-caption">Table 5.1: Master Functional Requirements Specification (FR-001 to FR-046)</p>
+<table>
+  <thead>
+    <tr>
+      <th style="width: 10%;">Req ID</th>
+      <th style="width: 32%;">Requirement Description</th>
+      <th style="width: 12%;">Priority</th>
+      <th style="width: 18%;">Source / Rationale</th>
+      <th style="width: 28%;">Acceptance Criteria</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>FR-001</strong></td>
+      <td>The system shall allow users to log in securely using email and password credentials.</td>
+      <td>Must Have</td>
+      <td>Screen 1 / User Security</td>
+      <td>Valid credentials redirect to dashboard within 2 seconds; invalid inputs display an inline error message.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-002</strong></td>
+      <td>The system shall validate password strength during registration and reject passwords under 8 characters.</td>
+      <td>Must Have</td>
+      <td>Data Protection</td>
+      <td>System displays real-time validation rules and prevents submission if criteria are unmet.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-003</strong></td>
+      <td>The system shall maintain secure user sessions using encrypted authentication tokens.</td>
+      <td>Must Have</td>
+      <td>Session Integrity</td>
+      <td>Authenticated routes remain accessible across browser refreshes until explicit logout or 24-hour expiration.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-004</strong></td>
+      <td>The system shall provide a secure logout mechanism that invalidates the active session token.</td>
+      <td>Must Have</td>
+      <td>Security Compliance</td>
+      <td>Logout revokes the session token, clears local storage, and redirects the user to Screen 1.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-005</strong></td>
+      <td>The system shall display a student dashboard showing summary metrics (total lectures, hours analyzed, notes generated).</td>
+      <td>Must Have</td>
+      <td>Screen 2 / Progress Overview</td>
+      <td>Dashboard renders accurate numerical aggregates queried from the user's personal lecture store.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-006</strong></td>
+      <td>The system shall present a chronological list of recent lectures with title, course code, date, and processing status.</td>
+      <td>Must Have</td>
+      <td>Screen 2 / Lecture Access</td>
+      <td>Lectures appear in reverse chronological order with distinct visual status badges (Completed, Processing, Failed).</td>
+    </tr>
+    <tr>
+      <td><strong>FR-007</strong></td>
+      <td>The system shall provide prominent action buttons on the dashboard to upload a new lecture or search archives.</td>
+      <td>Must Have</td>
+      <td>Screen 2 / Navigation</td>
+      <td>Clicking 'Upload New Lecture' navigates directly to Screen 3; clicking search focuses the search interface.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-008</strong></td>
+      <td>The system shall permit users to delete a processed lecture from the dashboard upon explicit confirmation.</td>
+      <td>Should Have</td>
+      <td>Storage Management</td>
+      <td>Clicking delete prompts a confirmation dialog; confirming removes the lecture and frees user quota.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-009</strong></td>
+      <td>The system shall allow users to upload lecture audio recordings in MP3, WAV, and M4A formats via drag-and-drop or file picker.</td>
+      <td>Must Have</td>
+      <td>Screen 3 / Media Ingestion</td>
+      <td>File input accepts audio/mpeg, audio/wav, audio/x-m4a; displays filename, file size, and upload progress.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-010</strong></td>
+      <td>The system shall allow users to upload lecture video recordings in MP4, MKV, and WebM formats.</td>
+      <td>Must Have</td>
+      <td>Screen 3 / Video Ingestion</td>
+      <td>File input accepts video/mp4, video/webm, video/x-matroska; displays file details and progress bar.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-011</strong></td>
+      <td>The system shall enforce a configurable maximum upload size limit (e.g., 500 MB for video, 100 MB for audio).</td>
+      <td>Must Have</td>
+      <td>System Constraints</td>
+      <td>Files exceeding the maximum threshold are immediately rejected with an informative error message.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-012</strong></td>
+      <td>The system shall extract the audio track from uploaded video files prior to speech transcription processing.</td>
+      <td>Must Have</td>
+      <td>Processing Efficiency</td>
+      <td>Backend FFmpeg pipeline extracts 16kHz mono audio from video containers within 60s for 1-hour media.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-013</strong></td>
+      <td>The system shall allow users to upload presentation slide decks in PDF format.</td>
+      <td>Must Have</td>
+      <td>Screen 3 / Slide Ingestion</td>
+      <td>PDF file is accepted, validated for structural integrity, and stored with unique association to the lecture record.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-014</strong></td>
+      <td>The system shall allow users to upload presentation slides in Microsoft PowerPoint (PPTX) format.</td>
+      <td>Should Have</td>
+      <td>User Convenience</td>
+      <td>PPTX files are converted to standardized PDF format on the backend for page-by-page rendering.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-015</strong></td>
+      <td>The system shall parse uploaded presentation decks into individual slide images with sequential slide numbers.</td>
+      <td>Must Have</td>
+      <td>Screen 6 / Slide Matching</td>
+      <td>Each slide page is converted into a high-resolution PNG/WebP image stored with 1-based index numbering.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-016</strong></td>
+      <td>The system shall validate all uploaded file formats, MIME types, and file integrity before initiating processing.</td>
+      <td>Must Have</td>
+      <td>Security & Reliability</td>
+      <td>Corrupted or spoofed files are rejected with explicit feedback explaining the invalid format.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-017</strong></td>
+      <td>The system shall require users to supply metadata including Course Name, Lecture Topic, and Date on upload.</td>
+      <td>Must Have</td>
+      <td>Screen 3 / Archive Metadata</td>
+      <td>Form prevents submission with missing required fields; applies default date if unspecified.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-018</strong></td>
+      <td>The system shall display real-time or polled processing status across five discrete stages on Screen 4.</td>
+      <td>Must Have</td>
+      <td>Screen 4 / Transparency</td>
+      <td>Visual stages (Upload, Audio Extraction, Speech Recognition, Slide OCR, Note Synthesis) update sequentially.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-019</strong></td>
+      <td>The system shall capture processing errors, update the lecture status to 'Failed', and display actionable error messages.</td>
+      <td>Must Have</td>
+      <td>Fault Tolerance</td>
+      <td>Failed processing triggers an explanatory card on Screen 4 with a 'Retry Processing' button.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-020</strong></td>
+      <td>The system shall transcribe lecture audio speech delivered in standard Bangla into Bengali text script.</td>
+      <td>Must Have</td>
+      <td>Multilingual Core Need</td>
+      <td>Bengali speech segments are transcribed with recognizable grammatical accuracy and appropriate punctuation.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-021</strong></td>
+      <td>The system shall transcribe lecture audio speech delivered in standard English into English text script.</td>
+      <td>Must Have</td>
+      <td>Multilingual Core Need</td>
+      <td>English speech segments are transcribed with standard English orthography and technical terminology.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-022</strong></td>
+      <td>The system shall transcribe code-switched speech (Banglish) where instructors alternate between Bengali and English.</td>
+      <td>Must Have</td>
+      <td>Domain Reality / Screen 6</td>
+      <td>Mixed phrases preserve English technical terms within Bengali sentence syntax without phonetic collapse.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-023</strong></td>
+      <td>The system shall assign a language confidence tag (Bangla, English, Mixed) to each transcribed segment.</td>
+      <td>Should Have</td>
+      <td>Screen 6 / Review Aid</td>
+      <td>Transcript UI displays a subtle language badge indicating the primary language detected for that segment.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-024</strong></td>
+      <td>The system shall associate exact start and end timestamps (MM:SS format) with every transcribed speech segment.</td>
+      <td>Must Have</td>
+      <td>Screen 6 / Navigation</td>
+      <td>Every transcript segment displays a clickable timestamp corresponding to the exact audio position.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-025</strong></td>
+      <td>The system shall synchronize audio playback with the active transcript segment in the user interface.</td>
+      <td>Must Have</td>
+      <td>Screen 6 / Interactive Audio</td>
+      <td>Clicking a transcript segment seeks the audio player to that timestamp; playing audio highlights current text.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-026</strong></td>
+      <td>The system shall permit users to manually adjust playback speed (0.75x, 1.0x, 1.25x, 1.5x, 2.0x).</td>
+      <td>Could Have</td>
+      <td>Screen 6 / Study Pace</td>
+      <td>Audio player supports variable playback rates without acoustic pitch distortion.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-027</strong></td>
+      <td>The system shall align transcript time segments with corresponding presentation slide numbers based on temporal heuristics.</td>
+      <td>Must Have</td>
+      <td>Screen 6 / Core Multi-Modal</td>
+      <td>Each transcript block references the most likely active slide number based on timeline distribution.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-028</strong></td>
+      <td>The system shall display the matched presentation slide image alongside the transcript in a synchronized split view.</td>
+      <td>Must Have</td>
+      <td>Screen 6 / Visual Context</td>
+      <td>Selecting a transcript segment updates the adjacent slide viewer to display the corresponding slide page.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-029</strong></td>
+      <td>The system shall allow users to manually reassign or override a slide match if automated alignment is inaccurate.</td>
+      <td>Should Have</td>
+      <td>User Verification</td>
+      <td>User can click 'Change Slide' and select the correct slide thumbnail from an interactive carousel.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-030</strong></td>
+      <td>The system shall provide fallback visual labeling when an audio segment cannot be matched to any slide.</td>
+      <td>Must Have</td>
+      <td>Edge Case Robustness</td>
+      <td>Displays a clean 'General Lecture Discussion / No Slide Reference' placeholder card in the slide pane.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-031</strong></td>
+      <td>The system shall analyze the full lecture transcript and slide content to extract key themes and structural topic boundaries.</td>
+      <td>Must Have</td>
+      <td>Screen 5 / Synthesis</td>
+      <td>Screen 5 displays a synthesized lecture overview, key topics list, and detected lecture duration.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-032</strong></td>
+      <td>The system shall calculate an overall audio quality score and transcription confidence rating for each lecture.</td>
+      <td>Should Have</td>
+      <td>Screen 5 / Quality Metric</td>
+      <td>Displays an objective quality rating (e.g., 'Good - 88% Confidence') with notes on background noise.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-033</strong></td>
+      <td>The system shall extract lecture duration, word count, and slide count as summary statistics on Screen 5.</td>
+      <td>Must Have</td>
+      <td>Screen 5 / Metadata Summary</td>
+      <td>Metrics render accurately in summary stat cards with appropriate unit labels (minutes, words, slides).</td>
+    </tr>
+    <tr>
+      <td><strong>FR-034</strong></td>
+      <td>The system shall generate a high-level executive summary condensing the lecture into 3 to 5 coherent paragraphs.</td>
+      <td>Must Have</td>
+      <td>Screen 7 / Rapid Review</td>
+      <td>Executive summary captures the main thesis, core arguments, and final conclusions of the lecture.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-035</strong></td>
+      <td>The system shall extract and list core conceptual principles under a dedicated 'Key Concepts' section.</td>
+      <td>Must Have</td>
+      <td>Screen 7 / Concept Mastery</td>
+      <td>Key concepts are formatted as distinct cards with bold conceptual headers and concise explanatory text.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-036</strong></td>
+      <td>The system shall compile formal academic definitions for technical terms introduced during the lecture.</td>
+      <td>Must Have</td>
+      <td>Screen 7 / Exam Prep</td>
+      <td>Definitions section lists terms alphabetically with formal definitions and cited timestamp origins.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-037</strong></td>
+      <td>The system shall extract illustrative examples, case studies, and practical code/math snippets discussed in class.</td>
+      <td>Must Have</td>
+      <td>Screen 7 / Applied Learning</td>
+      <td>Examples section details instructor scenarios, step-by-step problem walkthroughs, and code examples.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-038</strong></td>
+      <td>The system shall present generated study notes in categorized, collapsible tabs on Screen 7.</td>
+      <td>Must Have</td>
+      <td>Screen 7 / Ergonomics</td>
+      <td>Tabs for Overview, Key Concepts, Definitions, Examples, and Exam Points allow quick section switching.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-039</strong></td>
+      <td>The system shall provide a one-click copy button to copy formatted study notes to the operating system clipboard.</td>
+      <td>Must Have</td>
+      <td>Screen 7 / Portability</td>
+      <td>Clicking 'Copy Notes' copies clean Markdown-formatted text and triggers a visual confirmation toast.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-040</strong></td>
+      <td>The system shall allow users to edit note text directly in the browser and save updated study notes.</td>
+      <td>Could Have</td>
+      <td>User Customization</td>
+      <td>Inline rich-text editor allows modifying bullet points, adding custom reflections, and saving state.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-041</strong></td>
+      <td>The system shall allow users to perform full-text keyword searches across all stored lecture transcripts and study notes.</td>
+      <td>Must Have</td>
+      <td>Screen 8 / Search</td>
+      <td>Search input executes indexed query; returns matching records with highlighted keyword snippets.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-042</strong></td>
+      <td>The system shall support multi-attribute filtering by Course Code, Date Range, and Instructor Name.</td>
+      <td>Must Have</td>
+      <td>Screen 8 / Organization</td>
+      <td>Sidebar filters dynamically narrow the result list; active filter chips can be dismissed individually.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-043</strong></td>
+      <td>The system shall permit users to click any search result snippet to navigate directly to the matching timestamp in Screen 6.</td>
+      <td>Should Have</td>
+      <td>Screen 8 / Direct Nav</td>
+      <td>Clicking a transcript snippet opens Screen 6, loads the media, and jumps to the exact second.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-044</strong></td>
+      <td>The system shall generate a standardized, print-ready PDF study guide from the active lecture study notes.</td>
+      <td>Must Have</td>
+      <td>Screen 7 / Offline Study</td>
+      <td>PDF includes lecture title, metadata, executive summary, key concepts, definitions, and slide citations.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-045</strong></td>
+      <td>The system shall format exported PDFs with standard academic typography, clean margins, and page numbering.</td>
+      <td>Must Have</td>
+      <td>Print Standards</td>
+      <td>PDF renders in A4 portrait layout with Times New Roman / Arial font, black text, and no clipping.</td>
+    </tr>
+    <tr>
+      <td><strong>FR-046</strong></td>
+      <td>The system shall enforce strict data isolation ensuring students can only access, view, or search their own lectures.</td>
+      <td>Must Have</td>
+      <td>Data Privacy & Tenant Isolation</td>
+      <td>Database queries and storage access enforce user-id scoping; unauthorized access attempts return HTTP 403.</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="page-break"></div>
+<h1>6.0 NON-FUNCTIONAL REQUIREMENTS SPECIFICATION (NFR-001 TO NFR-022)</h1>
+<h2>6.1 Quality Attributes and Standards</h2>
+<p>
+Non-functional requirements specify the operational quality standards, performance ceilings, architectural safeguards, and usability criteria that govern ClassMate AI. Each requirement is assigned a unique identifier (NFR-001 through NFR-022) and mapped across ten standard software quality dimensions. In accordance with academic engineering standards, unrealistic promises are strictly rejected in favor of empirical, verifiable benchmarks.
+</p>
+<h2>6.2 Master Non-Functional Requirements Table</h2>
+<p class="table-caption">Table 6.1: Master Non-Functional Requirements Specification (NFR-001 to NFR-022)</p>
+<table>
+  <thead>
+    <tr>
+      <th style="width: 11%;">NFR ID</th>
+      <th style="width: 19%;">Quality Dimension</th>
+      <th style="width: 32%;">Requirement Description</th>
+      <th style="width: 12%;">Priority</th>
+      <th style="width: 26%;">Verification Standard</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>NFR-001</strong></td>
+      <td>Performance: UI Latency</td>
+      <td>Client-side page navigation, view switching, and tab rendering shall execute within 500 milliseconds under standard broadband conditions.</td>
+      <td>Must Have</td>
+      <td>Measured browser rendering performance using Chrome DevTools across all 8 prototype screens shows TTI < 1.0s.</td>
+    </tr>
+    <tr>
+      <td><strong>NFR-002</strong></td>
+      <td>Performance: Ingestion Throughput</td>
+      <td>The asynchronous processing pipeline shall complete audio extraction and ASR transcription in less than 50% of the total lecture runtime (e.g., < 30 mins for 60 min audio).</td>
+      <td>Should Have</td>
+      <td>Benchmarked execution logs on representative GPU compute instances confirm pipeline completion within target ratio.</td>
+    </tr>
+    <tr>
+      <td><strong>NFR-003</strong></td>
+      <td>Performance: Search Response</td>
+      <td>Full-text keyword queries executed on Screen 8 shall return matching results and highlighted snippets within 1.5 seconds for archives up to 50 lectures.</td>
+      <td>Must Have</td>
+      <td>Database query execution plan demonstrates indexed B-tree or GIN search response under 1500 ms.</td>
+    </tr>
+    <tr>
+      <td><strong>NFR-004</strong></td>
+      <td>Security: Data Transmission</td>
+      <td>All network traffic between client browsers and backend APIs shall be encrypted in transit using Transport Layer Security (TLS 1.3 / HTTPS).</td>
+      <td>Must Have</td>
+      <td>Automated SSL Labs audit reports Grade A TLS configuration; plain HTTP connections are automatically redirected.</td>
+    </tr>
+    <tr>
+      <td><strong>NFR-005</strong></td>
+      <td>Security: Authentication Storage</td>
+      <td>User passwords shall be hashed using salted bcrypt (work factor >= 12) or Argon2 prior to database persistence; plain text passwords shall never be logged.</td>
+      <td>Must Have</td>
+      <td>Database inspection confirms only salted cryptographic hashes are stored; password fields are omitted from server logs.</td>
+    </tr>
+    <tr>
+      <td><strong>NFR-006</strong></td>
+      <td>Security: Access Authorization</td>
+      <td>The system shall enforce role-based access control (RBAC) and row-level security (RLS) preventing cross-account data access.</td>
+      <td>Must Have</td>
+      <td>Automated penetration tests attempting cross-user ID parameter tampering receive HTTP 403 Forbidden.</td>
+    </tr>
+    <tr>
+      <td><strong>NFR-007</strong></td>
+      <td>Reliability: High Availability</td>
+      <td>The web application interface shall achieve 99.0% operational availability during academic semester instructional weeks.</td>
+      <td>Should Have</td>
+      <td>Uptime monitoring logs verify less than 7.2 hours of unscheduled downtime per month.</td>
+    </tr>
+    <tr>
+      <td><strong>NFR-008</strong></td>
+      <td>Reliability: Crash Recovery</td>
+      <td>Network interruptions during file upload or processing shall preserve existing database states without orphaned media files.</td>
+      <td>Must Have</td>
+      <td>Simulated connection drop during upload triggers graceful client-side retry; failed jobs clean up partial disk files.</td>
+    </tr>
+    <tr>
+      <td><strong>NFR-009</strong></td>
+      <td>Reliability: Data Backup</td>
+      <td>Relational database records and metadata shall undergo automated daily cryptographic snapshot backups.</td>
+      <td>Should Have</td>
+      <td>Automated disaster recovery test proves complete database restoration from snapshot within 30 minutes.</td>
+    </tr>
+    <tr>
+      <td><strong>NFR-010</strong></td>
+      <td>Usability: Intuitive Navigation</td>
+      <td>A first-time student user shall be able to upload a lecture and navigate to generated notes without external instruction within 3 minutes.</td>
+      <td>Must Have</td>
+      <td>Usability walkthrough testing with 8 student participants achieves > 85% unassisted task completion rate.</td>
+    </tr>
+    <tr>
+      <td><strong>NFR-011</strong></td>
+      <td>Usability: Visual Accessibility</td>
+      <td>The user interface shall adhere to WCAG 2.1 Level AA color contrast ratios (minimum 4.5:1 for normal text, 3:1 for large headers).</td>
+      <td>Must Have</td>
+      <td>Automated Axe-core accessibility audit confirms zero high-severity color contrast or missing label violations.</td>
+    </tr>
+    <tr>
+      <td><strong>NFR-012</strong></td>
+      <td>Usability: Responsive Layout</td>
+      <td>The user interface shall render adaptively across desktop and laptop display resolutions from 1280x720 up to 2560x1440 without content clipping.</td>
+      <td>Must Have</td>
+      <td>Visual regression testing verifies proper responsive wrapping and no horizontal scrollbars on desktop viewports.</td>
+    </tr>
+    <tr>
+      <td><strong>NFR-013</strong></td>
+      <td>Maintainability: Code Modularity</td>
+      <td>The software architecture shall enforce strict separation of concerns between presentation (React), API routing, and AI processing microservices.</td>
+      <td>Must Have</td>
+      <td>Codebase review verifies modular directory architecture, typed API contracts, and independent component isolation.</td>
+    </tr>
+    <tr>
+      <td><strong>NFR-014</strong></td>
+      <td>Maintainability: Documentation</td>
+      <td>All backend API endpoints and frontend components shall include comprehensive code docstrings and OpenAPI 3.0 specifications.</td>
+      <td>Should Have</td>
+      <td>Swagger / OpenAPI UI documentation renders complete schema definitions and sample requests for all endpoints.</td>
+    </tr>
+    <tr>
+      <td><strong>NFR-015</strong></td>
+      <td>Portability: Browser Independence</td>
+      <td>The web client shall function identically on modern versions of Google Chrome, Mozilla Firefox, Microsoft Edge, and Apple Safari.</td>
+      <td>Must Have</td>
+      <td>Cross-browser test suite executes without script errors or broken CSS layouts across the 4 major browser engines.</td>
+    </tr>
+    <tr>
+      <td><strong>NFR-016</strong></td>
+      <td>Portability: Containerized Deployment</td>
+      <td>All backend microservices, workers, and database dependencies shall be fully containerized using Docker and Docker Compose.</td>
+      <td>Must Have</td>
+      <td>A fresh developer workstation executes 'docker compose up' and launches the full operational stack within 10 minutes.</td>
+    </tr>
+    <tr>
+      <td><strong>NFR-017</strong></td>
+      <td>Compatibility: Document Standards</td>
+      <td>Exported PDF study notes shall strictly comply with the ISO 32000-1 (PDF 1.7) standard for universal desktop and mobile reader support.</td>
+      <td>Must Have</td>
+      <td>Exported PDFs open without corruption warnings across Adobe Acrobat, Apple Preview, and PDF.js.</td>
+    </tr>
+    <tr>
+      <td><strong>NFR-018</strong></td>
+      <td>Compatibility: Audio Codecs</td>
+      <td>The media processing pipeline shall support universal audio containers including AAC, MP3, Vorbis, and PCM WAV.</td>
+      <td>Must Have</td>
+      <td>Automated ingestion test validates successful decoding of test audio samples encoded in the 4 target codecs.</td>
+    </tr>
+    <tr>
+      <td><strong>NFR-019</strong></td>
+      <td>Robustness: Input Sanitization</td>
+      <td>The system shall sanitize all user input fields (Course Title, Topic, Search Queries) against Cross-Site Scripting (XSS) and SQL Injection.</td>
+      <td>Must Have</td>
+      <td>Security test suite injecting SQL payloads (e.g., ' OR '1'='1) and script tags confirms complete neutral encoding.</td>
+    </tr>
+    <tr>
+      <td><strong>NFR-020</strong></td>
+      <td>Robustness: Corrupted File Handling</td>
+      <td>Uploaded files containing corrupted headers, truncated bitstreams, or zero byte length shall be rejected without server crashes.</td>
+      <td>Must Have</td>
+      <td>Uploading truncated media samples produces clean HTTP 422 Unprocessable Entity with zero unhandled exceptions.</td>
+    </tr>
+    <tr>
+      <td><strong>NFR-021</strong></td>
+      <td>Multilingual Support: Script Fidelity</td>
+      <td>The system shall render authentic Bengali Unicode characters (U+0980 to U+09FF) and English Latin characters without glyph rendering errors.</td>
+      <td>Must Have</td>
+      <td>Visual inspection of rendered code-switched transcripts confirms proper conjunct ligatures and punctuation.</td>
+    </tr>
+    <tr>
+      <td><strong>NFR-022</strong></td>
+      <td>Testability: Automated Verification</td>
+      <td>Core business logic, file validation routines, and data transformation utilities shall achieve a minimum of 80% automated unit test code coverage.</td>
+      <td>Must Have</td>
+      <td>Running pytest / Jest test runner reports > 80% line coverage across core utility and processing modules.</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="page-break"></div>
+<h1>7.0 USE CASE ANALYSIS (UC-01 TO UC-07)</h1>
+<p>
+Use case analysis establishes the operational behavior of ClassMate AI by modeling user-system interactions. Seven primary use cases encompassing the complete student workflow are formalized below in structured academic tabular specifications.
+</p>
+
+<h2>UC-01: User Authentication and Session Initialization</h2>
+<p><strong>Description:</strong> The student accesses the web application, provides valid credentials, and establishes an authenticated session.</p>
+<p><strong>Primary Actor:</strong> University Student</p>
+<p><strong>Preconditions:</strong> Student possesses a registered account; web browser has network connectivity to the application server.</p>
+<p><strong>Trigger:</strong> Student navigates to the application URL and views Screen 1 (Welcome / Login).</p>
+<p><strong>Main Success Scenario:</strong></p>
+<ul>
+  <li>1. Student enters registered email address and password into the login form on Screen 1.</li>
+  <li>2. Student clicks the 'Sign In' button.</li>
+  <li>3. System validates input formats (valid email regex, non-empty password).</li>
+  <li>4. System securely transmits credentials over TLS to the backend authentication endpoint.</li>
+  <li>5. Backend validates credentials against cryptographic password hashes in the database.</li>
+  <li>6. System generates an encrypted JWT session token and returns it to the client.</li>
+  <li>7. Client stores the token securely in session storage and redirects user to Screen 2 (Student Dashboard).</li>
+</ul>
+<p><strong>Alternative Flows and Exception Handlers:</strong></p>
+<ul>
+  <li>3a. Invalid email format: System displays inline error 'Please enter a valid academic email' and halts submission.</li>
+  <li>5a. Incorrect credentials: System increments failed attempt counter, displays 'Invalid email or password', and halts.</li>
+  <li>5b. Account locked: System displays 'Account temporarily locked due to repeated failed attempts. Please retry later.'</li>
+</ul>
+<p><strong>Postconditions:</strong> Student is authenticated; personal dashboard (Screen 2) is displayed with customized user data.</p>
+<p><strong>Related Functional Requirements:</strong> FR-001, FR-002, FR-003, FR-004</p>
+
+<h2>UC-02: Upload Lecture Media and Course Materials</h2>
+<p><strong>Description:</strong> The student uploads a classroom recording (audio or video) and accompanying presentation slides (PDF/PPTX) with course metadata.</p>
+<p><strong>Primary Actor:</strong> University Student</p>
+<p><strong>Preconditions:</strong> Student is authenticated; student has access to media recording and slide deck.</p>
+<p><strong>Trigger:</strong> Student clicks 'Upload New Lecture' from Screen 2 or navigates directly to Screen 3.</p>
+<p><strong>Main Success Scenario:</strong></p>
+<ul>
+  <li>1. System displays Screen 3 (Add / Upload Lecture) with dual dropzones and metadata fields.</li>
+  <li>2. Student drags and drops or browses to select an audio/video file (e.g., MP4/MP3).</li>
+  <li>3. System validates file extension, MIME type, and size against quota thresholds.</li>
+  <li>4. Student drags and drops or browses to select presentation slides (PDF/PPTX).</li>
+  <li>5. System validates slide format and structural readability.</li>
+  <li>6. Student enters Course Code (e.g., CSE-311), Lecture Topic (e.g., Recursion Trees), and Date.</li>
+  <li>7. Student selects language processing preference ('Multilingual Bangla/English').</li>
+  <li>8. Student clicks 'Start Processing' button.</li>
+  <li>9. System uploads files via multipart request to secure object storage, creates a database record, and navigates to Screen 4.</li>
+</ul>
+<p><strong>Alternative Flows and Exception Handlers:</strong></p>
+<ul>
+  <li>3a. Unsupported media format: System displays 'Invalid format. Supported: MP3, WAV, M4A, MP4, MKV, WebM.'</li>
+  <li>3b. File exceeds size quota: System displays 'File exceeds maximum upload limit (500 MB). Please compress media.'</li>
+  <li>6a. Missing required metadata: System highlights empty fields and disables submit button until filled.</li>
+</ul>
+<p><strong>Postconditions:</strong> Media and slide files are securely stored; asynchronous job is queued; Screen 4 displays initial processing state.</p>
+<p><strong>Related Functional Requirements:</strong> FR-009, FR-010, FR-011, FR-013, FR-014, FR-016, FR-017</p>
+
+<h2>UC-03: Process Lecture Media and Generate Multilingual Transcript</h2>
+<p><strong>Description:</strong> System extracts audio from media, runs ASR inference, segments speech, and attaches exact timestamps.</p>
+<p><strong>Primary Actor:</strong> ClassMate AI System (Automated Background Worker)</p>
+<p><strong>Preconditions:</strong> Lecture record created in database; files uploaded to object storage; background worker active.</p>
+<p><strong>Trigger:</strong> Job dispatcher picks up pending lecture processing task from the message queue.</p>
+<p><strong>Main Success Scenario:</strong></p>
+<ul>
+  <li>1. Worker updates lecture status in database to 'Processing' (Stage 1: Media Extraction).</li>
+  <li>2. System extracts audio stream into 16kHz mono WAV format using FFmpeg utility.</li>
+  <li>3. System dispatches audio to multilingual ASR inference engine (Stage 2: Speech Recognition).</li>
+  <li>4. ASR engine segments audio into time intervals, detecting spoken speech in Bangla, English, and code-switched Banglish.</li>
+  <li>5. System generates text transcript segments with start and end timestamps (MM:SS) and language confidence tags.</li>
+  <li>6. System persists transcript segments into the relational database with foreign key linking to the lecture record.</li>
+  <li>7. System advances processing pipeline status to Slide Matching stage.</li>
+</ul>
+<p><strong>Alternative Flows and Exception Handlers:</strong></p>
+<ul>
+  <li>2a. Audio extraction failure: System logs error, updates lecture status to 'Failed: Audio Extraction Error', and alerts user.</li>
+  <li>4a. Silence or severe acoustic distortion: ASR engine generates warning flag 'Low Audio Fidelity' and processes legible segments.</li>
+</ul>
+<p><strong>Postconditions:</strong> Complete time-stamped multilingual transcript is stored in database; lecture advances to slide alignment.</p>
+<p><strong>Related Functional Requirements:</strong> FR-012, FR-018, FR-020, FR-021, FR-022, FR-023, FR-024</p>
+
+<h2>UC-04: Match Transcript Segments with Slides</h2>
+<p><strong>Description:</strong> System aligns transcribed spoken intervals with presentation slide numbers and allows student manual verification.</p>
+<p><strong>Primary Actor:</strong> ClassMate AI System (Automated Worker) & Student (Reviewer)</p>
+<p><strong>Preconditions:</strong> Transcript segments generated (UC-03); slide deck parsed into individual page images.</p>
+<p><strong>Trigger:</strong> ASR processing completes; slide alignment worker initiates.</p>
+<p><strong>Main Success Scenario:</strong></p>
+<ul>
+  <li>1. System renders presentation slide pages into high-resolution images stored with sequential index numbers.</li>
+  <li>2. System applies temporal distribution and keyword heuristic algorithms to match transcript timestamps to slide pages.</li>
+  <li>3. System links each transcript segment record to the primary matching slide image ID.</li>
+  <li>4. Student opens Screen 6 (Multilingual Transcript + Slide Match).</li>
+  <li>5. System presents split view: synchronized audio/transcript on left, matched slide image on right.</li>
+  <li>6. Student clicks on a transcript segment; audio seeks to timestamp and slide viewer displays corresponding slide.</li>
+  <li>7. If alignment is incorrect, student clicks 'Change Slide' and selects the correct slide thumbnail to override.</li>
+</ul>
+<p><strong>Alternative Flows and Exception Handlers:</strong></p>
+<ul>
+  <li>2a. No slides uploaded: System assigns default 'No Slide Attached' placeholder to all segments.</li>
+  <li>2b. Unmatched spoken segment: System assigns 'General Discussion / Off-Slide Discussion' tag.</li>
+</ul>
+<p><strong>Postconditions:</strong> Transcript-to-slide alignments are finalized and stored; user can interactively review synchronized media.</p>
+<p><strong>Related Functional Requirements:</strong> FR-015, FR-025, FR-027, FR-028, FR-029, FR-030</p>
+
+<h2>UC-05: Analyze Lecture and Generate Study Notes</h2>
+<p><strong>Description:</strong> System utilizes large language models to analyze the transcript and synthesize structured study notes.</p>
+<p><strong>Primary Actor:</strong> ClassMate AI System (Automated Worker) & Student</p>
+<p><strong>Preconditions:</strong> Transcript generation and slide matching complete; lecture status is 'Analyzing'.</p>
+<p><strong>Trigger:</strong> Processing orchestrator invokes AI Note Generation pipeline.</p>
+<p><strong>Main Success Scenario:</strong></p>
+<ul>
+  <li>1. System constructs structured prompt incorporating full transcript, timestamps, and slide references.</li>
+  <li>2. System queries LLM inference engine requesting structured JSON output conforming to academic note schema.</li>
+  <li>3. System parses response into five distinct categories: Overview, Key Concepts, Definitions, Examples, and Exam Points.</li>
+  <li>4. System stores structured study notes in database and updates lecture status to 'Completed'.</li>
+  <li>5. Student navigates to Screen 7 (AI-Generated Study Notes).</li>
+  <li>6. System renders organized note cards with category tabs, bullet points, and citation tags.</li>
+  <li>7. Student reviews notes, copies formatted Markdown to clipboard, or edits note text.</li>
+</ul>
+<p><strong>Alternative Flows and Exception Handlers:</strong></p>
+<ul>
+  <li>2a. LLM API timeout: System retries request with exponential backoff up to 3 times before setting status to 'Failed'.</li>
+  <li>3a. JSON parsing error: System runs fallback sanitizer to extract raw markdown sections without losing content.</li>
+</ul>
+<p><strong>Postconditions:</strong> High-fidelity study notes are persisted and available for interactive viewing, copying, and PDF export.</p>
+<p><strong>Related Functional Requirements:</strong> FR-031, FR-032, FR-033, FR-034, FR-035, FR-036, FR-037, FR-038, FR-039, FR-040</p>
+
+<h2>UC-06: Search and Review Stored Lectures</h2>
+<p><strong>Description:</strong> Student searches historical lecture library using keywords and filters to find specific explanations and notes.</p>
+<p><strong>Primary Actor:</strong> University Student</p>
+<p><strong>Preconditions:</strong> Student is authenticated; at least one processed lecture exists in user archive.</p>
+<p><strong>Trigger:</strong> Student clicks 'Search & Review' on dashboard or navigates to Screen 8.</p>
+<p><strong>Main Success Scenario:</strong></p>
+<ul>
+  <li>1. System displays Screen 8 (Search & Review Lecture) with global search query bar and filter controls.</li>
+  <li>2. Student types search query (e.g., 'Dynamic Programming memoization') and presses Enter.</li>
+  <li>3. System queries relational database using full-text indexing across transcript text, note definitions, and metadata.</li>
+  <li>4. System displays result cards displaying course name, date, matching sentence snippets, and highlighted terms.</li>
+  <li>5. Student applies filter by Course Code ('CSE-207') to narrow results.</li>
+  <li>6. Student clicks on a matching transcript snippet.</li>
+  <li>7. System navigates user to Screen 6, pre-loads the lecture, and seeks audio player to the exact second.</li>
+</ul>
+<p><strong>Alternative Flows and Exception Handlers:</strong></p>
+<ul>
+  <li>3a. No results found: System displays 'No matching lectures or concepts found. Try broader keywords or adjust filters.'</li>
+  <li>5a. Clear filters: Student clicks 'Reset Filters'; system restores full search result list.</li>
+</ul>
+<p><strong>Postconditions:</strong> Student successfully locates specific instructional segment and jumps directly to relevant study context.</p>
+<p><strong>Related Functional Requirements:</strong> FR-007, FR-041, FR-042, FR-043</p>
+
+<h2>UC-07: Export Study Notes to PDF</h2>
+<p><strong>Description:</strong> Student exports structured study notes for a selected lecture into a standardized, print-ready PDF document.</p>
+<p><strong>Primary Actor:</strong> University Student</p>
+<p><strong>Preconditions:</strong> Lecture study notes are generated (UC-05); student is viewing Screen 7.</p>
+<p><strong>Trigger:</strong> Student clicks 'Download PDF' button on Screen 7.</p>
+<p><strong>Main Success Scenario:</strong></p>
+<ul>
+  <li>1. Student reviews notes on Screen 7 and clicks 'Download PDF'.</li>
+  <li>2. System compiles lecture metadata, executive summary, key concepts, definitions, and examples.</li>
+  <li>3. System renders clean academic A4 portrait document layout conforming to ISO PDF standards.</li>
+  <li>4. System generates PDF binary stream with embedded fonts, formal title header, page numbers, and table grids.</li>
+  <li>5. Browser triggers standard download dialog, saving 'ClassMateAI_[Course]_[Topic]_StudyGuide.pdf'.</li>
+  <li>6. Student opens downloaded document in local PDF reader for offline study or physical printing.</li>
+</ul>
+<p><strong>Alternative Flows and Exception Handlers:</strong></p>
+<ul>
+  <li>2a. Incomplete notes: If note generation is in progress, export button is disabled with tooltip 'Notes processing...'.</li>
+  <li>4a. Rendering failure: System displays toast error 'PDF generation failed. Please try copying notes to clipboard.'</li>
+</ul>
+<p><strong>Postconditions:</strong> Clean, portable, print-ready PDF file is saved to student's local file system.</p>
+<p><strong>Related Functional Requirements:</strong> FR-044, FR-045</p>
+
+<div class="page-break"></div>
+<h1>8.0 SYSTEM MODELS AND ARCHITECTURAL DIAGRAMS</h1>
+<p>
+System models provide rigorous visual abstractions of the ClassMate AI operational architecture, behavioral workflows, and data structures. In compliance with formal academic engineering standards, diagrams are presented using clean, structured typographic models designed for clarity and print reproducibility.
+</p>
+
+<h2>8.1 Use Case Model</h2>
+<p>Figure 8.1 models the structural relationships between the primary actor (University Student), supporting external AI services, and the seven core system use cases.</p>
+<pre>
++-----------------------------------------------------------------------------------------+
+|                                    CLASSMATE AI SYSTEM                                  |
+|                                                                                         |
+|       +-------------------------------------------------------------------------+       |
+|       | UC-01: User Authentication & Session Management                         |       |
+|       +-------------------------------------------------------------------------+       |
+|            ^                                                                            |
+|            |                                                                            |
+|       +-------------------------------------------------------------------------+       |
+|       | UC-02: Upload Lecture Media (Audio/Video) & Presentation Slides (PDF)   |       |
+|       +-------------------------------------------------------------------------+       |
+|            |                                                                            |
+|            v &lt;&lt;invokes asynchronous pipeline&gt;&gt;                                          |
+|       +-------------------------------------------------------------------------+       |
+|       | UC-03: Process Lecture & Generate Multilingual ASR Transcript           |       |
+|       +-------------------------------------------------------------------------+       |
+|            |                                                    |                       |
+|            v &lt;&lt;includes&gt;&gt;                                       v &lt;&lt;includes&gt;&gt;          |
+|       +-----------------------------------+   +---------------------------------------+ |
+|       | UC-04: Match Transcript to Slides |   | UC-05: Analyze & Generate Study Notes | |
+|       +-----------------------------------+   +---------------------------------------+ |
+|            |                                                    |                       |
+|            +--------------------------+-------------------------+                       |
+|                                       v                                                 |
+|       +-------------------------------------------------------------------------+       |
+|       | UC-06: Search & Review Historical Lectures by Timestamp / Concept       |       |
+|       +-------------------------------------------------------------------------+       |
+|            |                                                                            |
+|            v &lt;&lt;optional&gt;&gt;                                                               |
+|       +-------------------------------------------------------------------------+       |
+|       | UC-07: Export Formatted Study Notes to Standardized Print-Ready PDF     |       |
+|       +-------------------------------------------------------------------------+       |
++-----------------------------------------------------------------------------------------+
+       ^                                                                ^
+       |                                                                |
++------------------+                                            +------------------+
+|    &lt;&lt;Actor&gt;&gt;     |                                            |    &lt;&lt;Service&gt;&gt;   |
+|     STUDENT      |                                            |  EXTERNAL ASR /  |
+|  (Primary User)  |                                            |     LLM APIs     |
++------------------+                                            +------------------+
+Figure 8.1: Formal Use Case Model Diagram for ClassMate AI
+</pre>
+
+<h2>8.2 End-to-End System Workflow Pipeline</h2>
+<p>Figure 8.2 illustrates the end-to-end operational pipeline from initial media ingestion through speech recognition, multi-modal slide synchronization, natural language summarization, and final student consumption.</p>
+<pre>
+[Client: Screen 3]          [Worker: Ingestion]          [Engine: ASR]           [Worker: Sync & LLM]        [Client: Screens 6 & 7]
+  Student Uploads               Audio Extraction           Speech Recognition      Slide OCR & LLM Analysis     Student Review & Export
++-----------------+           +------------------+       +------------------+    +-----------------------+    +-----------------------+
+|  Dropzone 1:    |           |                  |       |                  |    |                       |    |                       |
+|  Audio / Video  | --------&gt; |  FFmpeg extracts | ----&gt; | Whisper Engine   | -&gt; | OCR extracts text     | -&gt; | Screen 6:             |
+|  (MP3/MP4/WAV)  |           |  16kHz mono WAV  |       | generates Bangla |    | from slides;          |    | Split Transcript      |
+|                 |           |  audio stream    |       | /English/Banglish|    | heuristic aligns time |    | & Slide Match View    |
+|  Dropzone 2:    |           +------------------+       | segments + time  |    | intervals to slides   |    +-----------------------+
+|  Slide Deck     |                                      +------------------+    +-----------------------+                |
+|  (PDF / PPTX)   |                                                |                         |                            v
+|                 |                                                |                         v                +-----------------------+
+|  Metadata:      |                                                |             +-----------------------+    | Screen 7:             |
+|  Course, Topic, |                                                +-----------&gt; | LLM Synthesizes Notes:| -&gt; | Categorized Notes     |
+|  Language Pref  |                                                              | Overview, Concepts,   |    | (Overview, Concepts,  |
++-----------------+                                                              | Definitions, Examples |    | Definitions, Examples)|
+                                                                                 +-----------------------+    +-----------------------+
+                                                                                                                          |
+                                                                                                                          v
+                                                                                                              +-----------------------+
+                                                                                                              | Screen 7 Export:      |
+                                                                                                              | Print-Ready PDF Guide |
+                                                                                                              +-----------------------+
+Figure 8.2: End-to-End Asynchronous Data Processing Pipeline Workflow
+</pre>
+
+<h2>8.3 Level 0 System Context Diagram</h2>
+<p>Figure 8.3 models the Level 0 data flow context diagram, defining system boundaries and data interactions between external entities and ClassMate AI.</p>
+<pre>
+                                  +------------------------------------+
+                                  |     Object Media Store / Disk      |
+                                  |   (Encrypted Audio, Video, Slides) |
+                                  +------------------------------------+
+                                           ^                  |
+                          Raw Media Upload |                  | Read Extracted Audio
+                                           |                  v
++------------------+              +------------------------------------+              +-------------------+
+|                  |  Credentials |                                    |  Audio Feed  |                   |
+|                  | -----------&gt; |                                    | -----------&gt; | Multilingual ASR  |
+|                  |  Media/Slide |                                    | &lt;----------- | Inference Service |
+|                  | -----------&gt; |                                    |  Transcripts |                   |
+|     STUDENT      |              |            CLASSMATE AI            |              +-------------------+
+|  (Primary User)  |  Notes / PDF |         PROCESSING SYSTEM          |
+|                  | &lt;----------- |                                    |  Transcript  +-------------------+
+|                  |  Search Hits |                                    | -----------&gt; |                   |
+|                  | &lt;----------- |                                    | &lt;----------- |  LLM Note Engine  |
++------------------+              +------------------------------------+  JSON Notes  |    (AI Service)   |
+                                           ^                  |                       +-------------------+
+                          Persist Metadata |                  | Query Records
+                                           |                  v
+                                  +------------------------------------+
+                                  |      Relational Database Store     |
+                                  | (Users, Transcripts, Notes, Slugs) |
+                                  +------------------------------------+
+Figure 8.3: Level 0 Context Diagram (DFD Level 0) for ClassMate AI
+</pre>
+
+<h2>8.4 Conceptual Data Model (Entity-Relationship)</h2>
+<p>Figure 8.4 illustrates the conceptual entity-relationship model, highlighting multi-tenant isolation, 1-to-many parent-child associations, and temporal segment-to-slide linkages.</p>
+<pre>
++-----------------------+          1:N          +-----------------------+
+|         USER          | --------------------&gt; |        LECTURE        |
++-----------------------+                       +-----------------------+
+| PK  user_id           |                       | PK  lecture_id        |
+|     email             |                       | FK  user_id           |
+|     password_hash     |                       |     course_code       |
+|     full_name         |                       |     topic_title       |
+|     created_at        |                       |     lecture_date      |
++-----------------------+                       |     processing_status |
+                                                |     audio_quality     |
+                                                |     created_at        |
+                                                +-----------------------+
+                                                     |        |        |
+                                       +-------------+        |        +-------------+
+                                   1:N |                  1:N |                  1:1 |
+                                       v                      v                      v
+        +-----------------------+  1:N  +-----------------------+  +-----------------------+
+        |         SLIDE         | &lt;---  |  TRANSCRIPT_SEGMENT   |  |      STUDY_NOTE       |
+        +-----------------------+       +-----------------------+  +-----------------------+
+        | PK  slide_id          |       | PK  segment_id        |  | PK  note_id           |
+        | FK  lecture_id        |       | FK  lecture_id        |  | FK  lecture_id        |
+        |     slide_number      |       | FK  slide_id (matched)|  |     overview_summary  |
+        |     image_path        |       |     start_time_ms     |  |     key_concepts_json |
+        |     extracted_text    |       |     end_time_ms       |  |     definitions_json  |
+        +-----------------------+       |     transcript_text   |  |     examples_json     |
+                                        |     detected_language |  |     exam_points_json  |
+                                        |     confidence_score  |  |     updated_at        |
+                                        +-----------------------+  +-----------------------+
+Figure 8.4: Conceptual Entity-Relationship Data Model Diagram
+</pre>
+
+<div class="page-break"></div>
+<h1>9.0 DATA REQUIREMENTS AND DATA DICTIONARY</h1>
+<h2>9.1 Entity Definitions and Data Dictionary</h2>
+<p class="table-caption">Table 9.1: Data Dictionary and Entity Relationship Specification</p>
+<table>
+  <thead>
+    <tr>
+      <th style="width: 14%;">Entity Name</th>
+      <th style="width: 18%;">Description</th>
+      <th style="width: 32%;">Core Attributes & Types</th>
+      <th style="width: 18%;">Structural Relationships</th>
+      <th style="width: 18%;">Privacy / Integrity Rules</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>User</strong></td>
+      <td>Represents a registered university student account.</td>
+      <td><code>user_id (UUID, PK), email (VARCHAR, Unique), password_hash (VARCHAR), full_name (VARCHAR), created_at (TIMESTAMP)</code></td>
+      <td>One-to-Many with Lecture; One-to-Many with Search_Query</td>
+      <td>Critical: Passwords hashed with bcrypt; access strictly isolated per user.</td>
+    </tr>
+    <tr>
+      <td><strong>Lecture</strong></td>
+      <td>Represents a distinct recorded lecture session uploaded by a student.</td>
+      <td><code>lecture_id (UUID, PK), user_id (UUID, FK), course_code (VARCHAR), topic_title (VARCHAR), lecture_date (DATE), processing_status (ENUM), duration_seconds (INT), audio_quality_score (FLOAT)</code></td>
+      <td>Many-to-One with User; One-to-Many with Uploaded_File, Slide, Transcript_Segment; One-to-One with Study_Note</td>
+      <td>Private: Course materials owned exclusively by uploading student.</td>
+    </tr>
+    <tr>
+      <td><strong>Uploaded_File</strong></td>
+      <td>Tracks physical media recordings and slide documents stored in object storage.</td>
+      <td><code>file_id (UUID, PK), lecture_id (UUID, FK), file_type (ENUM: Audio, Video, Slide), file_path (VARCHAR), original_filename (VARCHAR), file_size_bytes (BIGINT), mime_type (VARCHAR)</code></td>
+      <td>Many-to-One with Lecture</td>
+      <td>Secure Storage: Presigned URLs; unauthorized direct access blocked.</td>
+    </tr>
+    <tr>
+      <td><strong>Slide</strong></td>
+      <td>Stores rendered presentation slide pages and OCR text.</td>
+      <td><code>slide_id (UUID, PK), lecture_id (UUID, FK), slide_number (INT), image_path (VARCHAR), extracted_text (TEXT)</code></td>
+      <td>Many-to-One with Lecture; One-to-Many with Transcript_Segment</td>
+      <td>Internal: Stored as compressed web images for rapid client rendering.</td>
+    </tr>
+    <tr>
+      <td><strong>Transcript_Segment</strong></td>
+      <td>Represents a discrete time-stamped speech segment.</td>
+      <td><code>segment_id (UUID, PK), lecture_id (UUID, FK), slide_id (UUID, FK, Nullable), start_time_ms (INT), end_time_ms (INT), transcript_text (TEXT), detected_language (ENUM: BN, EN, MIXED), confidence_score (FLOAT)</code></td>
+      <td>Many-to-One with Lecture; Many-to-One with Slide</td>
+      <td>Full-text indexed; contains code-switched Bengali and English strings.</td>
+    </tr>
+    <tr>
+      <td><strong>Study_Note</strong></td>
+      <td>Contains structured AI-synthesized educational notes.</td>
+      <td><code>note_id (UUID, PK), lecture_id (UUID, FK, Unique), overview_summary (TEXT), key_concepts (JSONB), definitions (JSONB), practical_examples (JSONB), exam_points (JSONB), updated_at (TIMESTAMP)</code></td>
+      <td>One-to-One with Lecture</td>
+      <td>Transparently labeled as AI-generated; supports Markdown formatting.</td>
+    </tr>
+    <tr>
+      <td><strong>Search_Query</strong></td>
+      <td>Logs user search activity for history and quick re-filtering.</td>
+      <td><code>query_id (UUID, PK), user_id (UUID, FK), query_string (VARCHAR), filter_criteria (JSONB), executed_at (TIMESTAMP)</code></td>
+      <td>Many-to-One with User</td>
+      <td>Private: Used solely to enhance personal search convenience on Screen 8.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>9.2 Data Lifecycle and Privacy Constraints</h2>
+<p>
+Referential integrity is maintained through foreign key constraints with ON DELETE CASCADE applied to lecture child entities (Uploaded_File, Slide, Transcript_Segment, Study_Note). When a student confirms deletion of a lecture from the dashboard, all associated transcript segments, slide images, notes, and raw media files are permanently expunged from the database and object storage, ensuring total compliance with data privacy mandates.
+</p>
+
+<div class="page-break"></div>
+<h1>10.0 EXTERNAL INTERFACE REQUIREMENTS</h1>
+<h2>10.1 User Interface Prototype Walkthrough (Screens 1 to 8)</h2>
+<p>The ClassMate AI user experience is established by eight high-fidelity React frontend screens:</p>
+<ul>
+  <li><strong>Screen 1: Welcome / Login Screen:</strong> Serves as the initial entry portal. Features clean branding, email and password input fields, real-time client-side form validation, password visibility toggling, and 'Sign In' / 'Register' action buttons.</li>
+  <li><strong>Screen 2: Student Dashboard:</strong> The central workspace hub. Renders summary statistics (Total Lectures, Hours Processed, Notes Created), recent lecture cards with visual status badges ('Completed', 'Processing', 'Failed'), and primary navigation buttons ('Upload New Lecture', 'Search Archives').</li>
+  <li><strong>Screen 3: Add / Upload Lecture Screen:</strong> Ingestion portal. Features dual drag-and-drop dropzones: one for audio/video media (MP3/MP4/WAV) and one for slide decks (PDF/PPTX). Includes metadata inputs for Course Code, Topic Title, Date, and language selection ('Multilingual Bangla/English').</li>
+  <li><strong>Screen 4: Lecture Processing Screen:</strong> Live operational monitor. Displays five animated sequential progress stages: (1) Uploading Files, (2) Audio Extraction, (3) Multilingual Speech Recognition, (4) Slide OCR & Alignment, and (5) AI Study Note Generation, with error recovery prompts.</li>
+  <li><strong>Screen 5: Lecture Analysis Overview Screen:</strong> Post-processing executive dashboard. Displays high-level lecture metrics: overall topic summary, detected duration, word count, audio fidelity score, and direct navigation links to the transcript viewer (Screen 6) and study notes (Screen 7).</li>
+  <li><strong>Screen 6: Multilingual Transcript + Slide Match Screen:</strong> Core multi-modal workspace. Features a balanced split-view layout. The left pane provides an interactive HTML5 audio player and scrollable time-stamped transcript segments with language confidence badges. The right pane displays the synchronized presentation slide image with manual override controls.</li>
+  <li><strong>Screen 7: AI-Generated Study Notes Screen:</strong> Educational synthesis portal. Organizes notes into five tabbed categories: (1) Executive Overview, (2) Key Concepts, (3) Terminology & Definitions, (4) Practical Examples, and (5) Exam Points. Features 'Copy to Clipboard' and 'Download PDF' buttons.</li>
+  <li><strong>Screen 8: Search & Review Lecture Screen:</strong> Archive retrieval interface. Provides a prominent keyword search query bar, multi-attribute filter sidebar (Course Code, Date Range, Tag), and result cards displaying matching lecture titles and highlighted transcript/note excerpts.</li>
+</ul>
+
+<h2>10.2 Hardware and Device Interfaces</h2>
+<p>
+<strong>Client Hardware:</strong> Optimized for standard personal computers, laptops, and tablets. Minimum client requirements comprise a dual-core 1.8 GHz processor, 4 GB of RAM, a 1280x720 display, and standard audio playback hardware. <strong>Server Hardware:</strong> Processing workers require multi-core x86_64 CPU architectures (minimum 4 cores, 16 GB RAM) with GPU acceleration (e.g., NVIDIA T4 / A10G) recommended for low-latency Whisper and FFmpeg execution.
+</p>
+
+<h2>10.3 Software Interfaces</h2>
+<p>
+<strong>Client Software:</strong> Fully compatible with any modern ECMAScript 2022+ compliant web browser (Chrome 100+, Firefox 98+, Safari 15+, Edge 100+). <strong>Server Software:</strong> Containerized Python 3.11+ runtime, Node.js v20+ for React SSR/bundling, PostgreSQL 15+ database engine, Redis 7+ for task queues, and FFmpeg 6.0+ for media transcoding.
+</p>
+
+<h2>10.4 Communications Interfaces</h2>
+<p>
+All client-server communications occur over HTTPS utilizing TLS 1.3 encryption on standard TCP port 443. Data exchange utilizes RESTful JSON payloads for CRUD operations and Server-Sent Events (SSE) or WebSockets for real-time progress streaming on Screen 4.
+</p>
+
+<h1>11.0 BUSINESS RULES</h1>
+<ul>
+  <li><strong>BR-01: Tenant and User Isolation:</strong> A student user may only view, process, search, or export lecture materials associated with their own authenticated account. Cross-tenant data leakage is strictly prohibited.</li>
+  <li><strong>BR-02: Strict File Validation and Rejection:</strong> Any uploaded file that fails format validation, exceeds size quotas (500 MB video, 100 MB audio), or fails cryptographic integrity checks must be immediately rejected with an explicit client notification.</li>
+  <li><strong>BR-03: Material Retention and Deletion Confirmation:</strong> Uploaded lecture media, slide images, and generated notes shall remain in the user's private library indefinitely until the user explicitly requests deletion, which requires positive dialog confirmation.</li>
+  <li><strong>BR-04: AI Transparency and User Review:</strong> All summaries, concepts, definitions, and transcripts produced by machine learning pipelines must be explicitly labeled as 'AI-Generated Content' to maintain academic integrity and encourage student critical review.</li>
+  <li><strong>BR-05: Slide Synchronization Dependency:</strong> Automated slide-to-transcript temporal alignment shall only execute if a valid slide presentation file (PDF/PPTX) is supplied; in the absence of slides, the system must provide clean fallback discussion placeholders.</li>
+  <li><strong>BR-06: Export Availability Condition:</strong> PDF export functionality shall remain disabled until study note synthesis has completed successfully and valid content is persisted in the database.</li>
+</ul>
+
+<h1>12.0 TECHNICAL AND ENVIRONMENTAL CONSTRAINTS</h1>
+<ul>
+  <li><strong>1. React Frontend Prototype Baseline:</strong> The existing eight-screen React component hierarchy, visual layout tokens, and navigation routes form the mandatory baseline for client-side development.</li>
+  <li><strong>2. Unimplemented Backend Infrastructure:</strong> The backend database schemas, asynchronous Celery workers, and API controllers are currently unimplemented and must be developed from architectural specifications.</li>
+  <li><strong>3. AI Model API Dependency:</strong> The system relies heavily on third-party speech recognition (Whisper) and language processing (LLM) APIs, subjecting processing latency and operational costs to external quota limits.</li>
+  <li><strong>4. Linguistic Complexity of Code-Switching:</strong> Speech delivered in conversational Banglish exhibits extreme phonetic variability and non-standardized spellings, constraining transcription accuracy compared to formal monolingual English.</li>
+  <li><strong>5. File Size and Bandwidth Quotas:</strong> Server disk space and student upload network bandwidth necessitate strict file size ceilings (500 MB video, 100 MB audio, 50 MB slides).</li>
+  <li><strong>6. Exclusion of External LMS Integration:</strong> Direct synchronization with Google Classroom, Canvas, or Moodle is explicitly excluded from the current release scope.</li>
+</ul>
+
+<h1>13.0 ENGINEERING ASSUMPTIONS AND DEPENDENCIES</h1>
+<p>
+<strong>Assumptions:</strong> (1) Students have obtained verbal or institutional permission from course lecturers to record classroom audio/video for personal study. (2) Uploaded recordings possess sufficient acoustic clarity that speech is intelligible to human listeners. (3) Presentation slide decks correspond chronologically to the lecture recording. (4) Student devices possess modern web browsers with active Internet connections.
+</p>
+<p>
+<strong>Dependencies:</strong> (1) Availability of FFmpeg media processing binaries on server worker nodes. (2) Stable cloud or local hosting infrastructure for PostgreSQL and Redis. (3) Continuous availability and API quota allocations for Whisper speech recognition and LLM inference endpoints. (4) System fonts supporting Bengali Unicode script rendering during PDF compilation.
+</p>
+
+<div class="page-break"></div>
+<h1>14.0 REQUIREMENTS PRIORITIZATION (MOSCOW SUMMARY)</h1>
+<p>Table 14.1 summarizes the allocation of all 46 functional requirements and 22 non-functional requirements across the MoSCoW framework.</p>
+<p class="table-caption">Table 14.1: MoSCoW Prioritization Summary Table</p>
+<table>
+  <thead>
+    <tr>
+      <th style="width: 20%;">MoSCoW Category</th>
+      <th style="width: 35%;">Allocated Requirement IDs</th>
+      <th style="width: 45%;">Engineering Justification</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Must Have (M)</strong></td>
+      <td>FR-001 to FR-007, FR-009 to FR-013, FR-015 to FR-022, FR-024, FR-025, FR-027, FR-028, FR-030, FR-031, FR-033 to FR-039, FR-041, FR-042, FR-044 to FR-046;<br>NFR-001, NFR-003 to NFR-006, NFR-008, NFR-010 to NFR-013, NFR-015 to NFR-022</td>
+      <td>Mandatory core functionality required for end-to-end operation: secure authentication, media upload, multilingual ASR, slide sync, note synthesis, search, and PDF export.</td>
+    </tr>
+    <tr>
+      <td><strong>Should Have (S)</strong></td>
+      <td>FR-008, FR-014, FR-023, FR-029, FR-032, FR-043;<br>NFR-002, NFR-007, NFR-009, NFR-014</td>
+      <td>Important capabilities that significantly elevate user experience: lecture deletion, PPTX conversion, language confidence tags, slide override, audio score, and jump-to-timestamp search.</td>
+    </tr>
+    <tr>
+      <td><strong>Could Have (C)</strong></td>
+      <td>FR-026, FR-040</td>
+      <td>Desirable convenience features implemented if schedule permits: variable audio playback speed and in-browser study note editing.</td>
+    </tr>
+    <tr>
+      <td><strong>Won't Have (W)</strong></td>
+      <td>Google Classroom / Moodle LMS Sync; Real-time live lecture streaming transcription; Multi-speaker voice biometric identification; Automated quiz grading.</td>
+      <td>Explicitly excluded from the current academic project lifecycle to protect delivery timelines and manage technical complexity.</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="page-break"></div>
+<h1>15.0 REQUIREMENTS TRACEABILITY MATRIX (RTM)</h1>
+<p>The Requirements Traceability Matrix (Table 15.1) establishes complete bidirectional mapping between elicited user needs, operational use cases, functional requirement IDs (FR-001 to FR-046), and verification methods.</p>
+<p class="table-caption">Table 15.1: Requirements Traceability Matrix (FR-001 to FR-046)</p>
+<table>
+  <thead>
+    <tr>
+      <th style="width: 11%;">Req ID</th>
+      <th style="width: 24%;">Primary Use Case</th>
+      <th style="width: 42%;">Target User / Stakeholder Need</th>
+      <th style="width: 23%;">Verification Method</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>FR-001</strong></td>
+      <td>UC-01 (Login)</td>
+      <td>Secure personal access to private study workspace</td>
+      <td>Functional Test (TC-01)</td>
+    </tr>
+    <tr>
+      <td><strong>FR-002</strong></td>
+      <td>UC-01 (Login)</td>
+      <td>Protection against weak password vulnerabilities</td>
+      <td>Input Validation Test</td>
+    </tr>
+    <tr>
+      <td><strong>FR-003</strong></td>
+      <td>UC-01 (Login)</td>
+      <td>Seamless navigation across views without session loss</td>
+      <td>Session Security Test</td>
+    </tr>
+    <tr>
+      <td><strong>FR-004</strong></td>
+      <td>UC-01 (Login)</td>
+      <td>Ability to securely terminate active session on public computers</td>
+      <td>Security Audit</td>
+    </tr>
+    <tr>
+      <td><strong>FR-005</strong></td>
+      <td>UC-01 / UC-02</td>
+      <td>Visual overview of academic revision volume and progress</td>
+      <td>UI Inspection Test</td>
+    </tr>
+    <tr>
+      <td><strong>FR-006</strong></td>
+      <td>UC-01 / UC-02</td>
+      <td>Chronological access to historical lecture archives</td>
+      <td>Database Query Test</td>
+    </tr>
+    <tr>
+      <td><strong>FR-007</strong></td>
+      <td>UC-02 / UC-06</td>
+      <td>Rapid one-click navigation to upload and search workflows</td>
+      <td>UI Usability Test</td>
+    </tr>
+    <tr>
+      <td><strong>FR-008</strong></td>
+      <td>UC-01 (Dashboard)</td>
+      <td>Storage management and removing obsolete course lectures</td>
+      <td>Functional CRUD Test</td>
+    </tr>
+    <tr>
+      <td><strong>FR-009</strong></td>
+      <td>UC-02 (Upload)</td>
+      <td>Ingestion of classroom voice audio recordings</td>
+      <td>File Validation Test (TC-02)</td>
+    </tr>
+    <tr>
+      <td><strong>FR-010</strong></td>
+      <td>UC-02 (Upload)</td>
+      <td>Ingestion of recorded classroom video files</td>
+      <td>File Validation Test (TC-02)</td>
+    </tr>
+    <tr>
+      <td><strong>FR-011</strong></td>
+      <td>UC-02 (Upload)</td>
+      <td>Prevention of server disk exhaustion and bandwidth lag</td>
+      <td>Boundary Stress Test</td>
+    </tr>
+    <tr>
+      <td><strong>FR-012</strong></td>
+      <td>UC-03 (ASR)</td>
+      <td>Audio track isolation for speech recognition</td>
+      <td>Backend Pipeline Test</td>
+    </tr>
+    <tr>
+      <td><strong>FR-013</strong></td>
+      <td>UC-02 (Upload)</td>
+      <td>Ingestion of presentation slides in PDF format</td>
+      <td>Document Parser Test</td>
+    </tr>
+    <tr>
+      <td><strong>FR-014</strong></td>
+      <td>UC-02 (Upload)</td>
+      <td>Ingestion of presentation slides in PowerPoint PPTX format</td>
+      <td>Conversion Pipeline Test</td>
+    </tr>
+    <tr>
+      <td><strong>FR-015</strong></td>
+      <td>UC-04 (Slide Sync)</td>
+      <td>Visual rendering of slides for split-screen study review</td>
+      <td>Visual Rendering Test</td>
+    </tr>
+    <tr>
+      <td><strong>FR-016</strong></td>
+      <td>UC-02 (Upload)</td>
+      <td>Protection against malformed or malicious file uploads</td>
+      <td>Security Input Test</td>
+    </tr>
+    <tr>
+      <td><strong>FR-017</strong></td>
+      <td>UC-02 (Upload)</td>
+      <td>Consistent academic tagging by course, topic, and date</td>
+      <td>Form Validation Test</td>
+    </tr>
+    <tr>
+      <td><strong>FR-018</strong></td>
+      <td>UC-03 / UC-04</td>
+      <td>Visibility into background processing status and wait times</td>
+      <td>Status Polling Test (TC-03)</td>
+    </tr>
+    <tr>
+      <td><strong>FR-019</strong></td>
+      <td>UC-03 / UC-05</td>
+      <td>Clear error notifications and ability to retry failed jobs</td>
+      <td>Fault Injection Test</td>
+    </tr>
+    <tr>
+      <td><strong>FR-020</strong></td>
+      <td>UC-03 (ASR)</td>
+      <td>Accurate transcription of lectures delivered in Bengali</td>
+      <td>Speech Evaluation Test (TC-04)</td>
+    </tr>
+    <tr>
+      <td><strong>FR-021</strong></td>
+      <td>UC-03 (ASR)</td>
+      <td>Accurate transcription of lectures delivered in English</td>
+      <td>Speech Evaluation Test (TC-04)</td>
+    </tr>
+    <tr>
+      <td><strong>FR-022</strong></td>
+      <td>UC-03 (ASR)</td>
+      <td>Accurate capture of code-switched Banglish speech</td>
+      <td>Speech Evaluation Test (TC-04)</td>
+    </tr>
+    <tr>
+      <td><strong>FR-023</strong></td>
+      <td>UC-03 (ASR)</td>
+      <td>Language identification tags for bilingual review aid</td>
+      <td>Metadata Inspection</td>
+    </tr>
+    <tr>
+      <td><strong>FR-024</strong></td>
+      <td>UC-03 (ASR)</td>
+      <td>Precise time references for locating specific explanations</td>
+      <td>Timestamp Integrity Test</td>
+    </tr>
+    <tr>
+      <td><strong>FR-025</strong></td>
+      <td>UC-04 (Sync Review)</td>
+      <td>Synchronized audio scrub and transcript segment jumping</td>
+      <td>Interactive Player Test (TC-05)</td>
+    </tr>
+    <tr>
+      <td><strong>FR-026</strong></td>
+      <td>UC-04 (Sync Review)</td>
+      <td>Adjustable audio speed for personalized study pacing</td>
+      <td>UI Media Test</td>
+    </tr>
+    <tr>
+      <td><strong>FR-027</strong></td>
+      <td>UC-04 (Slide Sync)</td>
+      <td>Automated alignment of verbal explanations with visual slides</td>
+      <td>Alignment Algorithm Test</td>
+    </tr>
+    <tr>
+      <td><strong>FR-028</strong></td>
+      <td>UC-04 (Slide Sync)</td>
+      <td>Split-screen simultaneous view of transcript and slides</td>
+      <td>Split-View UI Test (TC-05)</td>
+    </tr>
+    <tr>
+      <td><strong>FR-029</strong></td>
+      <td>UC-04 (Slide Sync)</td>
+      <td>User control to correct automated alignment errors</td>
+      <td>Interactive Override Test</td>
+    </tr>
+    <tr>
+      <td><strong>FR-030</strong></td>
+      <td>UC-04 (Slide Sync)</td>
+      <td>Graceful fallback when instructor speaks off-slide</td>
+      <td>Edge Case UI Test</td>
+    </tr>
+    <tr>
+      <td><strong>FR-031</strong></td>
+      <td>UC-05 (Note Gen)</td>
+      <td>High-level understanding of lecture structure and themes</td>
+      <td>LLM Output Inspection</td>
+    </tr>
+    <tr>
+      <td><strong>FR-032</strong></td>
+      <td>UC-05 (Overview)</td>
+      <td>Awareness of audio quality impact on transcript reliability</td>
+      <td>Metric Calculation Test</td>
+    </tr>
+    <tr>
+      <td><strong>FR-033</strong></td>
+      <td>UC-05 (Overview)</td>
+      <td>Statistical metrics on lecture duration and slide count</td>
+      <td>Metric Display Test</td>
+    </tr>
+    <tr>
+      <td><strong>FR-034</strong></td>
+      <td>UC-05 (Note Gen)</td>
+      <td>Rapid pre-exam reading through concise executive summaries</td>
+      <td>Content Quality Audit (TC-06)</td>
+    </tr>
+    <tr>
+      <td><strong>FR-035</strong></td>
+      <td>UC-05 (Note Gen)</td>
+      <td>Mastery of foundational academic principles and theories</td>
+      <td>Content Quality Audit (TC-06)</td>
+    </tr>
+    <tr>
+      <td><strong>FR-036</strong></td>
+      <td>UC-05 (Note Gen)</td>
+      <td>Clear terminology definitions for examination memorization</td>
+      <td>Content Quality Audit (TC-06)</td>
+    </tr>
+    <tr>
+      <td><strong>FR-037</strong></td>
+      <td>UC-05 (Note Gen)</td>
+      <td>Concrete practical examples and code snippets</td>
+      <td>Content Quality Audit (TC-06)</td>
+    </tr>
+    <tr>
+      <td><strong>FR-038</strong></td>
+      <td>UC-05 (Notes UI)</td>
+      <td>Ergonomic categorized study note browsing on Screen 7</td>
+      <td>UI Usability Test</td>
+    </tr>
+    <tr>
+      <td><strong>FR-039</strong></td>
+      <td>UC-05 (Notes UI)</td>
+      <td>Fast one-click clipboard copying for external note-taking apps</td>
+      <td>Clipboard API Test</td>
+    </tr>
+    <tr>
+      <td><strong>FR-040</strong></td>
+      <td>UC-05 (Notes UI)</td>
+      <td>In-browser note editing and personalization</td>
+      <td>Rich Text Editor Test</td>
+    </tr>
+    <tr>
+      <td><strong>FR-041</strong></td>
+      <td>UC-06 (Search)</td>
+      <td>Fast keyword retrieval across weeks of past lectures</td>
+      <td>Full-Text Search Test (TC-07)</td>
+    </tr>
+    <tr>
+      <td><strong>FR-042</strong></td>
+      <td>UC-06 (Search)</td>
+      <td>Multi-attribute filtering by course code and date range</td>
+      <td>Filter Query Test (TC-07)</td>
+    </tr>
+    <tr>
+      <td><strong>FR-043</strong></td>
+      <td>UC-06 (Search)</td>
+      <td>Direct jump from search result to exact audio timestamp</td>
+      <td>Deep-Linking Test</td>
+    </tr>
+    <tr>
+      <td><strong>FR-044</strong></td>
+      <td>UC-07 (PDF Export)</td>
+      <td>Standardized offline study guides for printing and reading</td>
+      <td>PDF Generation Test (TC-08)</td>
+    </tr>
+    <tr>
+      <td><strong>FR-045</strong></td>
+      <td>UC-07 (PDF Export)</td>
+      <td>Clean academic document layout, margins, and typography</td>
+      <td>Visual Inspection Test (TC-08)</td>
+    </tr>
+    <tr>
+      <td><strong>FR-046</strong></td>
+      <td>UC-01 to UC-07</td>
+      <td>Absolute protection of student recordings and privacy</td>
+      <td>Security Isolation Test</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="page-break"></div>
+<h1>16.0 ACCEPTANCE AND VERIFICATION STRATEGY</h1>
+<h2>16.1 Verification Methodology</h2>
+<p>
+Requirements verification ensures that the implemented software complies with every specified functional and non-functional criterion. The verification methodology integrates unit testing (Pytest/Jest), API integration testing, automated end-to-end browser walkthroughs, security vulnerability scanning, and bilingual speech transcription benchmark evaluations.
+</p>
+<h2>16.2 Sample Verification Test Cases (TC-01 to TC-08)</h2>
+<p class="table-caption">Table 16.1: Formal Sample Verification Test Cases (TC-01 to TC-08)</p>
+<table>
+  <thead>
+    <tr>
+      <th style="width: 8%;">Test ID</th>
+      <th style="width: 18%;">Test Category</th>
+      <th style="width: 15%;">Target Reqs</th>
+      <th style="width: 18%;">Preconditions</th>
+      <th style="width: 20%;">Test Input / Action</th>
+      <th style="width: 21%;">Expected Verifiable Outcome</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>TC-01</strong></td>
+      <td>User Authentication & Session Initialization</td>
+      <td>FR-001, FR-003<br>NFR-005</td>
+      <td>Registered user account exists: 'student@university.edu' / 'SecurePass123!'.</td>
+      <td>Navigate to Screen 1. Input valid credentials. Click 'Sign In'.</td>
+      <td>HTTP 200 returned; encrypted session token stored; user redirected to Screen 2 within 1.5s.</td>
+    </tr>
+    <tr>
+      <td><strong>TC-02</strong></td>
+      <td>Media Upload Validation & Boundary Enforcement</td>
+      <td>FR-009, FR-011<br>NFR-020</td>
+      <td>Student authenticated and on Screen 3.</td>
+      <td>Attempt upload of a 650 MB video file (exceeding 500 MB ceiling) and an invalid .exe file.</td>
+      <td>Both files immediately rejected client-side; explicit red error dialogs displayed; zero backend upload.</td>
+    </tr>
+    <tr>
+      <td><strong>TC-03</strong></td>
+      <td>Asynchronous Pipeline Execution & Status Streaming</td>
+      <td>FR-018, FR-019<br>NFR-002</td>
+      <td>Valid 15-minute lecture audio and 20-slide PDF submitted on Screen 3.</td>
+      <td>Monitor progress indicator on Screen 4 through all 5 sequential stages.</td>
+      <td>Stages 1 to 5 transition sequentially from 'In Progress' to 'Completed'; total processing completes in < 8 mins.</td>
+    </tr>
+    <tr>
+      <td><strong>TC-04</strong></td>
+      <td>Multilingual & Banglish Transcription Evaluation</td>
+      <td>FR-020, FR-021<br>FR-022, NFR-021</td>
+      <td>Lecture audio containing rapid code-switching (e.g., 'Amra ekhon binary search er time complexity dekhbo').</td>
+      <td>Process audio; inspect generated transcript segments on Screen 6.</td>
+      <td>Speech transcribed accurately with English technical terms preserved; valid Bengali Unicode rendered.</td>
+    </tr>
+    <tr>
+      <td><strong>TC-05</strong></td>
+      <td>Interactive Audio-Transcript-Slide Synchronization</td>
+      <td>FR-025, FR-028<br>NFR-001</td>
+      <td>Lecture processed; student viewing Screen 6.</td>
+      <td>Click transcript segment at timestamp 04:32. Observe audio player and slide viewer.</td>
+      <td>Audio player seeks immediately to 04:32; starts playback; slide viewer displays corresponding Slide 5.</td>
+    </tr>
+    <tr>
+      <td><strong>TC-06</strong></td>
+      <td>AI Study Note Structure and Content Validation</td>
+      <td>FR-034, FR-035<br>FR-036, FR-037</td>
+      <td>Lecture processing completed; student navigates to Screen 7.</td>
+      <td>Inspect generated notes under all five category tabs.</td>
+      <td>Executive Overview (3 paragraphs), Key Concepts (5 cards), Definitions (with timestamps), and Examples present.</td>
+    </tr>
+    <tr>
+      <td><strong>TC-07</strong></td>
+      <td>Full-Text Keyword and Attribute Filtered Search</td>
+      <td>FR-041, FR-042<br>NFR-003</td>
+      <td>Multiple processed lectures exist; student navigates to Screen 8.</td>
+      <td>Enter query 'Recursion'. Apply filter Course Code = 'CSE-207'.</td>
+      <td>Matching result cards returned in < 1.0s; 'Recursion' highlighted in snippet; clicking snippet deep-links to Screen 6.</td>
+    </tr>
+    <tr>
+      <td><strong>TC-08</strong></td>
+      <td>Standardized Print-Ready PDF Study Guide Export</td>
+      <td>FR-044, FR-045<br>NFR-017</td>
+      <td>Study notes open on Screen 7.</td>
+      <td>Click 'Download PDF' button.</td>
+      <td>A4 portrait PDF downloaded; opens cleanly in Adobe Acrobat with formal title, margins, and page numbers.</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="page-break"></div>
+<h1>17.0 OPEN ISSUES AND IMPLEMENTATION RISKS</h1>
+<p>Prior to finalizing backend implementation, five architectural decisions and technical open issues must be formally resolved:</p>
+<ul>
+  <li><strong>1. Self-Hosted vs. Cloud ASR Engine Trade-off:</strong> Evaluating whether local self-hosted Whisper microservices or managed cloud APIs (e.g., OpenAI Whisper API / Groq) best balance transcription latency, Banglish accuracy, and recurring operating costs.</li>
+  <li><strong>2. Banglish Orthographic Normalization Policy:</strong> Establishing whether colloquial Banglish phrases should be standardized into authentic Bengali Unicode script ('আমরা এখন...') or maintained in English phonetic transliteration ('Amra ekhon...').</li>
+  <li><strong>3. Media Storage Lifecycle and Quota Tiering:</strong> Finalizing per-student storage allocation quotas (e.g., 5 GB default) and automated archival policies for raw video files following note synthesis.</li>
+  <li><strong>4. Client-Side vs. Server-Side PDF Compilation:</strong> Determining whether client-side (e.g., jsPDF/html2pdf) or server-side (e.g., Puppeteer/WeasyPrint) rendering provides the most consistent, reproducible PDF document formatting.</li>
+  <li><strong>5. Institutional Single Sign-On (SSO) Integration:</strong> Selecting between native email/password authentication or integrating institutional Single Sign-On (Google Workspace / Microsoft 365 OAuth2).</li>
+</ul>
+
+<h1>18.0 CONCLUSION</h1>
+<p>
+This Requirements Analysis Document delivers a complete, formal, and academically rigorous specification for ClassMate AI — A Multilingual AI Lecture Assistant for Intelligent Lecture Analysis and Study Notes. By bridging user needs elicited through empirical discovery with formal software engineering specifications, this document establishes a verifiable foundation for system architecture, database design, backend implementation, and quality verification.
+</p>
+<p>
+Encompassing 46 uniquely identified functional requirements, 22 quantifiable non-functional constraints, seven detailed operational use cases, clean architectural diagrams, a complete data dictionary, business rules, MoSCoW priorities, and a bidirectional traceability matrix, this document eliminates ambiguity and guarantees engineering accountability. Supported by concrete sample acceptance test cases and proactive risk analysis, ClassMate AI is fully specified to transform multi-modal classroom lectures into structured, searchable, and accessible educational assets.
+</p>
+
+</body>
+</html>

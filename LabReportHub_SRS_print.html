@@ -1,0 +1,1701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>LabReportHub SRS v1.0 - Academic Specification</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #555;
+    font-family: "Times New Roman", Times, "Liberation Serif", serif;
+    color: #111;
+  }
+  .page {
+    width: 210mm;
+    height: 297mm;
+    margin: 0 auto 10mm auto;
+    background: #fff;
+    padding: 13mm 16mm 13mm 16mm;
+    page-break-after: always;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .page:last-child {
+    page-break-after: avoid;
+    margin-bottom: 0;
+  }
+  @media print {
+    body {
+      background: none;
+    }
+    .page {
+      margin: 0;
+      height: 297mm;
+      width: 210mm;
+    }
+  }
+
+  /* Header & Footer Rules:
+     Header ONLY: LabReportHub | Software Requirements Specification
+     Footer ONLY: Page X of 15
+  */
+  .page-header {
+    height: 8mm;
+    border-bottom: 1.2px solid #222;
+    display: flex;
+    justify-content: flex-start;
+    align-items: flex-end;
+    font-size: 8.5pt;
+    color: #222;
+    padding-bottom: 2px;
+    margin-bottom: 3.5mm;
+  }
+  .page-header .brand {
+    font-weight: bold;
+    color: #111;
+    letter-spacing: 0.02em;
+  }
+  .page-footer {
+    height: 7mm;
+    border-top: 1.2px solid #222;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    font-size: 8pt;
+    color: #333;
+    padding-top: 2.5px;
+    margin-top: auto;
+  }
+  .page-footer .page-num {
+    font-weight: bold;
+    color: #111;
+  }
+
+  /* Body Content */
+  .page-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    overflow: hidden;
+  }
+
+  /* Typography */
+  h1.page-title {
+    font-size: 13.5pt;
+    font-weight: bold;
+    color: #111;
+    margin: 0 0 3mm 0;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    border-bottom: 0.8px solid #999;
+    padding-bottom: 1.5mm;
+  }
+  h2.sec-title {
+    font-size: 9.8pt;
+    font-weight: bold;
+    color: #111;
+    margin: 2.2mm 0 1.2mm 0;
+    letter-spacing: -0.01em;
+  }
+  p {
+    font-size: 8.4pt;
+    line-height: 1.26;
+    margin: 0 0 1.8mm 0;
+    text-align: justify;
+    color: #1a1a1a;
+  }
+  p.compact {
+    font-size: 8pt;
+    line-height: 1.2;
+    margin: 0 0 1.2mm 0;
+  }
+
+  /* Tables */
+  table.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.5mm 0 2.2mm 0;
+    font-size: 7.3pt;
+    line-height: 1.18;
+  }
+  table.data-table th, table.data-table td {
+    border: 0.8px solid #555;
+    padding: 2.2px 3.5px;
+    vertical-align: top;
+  }
+  table.data-table th {
+    background-color: #eaeaea;
+    font-weight: bold;
+    color: #000;
+    text-align: left;
+  }
+  table.data-table tr:nth-child(even) td {
+    background-color: #fafafa;
+  }
+  .table-caption {
+    font-size: 7.8pt;
+    font-weight: bold;
+    color: #222;
+    margin: 1.5mm 0 1mm 0;
+    font-style: italic;
+  }
+
+  /* Page-specific density tuning */
+  .page-12 table.data-table {
+    font-size: 6.8pt;
+    line-height: 1.12;
+    margin: 1.0mm 0 1.5mm 0;
+  }
+  .page-12 table.data-table th, .page-12 table.data-table td {
+    padding: 1.5px 3px;
+  }
+  .page-12 p {
+    font-size: 7.9pt;
+    line-height: 1.18;
+    margin: 0 0 1.2mm 0;
+  }
+
+  .page-13 table.data-table {
+    font-size: 6.8pt;
+    line-height: 1.12;
+    margin: 1.0mm 0 1.5mm 0;
+  }
+  .page-13 table.data-table th, .page-13 table.data-table td {
+    padding: 1.5px 3px;
+  }
+  .page-13 pre.diagram {
+    font-family: "Courier New", Courier, monospace;
+    font-size: 5.6pt;
+    line-height: 1.05;
+    background: #f8f8f9;
+    border: 0.8px solid #666;
+    padding: 2.5px 5px;
+    margin: 1.0mm 0;
+    white-space: pre;
+    color: #000;
+  }
+  .page-13 p {
+    font-size: 7.9pt;
+    line-height: 1.18;
+    margin: 0 0 1.2mm 0;
+  }
+
+  .page-15 .uc-box {
+    margin-bottom: 1.2mm;
+    font-size: 7.2pt;
+    line-height: 1.14;
+    padding: 1.5px 4px;
+    background: #fafaf8;
+    border-left: 2.5px solid #333;
+  }
+  .page-15 table.data-table {
+    font-size: 6.8pt;
+    line-height: 1.12;
+    margin: 1.0mm 0 1.5mm 0;
+  }
+  .page-15 table.data-table th, .page-15 table.data-table td {
+    padding: 1.5px 3px;
+  }
+  .page-15 p {
+    font-size: 7.8pt;
+    line-height: 1.18;
+    margin: 0 0 1.2mm 0;
+  }
+
+  /* TOC Layout */
+  .toc-container {
+    display: flex;
+    flex-direction: column;
+    gap: 1.8mm;
+    margin: 2mm 0;
+  }
+  .toc-item {
+    display: flex;
+    justify-content: space-between;
+    font-size: 8.4pt;
+    line-height: 1.2;
+    border-bottom: 1px dotted #888;
+    padding-bottom: 1px;
+  }
+  .toc-item .title {
+    font-weight: 500;
+  }
+  .toc-item .page-no {
+    font-weight: bold;
+    color: #111;
+  }
+
+  /* ASCII Diagram */
+  pre.diagram {
+    font-family: "Courier New", Courier, monospace;
+    font-size: 6.2pt;
+    line-height: 1.05;
+    background: #f8f8f9;
+    border: 0.8px solid #666;
+    padding: 3px 5px;
+    margin: 1.5mm 0;
+    white-space: pre;
+    color: #000;
+  }
+
+  /* Use Case Items */
+  .uc-box {
+    margin-bottom: 1.6mm;
+    font-size: 7.6pt;
+    line-height: 1.18;
+    background: #fafaf8;
+    border-left: 2.5px solid #333;
+    padding: 2px 5px;
+  }
+  .uc-title {
+    font-weight: bold;
+    color: #000;
+  }
+
+  /* Title Page Custom Styles */
+  .title-page-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 100%;
+    border: 2px solid #222;
+    padding: 12mm 14mm;
+    text-align: center;
+  }
+  .tp-header {
+    border-bottom: 1.5px solid #222;
+    padding-bottom: 4mm;
+  }
+  .tp-discipline {
+    font-size: 11pt;
+    font-weight: bold;
+    color: #111;
+    margin-top: 1mm;
+    letter-spacing: 0.05em;
+  }
+  .tp-main {
+    margin: 8mm 0;
+  }
+  .tp-title {
+    font-size: 26pt;
+    font-weight: 900;
+    color: #000;
+    letter-spacing: -0.02em;
+    margin: 0 0 3mm 0;
+  }
+  .tp-subtitle {
+    font-size: 12.5pt;
+    font-weight: bold;
+    color: #333;
+    margin: 0 0 5mm 0;
+  }
+  .tp-meta-table {
+    width: 95%;
+    margin: 4mm auto;
+    border-collapse: collapse;
+    font-size: 8.5pt;
+    text-align: left;
+  }
+  .tp-meta-table td {
+    padding: 2.5px 6px;
+    border-bottom: 0.5px solid #ccc;
+  }
+  .tp-meta-table td.meta-label {
+    font-weight: bold;
+    width: 38%;
+    color: #222;
+  }
+  .tp-persona-box {
+    background: #fbfbf9;
+    border: 1px solid #777;
+    padding: 3.5mm 5mm;
+    margin: 4mm auto;
+    width: 95%;
+    text-align: left;
+    font-size: 8pt;
+    line-height: 1.25;
+  }
+  .tp-persona-title {
+    font-weight: bold;
+    text-transform: uppercase;
+    font-size: 8.2pt;
+    border-bottom: 1px solid #999;
+    padding-bottom: 1.5px;
+    margin-bottom: 2mm;
+    color: #111;
+  }
+  .tp-disclaimer {
+    font-size: 7.2pt;
+    color: #555;
+    line-height: 1.2;
+    border-top: 1px solid #222;
+    padding-top: 3mm;
+    font-style: italic;
+  }
+</style>
+</head>
+<body>
+
+<!-- PAGE 1 -->
+<div class="page page-1">
+<div class="title-page-container">
+  <div class="tp-header">
+    <div class="tp-discipline">SOFTWARE REQUIREMENTS SPECIFICATION (SRS)</div>
+  </div>
+  <div class="tp-main">
+    <div class="tp-title">LabReportHub</div>
+    <div class="tp-subtitle">Medical Test Report Management and Comparison System</div>
+    <div style="font-size: 10pt; font-weight: bold; color: #555; margin-bottom: 4mm;">Document Version 1.0 · University Software Engineering Project</div>
+    <table class="tp-meta-table">
+      <tr><td class="meta-label">Document Type:</td><td>Software Requirements Specification (SRS)</td></tr>
+      <tr><td class="meta-label">Document Version:</td><td>1.0</td></tr>
+      <tr><td class="meta-label">Preparation Date:</td><td>October 2026</td></tr>
+      <tr><td class="meta-label">Project Classification:</td><td>University Software Engineering Project</td></tr>
+      <tr><td class="meta-label">Prepared by:</td><td>Project Team</td></tr>
+      <tr><td class="meta-label">Department:</td><td>Department of Computer Science & Engineering [Editable Placeholder]</td></tr>
+      <tr><td class="meta-label">Institution:</td><td>School of Science and Engineering [Editable Placeholder]</td></tr>
+      <tr><td class="meta-label">Course / Module:</td><td>SWE-4101: Software Requirements Engineering & Architecture</td></tr>
+      <tr><td class="meta-label">Faculty Evaluator:</td><td>Academic Project Evaluation Committee [Editable Placeholder]</td></tr>
+    </table>
+    <div class="tp-persona-box">
+      <div class="tp-persona-title">Demonstration Patient Profile (Baseline Test Context)</div>
+      <div><strong>Patient Name:</strong> Mohona Hossain Madhu</div>
+      <div><strong>Biometric Baseline:</strong> Female, Age 28 | Blood Group: A+ | Height: 160 cm | Weight: 55 kg</div>
+      <div><strong>Contact Credentials:</strong> mohona.madhu@example.com | +880 17XXXXXXXX | Dhaka, Bangladesh</div>
+      <div><strong>Clinical Scope:</strong> CBC, Vitamin D, Lipid Profile, Thyroid Profile, HbA1c, Immunization History</div>
+    </div>
+  </div>
+  <div class="tp-disclaimer">Academic Project Documentation: This document specifies the software requirements for LabReportHub across desktop and mobile platforms. All medical reports, laboratory values, and patient records are realistic demonstration data used for software engineering specification and academic evaluation.</div>
+</div>
+</div>
+<!-- PAGE 2 -->
+<div class="page page-2">
+  <div class="page-header">
+    <span class="brand">LabReportHub | Software Requirements Specification</span>
+  </div>
+  <div class="page-content">
+    <h1 class="page-title">Document Control & Table of Contents</h1>
+    <h2 class="sec-title">Document Control and Project Summary</h2>
+    <p class="">This Software Requirements Specification (SRS) defines the formal requirements for the LabReportHub platform, Version 1.0. The report describes the system's desktop and mobile capabilities for an academic software engineering evaluation. The document explains both the demonstrated features in the React and Vite frontend prototype and the recommended requirements for a future production deployment.</p>
+    <div class="table-caption">Table 0.1: Document Revision and Approval Baseline</div>
+    <table class="data-table">
+      <thead><tr>
+        <th>Version</th>
+        <th>Release Date</th>
+        <th>Author(s)</th>
+        <th>Document Status</th>
+        <th>Intended Readership</th>
+      </tr></thead><tbody>
+      <tr>
+        <td>1.0</td>
+        <td>October 2026</td>
+        <td>Project Team</td>
+        <td>Final Academic Baseline</td>
+        <td>Course Instructors, Project Evaluators, Software Engineering Students</td>
+      </tr>
+    </tbody></table>
+    <h2 class="sec-title">Table of Contents</h2>
+    <div class="toc-container">
+      <div class="toc-item"><span class="title">Section 1: Introduction (Purpose, Scope, Audience, Conventions, Definitions)</span><span class="page-no">Page 3</span></div>
+      <div class="toc-item"><span class="title">Section 2: Overall System Description (Perspective, Objectives, Functions, Users, Runtime)</span><span class="page-no">Page 4</span></div>
+      <div class="toc-item"><span class="title">Section 2 (Cont.): Assumptions, Constraints, Dependencies & Scope Limitations</span><span class="page-no">Page 5</span></div>
+      <div class="toc-item"><span class="title">Section 3: External Interface Requirements (Desktop & Mobile UIs, Software, Hardware)</span><span class="page-no">Page 6</span></div>
+      <div class="toc-item"><span class="title">Section 4: Functional Requirements I: Authentication, Profile & Dashboard</span><span class="page-no">Page 7</span></div>
+      <div class="toc-item"><span class="title">Section 4: Functional Requirements II: Report Upload, Camera Capture & Scanning</span><span class="page-no">Page 8</span></div>
+      <div class="toc-item"><span class="title">Section 4: Functional Requirements III: Report Management & Comparison</span><span class="page-no">Page 9</span></div>
+      <div class="toc-item"><span class="title">Section 4: Functional Requirements IV: Vaccine Records & History</span><span class="page-no">Page 10</span></div>
+      <div class="toc-item"><span class="title">Section 4: Functional Requirements V: Reminders & Notifications</span><span class="page-no">Page 11</span></div>
+      <div class="toc-item"><span class="title">Section 4: Functional Requirements VI: Sharing, Settings, Recovery & Mobile Support</span><span class="page-no">Page 12</span></div>
+      <div class="toc-item"><span class="title">Section 5: Data Requirements and Simple Logical Data Model</span><span class="page-no">Page 13</span></div>
+      <div class="toc-item"><span class="title">Section 6: Non-Functional Requirements (Security, Usability, Mobile Compatibility)</span><span class="page-no">Page 14</span></div>
+      <div class="toc-item"><span class="title">Section 7: Use Cases, Acceptance Criteria, Traceability Matrix & References</span><span class="page-no">Page 15</span></div>
+    </div>
+    <h2 class="sec-title">Index of Formal Requirement and Data Tables</h2>
+    <p class="">Table 1.1: Standardized Definitions and Clinical Terms (Page 3); Table 4.1: Authentication, Profile & Dashboard Requirements (Page 7); Table 4.2: Report Upload, Mobile Capture & Scanning Requirements (Page 8); Table 4.3: Report Management & Comparison Requirements (Page 9); Table 4.4: Vaccine Record Requirements (Page 10); Table 4.5: Reminder & Notification Requirements (Page 11); Table 4.6: Sharing, Settings & Mobile Functional Requirements (Page 12); Table 5.1: Logical Data Dictionary & Entity Descriptions (Page 13); Table 6.1: Non-Functional Requirements & Verification Methods (Page 14); Table 7.1: Requirements Traceability Matrix (Page 15).</p>
+  </div>
+  <div class="page-footer">
+    <span class="page-num">Page 2 of 15</span>
+  </div>
+</div>
+<!-- PAGE 3 -->
+<div class="page page-3">
+  <div class="page-header">
+    <span class="brand">LabReportHub | Software Requirements Specification</span>
+  </div>
+  <div class="page-content">
+    <h1 class="page-title">1. Introduction</h1>
+    <h2 class="sec-title">1.1 Purpose</h2>
+    <p class="">This Software Requirements Specification (SRS) establishes the functional and quality requirements for LabReportHub – Medical Test Report Management and Comparison System, Version 1.0. Written for an academic software engineering project, this document provides a clear, structured guide for instructors, evaluators, and student developers to understand system capabilities across desktop, tablet, and smartphone web browsers.</p>
+    <h2 class="sec-title">1.2 Scope</h2>
+    <p class="">LabReportHub is a patient-centered, responsive web application designed to help users store, organize, track, and compare their medical test reports and vaccine records in one central platform. The application supports desktop computers, tablets, and smartphones, enabling users to upload digital files (PDF, JPG, PNG) or capture photos of paper records using mobile cameras. The system extracts report values for user verification, plots trends over time, sets reminders for repeat tests and vaccine doses, and allows time-limited record sharing with healthcare professionals. Scope Boundary: The platform is designed strictly for medical record organization and historical tracking; it does not diagnose illnesses, prescribe medication, or provide clinical triage.</p>
+    <h2 class="sec-title">1.3 Intended Audience</h2>
+    <p class="">This specification is intended for academic project evaluators, software engineering faculty, system analysts, frontend and backend developers, UI/UX designers, and student peer reviewers assessing system completeness and design quality.</p>
+    <h2 class="sec-title">1.4 Document Conventions and Requirement Numbering</h2>
+    <p class="">Following standard software requirements conventions, mandatory requirements use the word 'shall', recommended enhancements use 'should', and optional features use 'could'. Requirements use distinct category prefixes: FR-AUTH (Authentication), FR-PROF (Profile), FR-DASH (Dashboard), FR-UPL (Upload), FR-SCAN (Scanning), FR-REP (Reports), FR-CMP (Comparison), FR-VAX (Vaccines), FR-REM (Reminders), FR-NOTIF (Notifications), FR-SHR (Sharing), FR-SET (Settings), FR-MOB (Mobile Responsiveness), and NFR- (Non-Functional Requirements). Each requirement is identifiable, unique, and testable.</p>
+    <h2 class="sec-title">1.5 Definitions, Acronyms, and Abbreviations</h2>
+    <div class="table-caption">Table 1.1: Standardized Definitions and Technical Abbreviations</div>
+    <table class="data-table">
+      <thead><tr>
+        <th>Term</th>
+        <th>Full Expansion</th>
+        <th>Meaning in LabReportHub Context</th>
+      </tr></thead><tbody>
+      <tr>
+        <td>SRS</td>
+        <td>Software Requirements Specification</td>
+        <td>Formal document detailing functional, behavioral, and quality requirements.</td>
+      </tr>
+      <tr>
+        <td>UI / UX</td>
+        <td>User Interface / User Experience</td>
+        <td>Visual screens, layout styling, navigation ergonomics, and interactive workflows.</td>
+      </tr>
+      <tr>
+        <td>CRUD</td>
+        <td>Create, Read, Update, Delete</td>
+        <td>Basic data management operations for reports, vaccines, reminders, and profiles.</td>
+      </tr>
+      <tr>
+        <td>OCR</td>
+        <td>Optical Character Recognition</td>
+        <td>Technology that reads text and numbers from scanned lab slips and vaccine cards.</td>
+      </tr>
+      <tr>
+        <td>PDF / PNG / JPG</td>
+        <td>Standard Document & Image Formats</td>
+        <td>Accepted file types for medical report documents and vaccine card photos.</td>
+      </tr>
+      <tr>
+        <td>FR / NFR</td>
+        <td>Functional / Non-Functional Req.</td>
+        <td>Features the software must perform (FR) vs. system quality targets (NFR).</td>
+      </tr>
+      <tr>
+        <td>CBC</td>
+        <td>Complete Blood Count</td>
+        <td>Common blood test measuring Hemoglobin, WBC count, Platelets, and RBC.</td>
+      </tr>
+      <tr>
+        <td>HbA1c</td>
+        <td>Glycated Hemoglobin</td>
+        <td>Blood test measuring average blood glucose percentage over the past 3 months.</td>
+      </tr>
+      <tr>
+        <td>LFT / RFT</td>
+        <td>Liver / Renal Function Tests</td>
+        <td>Lab panels assessing liver enzymes (SGPT/SGOT) and kidney function (Creatinine).</td>
+      </tr>
+      <tr>
+        <td>TSH</td>
+        <td>Thyroid Stimulating Hormone</td>
+        <td>Hormone biomarker used to evaluate thyroid gland health and metabolic function.</td>
+      </tr>
+      <tr>
+        <td>Mobile Responsive</td>
+        <td>Responsive Web Design</td>
+        <td>Web design approach ensuring pages automatically adapt to phone, tablet, and desktop screens.</td>
+      </tr>
+      <tr>
+        <td>Prototype vs Prod.</td>
+        <td>Prototype vs. Production</td>
+        <td>Distinction between the implemented React/Vite demo and proposed backend services.</td>
+      </tr>
+    </tbody></table>
+  </div>
+  <div class="page-footer">
+    <span class="page-num">Page 3 of 15</span>
+  </div>
+</div>
+<!-- PAGE 4 -->
+<div class="page page-4">
+  <div class="page-header">
+    <span class="brand">LabReportHub | Software Requirements Specification</span>
+  </div>
+  <div class="page-content">
+    <h1 class="page-title">2. Overall System Description</h1>
+    <h2 class="sec-title">2.1 Product Perspective</h2>
+    <p class="compact">Patients frequently receive medical reports from different hospitals, diagnostic clinics, and laboratories. These documents are often scattered as paper receipts, photos on phones, and separate PDF files, making it hard to find past records, track health changes over time, or remember repeat tests. LabReportHub is a centralized, patient-oriented web application accessible from desktop computers, tablets, and smartphones. It allows patients to digitize, organize, and compare their medical test records and vaccine history without requiring complex integration with hospital IT systems.</p>
+    <h2 class="sec-title">2.2 Product Objectives</h2>
+    <p class="compact">The primary goals of LabReportHub are: (1) Provide an organized digital repository for medical reports and vaccine cards accessible from both desktop and mobile devices; (2) Enable easy upload of PDF files, images, or phone camera photos; (3) Extract structured test values for patient review; (4) Provide clear side-by-side comparison tables and graphical trends across multiple test dates; (5) Schedule helpful reminders for repeat tests and vaccine doses; (6) Allow patients to securely share specific reports with consulting doctors.</p>
+    <h2 class="sec-title">2.3 Major Product Functions</h2>
+    <p class="compact">The system provides eight main functions: (A) User Account & Profile Management: Register, log in, and maintain health baseline details; (B) Report Upload & Camera Capture: Ingest PDFs, images, or direct mobile camera photos; (C) Report Scanning & Extraction: Read test parameters and display an interactive verification grid for user correction; (D) Report Organization & Search: Browse, search, filter, preview, and download archived records; (E) Longitudinal Report Comparison: Compare identical test types across dates with delta values and visual trendlines; (F) Vaccine Record Management: Track immunization doses, scan vaccine cards, and view timelines; (G) Temporal Reminders & Notifications: Schedule repeat tests and vaccine reminders with configurable advance notices; (H) Selective Doctor Sharing: Generate time-limited, PIN-protected links for consulting physicians.</p>
+    <h2 class="sec-title">2.4 User Classes and Characteristics</h2>
+    <p class="compact">1. Primary Patient (Desktop and Smartphone Users): General individuals or family caregivers (represented by demonstration persona Mohona Hossain Madhu). They require a clean, jargon-free interface with straightforward navigation, readable cards, and mobile-friendly touch controls.</p>
+    <p class="compact">2. Consulting Healthcare Professional (Authorized Recipient): Doctors or clinic staff receiving a patient-shared link. They need quick, read-only access to specific test tables and trends without creating an account.</p>
+    <p class="compact">3. System Administrator (Proposed Future Role): Technical personnel managing platform health, user accounts, and storage capacity.</p>
+    <h2 class="sec-title">2.5 Operating Environment</h2>
+    <p class="compact">Implemented Prototype Environment: Built using React 18, Vite, modern JavaScript, and CSS variables with a clean medical color theme (Charcoal #111315, Warm White #FBFBF9, Cream #F4F3EE, Burnt Orange #C85A32, Forest Green #1E5E41). It runs smoothly in modern web browsers on desktop (Chrome, Firefox, Safari, Edge) and mobile devices (Chrome Mobile on Android, Safari on iOS).</p>
+    <p class="compact">Proposed Production Environment: A full production deployment would add a secure web server (e.g. Node.js or Python FastAPI), a relational database (such as PostgreSQL) for persistent records, secure cloud storage for report files, an automated OCR service, and scheduled email/SMS reminder services.</p>
+  </div>
+  <div class="page-footer">
+    <span class="page-num">Page 4 of 15</span>
+  </div>
+</div>
+<!-- PAGE 5 -->
+<div class="page page-5">
+  <div class="page-header">
+    <span class="brand">LabReportHub | Software Requirements Specification</span>
+  </div>
+  <div class="page-content">
+    <h1 class="page-title">2. Assumptions, Constraints, Dependencies & Limitations</h1>
+    <h2 class="sec-title">2.6 Assumptions</h2>
+    <p class="">1. Document Quality: Users upload authentic, legible digital files or clear, well-lit smartphone camera photos of medical reports and vaccine cards.</p>
+    <p class="">2. Human Verification: Users review and verify extracted values before finalizing them, correcting any reading mistakes.</p>
+    <p class="">3. Laboratory Normal Ranges: Reference intervals differ between diagnostic centers; users understand that status indicators are based on the specific laboratory's printed reference range.</p>
+    <p class="">4. Contact Accuracy: Users provide accurate email addresses and phone numbers so reminder notifications can be sent successfully.</p>
+    <h2 class="sec-title">2.7 Constraints</h2>
+    <p class="">1. Supported File Formats: Uploads are restricted to PDF, JPG, and PNG formats, with a maximum file size of 10.0 MB per document to maintain fast browser performance and prevent storage overload.</p>
+    <p class="">2. Web Application Runtime: The software runs inside web browsers on computers, tablets, and phones. Mobile camera capture depends on standard HTML5 browser permissions.</p>
+    <p class="">3. Prototype Data Boundary: The existing prototype operates entirely in frontend state using mock data and browser LocalStorage. Permanent data storage and cross-device syncing require a future production backend.</p>
+    <p class="">4. Screen Size Support: The interface must adapt cleanly across common smartphone screens (360px–480px width), tablets (768px–1024px width), and desktop displays (1280px width and above).</p>
+    <h2 class="sec-title">2.8 Dependencies</h2>
+    <p class="">1. Frontend Libraries: The user interface depends on React 18, React Router for page navigation, and Lucide icons for visual symbols.</p>
+    <p class="">2. Device Capabilities: Mobile camera capture depends on the smartphone's camera hardware and the mobile browser's media capture support.</p>
+    <p class="">3. Production Service Dependencies: Real-world operational deployment depends on a database for storing accounts and records, an optical character recognition service, and email/SMS delivery gateways.</p>
+    <h2 class="sec-title">2.9 Scope Limitations (Mandatory Medical Disclaimer)</h2>
+    <p class="">1. Non-Diagnostic Purpose: LabReportHub is an organizational, educational, and chronological tracking tool. It DOES NOT diagnose illnesses, interpret medical conditions, calculate disease risks, suggest treatments, or replace certified doctors.</p>
+    <p class="">2. Visual Status Indicators: Badges such as 'Normal', 'Attention', 'Borderline', and 'Insufficient' are simple automated reflections of laboratory-printed reference ranges, not clinical conclusions.</p>
+    <p class="">3. Emergency Exclusion: The platform is not built for acute emergency care. Patients with urgent symptoms must seek immediate medical attention from licensed healthcare providers.</p>
+  </div>
+  <div class="page-footer">
+    <span class="page-num">Page 5 of 15</span>
+  </div>
+</div>
+<!-- PAGE 6 -->
+<div class="page page-6">
+  <div class="page-header">
+    <span class="brand">LabReportHub | Software Requirements Specification</span>
+  </div>
+  <div class="page-content">
+    <h1 class="page-title">3. External Interface Requirements</h1>
+    <h2 class="sec-title">3.1 Desktop and Mobile User Interface Requirements</h2>
+    <p class="">LabReportHub employs a formal, easy-to-read medical color system: Dark Charcoal (#111315) for headings and text, Warm White (#FBFBF9) and Cream (#F4F3EE) for card backgrounds, Burnt Orange (#C85A32) for interactive action buttons, Forest Green (#1E5E41) for normal biological values, and Alert Yellow (#C28E15) for reminders and attention flags.</p>
+    <p class="">Desktop Interface: On desktop displays (>=1280px), the interface uses a persistent left navigation sidebar, multi-column dashboard metric cards, side-by-side comparison tables, and full-screen document preview modals.</p>
+    <p class="">Mobile Interface Requirements: On tablets and smartphones (360px–768px), the interface shall adapt with: (1) A responsive top navigation bar or collapsible menu; (2) Stacked single-column card layouts; (3) Touch-friendly buttons and controls (minimum touch target 44x44 pixels); (4) Horizontally scrollable or stacked comparison cards so tables remain readable without clipping; (5) Easy-to-use mobile date pickers and dropdowns; (6) Mobile camera photo capture for instant paper slip upload; (7) Clean, readable font sizes avoiding excessive pinch-zooming.</p>
+    <h2 class="sec-title">3.2 Software Interface Requirements</h2>
+    <p class="">1. Client Web Application: Built with React 18 and Vite, serving responsive HTML, CSS, and modern JavaScript.</p>
+    <p class="">2. Proposed Production API: RESTful web services exchanging structured JSON data for user accounts, reports, vaccine logs, reminders, and sharing links.</p>
+    <p class="">3. Proposed OCR Service: An automated extraction service that accepts uploaded PDFs or images and returns extracted text and numerical parameters for user review.</p>
+    <p class="">4. Proposed Database Interface: A relational database (e.g. PostgreSQL) to securely store user profiles, reports, parameters, and reminders.</p>
+    <h2 class="sec-title">3.3 Hardware Interface Requirements</h2>
+    <p class="">1. Desktop / Laptop Computers: Standard PC or Mac with minimum 1280x800 resolution, keyboard, and mouse or touchpad.</p>
+    <p class="">2. Mobile Devices: Smartphones and tablets running iOS or Android with touchscreen displays (minimum 360px width) and an optional built-in camera for photographing medical reports and vaccine cards.</p>
+    <h2 class="sec-title">3.4 Communication Interface Requirements</h2>
+    <p class="">1. Secure Transport Protocol: In production, all communications shall use HTTPS (TLS encryption) to protect sensitive patient records.</p>
+    <p class="">2. API Data Transmission: Client-server data exchanges shall transmit standard HTTP headers with secure authorization tokens.</p>
+    <p class="">3. Notification Gateways: External reminder delivery shall use standard SMTP email servers and mobile SMS gateway services. (Simulated in prototype).</p>
+  </div>
+  <div class="page-footer">
+    <span class="page-num">Page 6 of 15</span>
+  </div>
+</div>
+<!-- PAGE 7 -->
+<div class="page page-7">
+  <div class="page-header">
+    <span class="brand">LabReportHub | Software Requirements Specification</span>
+  </div>
+  <div class="page-content">
+    <h1 class="page-title">4. Functional Requirements I: Authentication, Profile & Dashboard</h1>
+    <h2 class="sec-title">4.1 User Registration</h2>
+    <p class="compact">The system shall provide a clear, mobile-friendly registration form enabling patients to create an account. The form shall validate inputs on both desktop and mobile keyboards, ensuring demographic and contact details are collected accurately.</p>
+    <h2 class="sec-title">4.2 User Login, Authentication, and Session Handling</h2>
+    <p class="compact">The system shall authenticate users with their email/username and password. Prototype Behavior: Demonstrated using pre-configured mock user profiles stored in React state. Production Requirement: Requires secure password hashing and encrypted sessions with automatic timeout after prolonged inactivity.</p>
+    <h2 class="sec-title">4.3 Patient Profile Management</h2>
+    <p class="compact">The system shall provide a profile page where patients can view and update their personal information, physiological measurements, and emergency contact details on both desktop and mobile devices.</p>
+    <h2 class="sec-title">4.4 Patient Dashboard and Health Summary</h2>
+    <p class="compact">The dashboard shall act as the home screen, displaying summary statistics, recent test reports, upcoming reminders, and quick-action buttons in a layout that stacks gracefully on mobile screens.</p>
+    <h2 class="sec-title">Table 4.1: Authentication, Profile & Dashboard Functional Requirements</h2>
+    <div class="table-caption">Table 4.1: Authentication, Profile & Dashboard Requirements</div>
+    <table class="data-table">
+      <thead><tr>
+        <th>Req ID</th>
+        <th>Requirement Statement (Obligation)</th>
+        <th>Priority</th>
+        <th>Prototype Status</th>
+        <th>Verification Method</th>
+      </tr></thead><tbody>
+      <tr>
+        <td>FR-AUTH-01</td>
+        <td>The system shall collect Full Name, Phone, Address, Email, Blood Group, Height (cm), Weight (kg), and Password during registration.</td>
+        <td>Must</td>
+        <td>Implemented (UI/Mock)</td>
+        <td>Form Input Test</td>
+      </tr>
+      <tr>
+        <td>FR-AUTH-02</td>
+        <td>The system shall validate that the email has a valid format and the password is at least 8 characters long.</td>
+        <td>Must</td>
+        <td>Implemented (Client)</td>
+        <td>Validation Test Suite</td>
+      </tr>
+      <tr>
+        <td>FR-AUTH-03</td>
+        <td>The system shall prevent duplicate registrations using an already registered email address.</td>
+        <td>Must</td>
+        <td>Proposed Production</td>
+        <td>Duplicate Check Test</td>
+      </tr>
+      <tr>
+        <td>FR-AUTH-04</td>
+        <td>The system shall authenticate users with matching credentials and display a clear error message on failed attempts.</td>
+        <td>Must</td>
+        <td>Implemented (Mock/UI)</td>
+        <td>Negative Login Test</td>
+      </tr>
+      <tr>
+        <td>FR-AUTH-05</td>
+        <td>The system shall keep the user logged in across page navigations without requiring credential re-entry.</td>
+        <td>Must</td>
+        <td>Implemented (Context)</td>
+        <td>Session Persistence Test</td>
+      </tr>
+      <tr>
+        <td>FR-AUTH-06</td>
+        <td>The system shall terminate user sessions immediately upon clicking 'Logout' and return to the login screen.</td>
+        <td>Must</td>
+        <td>Implemented (Context)</td>
+        <td>Logout Action Test</td>
+      </tr>
+      <tr>
+        <td>FR-PROF-01</td>
+        <td>The system shall display the patient profile (Mohona Hossain Madhu, Blood Group A+, 160 cm, 55 kg) on the Profile screen.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Data Rendering Audit</td>
+      </tr>
+      <tr>
+        <td>FR-PROF-02</td>
+        <td>The system shall allow users to edit phone number, address, height, weight, and emergency contact details.</td>
+        <td>Must</td>
+        <td>Implemented (Context)</td>
+        <td>Field Edit & Save Test</td>
+      </tr>
+      <tr>
+        <td>FR-DASH-01</td>
+        <td>The dashboard shall display four metric cards: Total Reports (12), Active Reminders (2), Completed Vaccines (6), and Alerts (4).</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Metric Accuracy Audit</td>
+      </tr>
+      <tr>
+        <td>FR-DASH-02</td>
+        <td>The dashboard shall display recent reports showing test name, diagnostic center, date, and status badge.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>List Rendering Test</td>
+      </tr>
+      <tr>
+        <td>FR-DASH-03</td>
+        <td>The dashboard shall feature an 'Upcoming Reminders' module listing pending repeat tests and vaccine doses.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Reminder Widget Check</td>
+      </tr>
+      <tr>
+        <td>FR-DASH-04</td>
+        <td>The dashboard shall provide one-tap quick action buttons to Upload Report, Compare Results, View Vaccines, and Share.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Quick Action Test</td>
+      </tr>
+    </tbody></table>
+  </div>
+  <div class="page-footer">
+    <span class="page-num">Page 7 of 15</span>
+  </div>
+</div>
+<!-- PAGE 8 -->
+<div class="page page-8">
+  <div class="page-header">
+    <span class="brand">LabReportHub | Software Requirements Specification</span>
+  </div>
+  <div class="page-content">
+    <h1 class="page-title">4. Functional Requirements II: Report Upload, Camera Capture & Scanning</h1>
+    <h2 class="sec-title">4.5 Medical Report Upload & Mobile Camera Ingestion</h2>
+    <p class="compact">The system shall allow users to upload medical reports in PDF, JPG, and PNG formats up to 10.0 MB. On mobile devices and tablets, the system shall allow users to either choose an existing file from phone storage or take a photo of paper test sheets using the phone's camera.</p>
+    <h2 class="sec-title">4.6 Report Clinical Metadata Association</h2>
+    <p class="compact">Users shall tag every uploaded document with basic clinical details: Test Category (e.g. CBC, Vitamin D, Lipid Profile), Test Date, Diagnostic Center (e.g. Apollo Hospital, City Diagnostic Center), Report Title, Attending Doctor, and optional notes.</p>
+    <h2 class="sec-title">4.7 Optical Scanning and Human-in-the-Loop Verification</h2>
+    <p class="compact">The system shall provide a scanning interface. Prototype Distinction: In the React prototype, optical scanning is simulated with realistic processing delays and pre-configured test parameters (e.g. Hemoglobin, WBC Count, Platelets). In production, an automated OCR service would read the text. Crucially, both prototype and production require a Human Verification Grid where the patient can review, edit values, correct errors, or add missing numbers before saving.</p>
+    <h2 class="sec-title">4.8 Upload Validation and Error Recovery</h2>
+    <p class="compact">The system shall validate file size and format before uploading, alerting the user immediately if a file exceeds 10 MB or is an unsupported format. If an upload fails, the user shall be prompted to retry without losing entered metadata.</p>
+    <h2 class="sec-title">4.9 Post-Upload Repeat-Test Reminder Prompt</h2>
+    <p class="compact">After a report is successfully saved, the system shall show a friendly prompt: 'Would you like to schedule a reminder for when this test needs to be repeated?' Users can choose a recommended interval (e.g. 3 months, 6 months) or skip the step.</p>
+    <h2 class="sec-title">Table 4.2: Report Upload, Mobile Capture & Scanning Requirements</h2>
+    <div class="table-caption">Table 4.2: Report Upload, Mobile Capture & Scanning Requirements</div>
+    <table class="data-table">
+      <thead><tr>
+        <th>Req ID</th>
+        <th>Requirement Statement (Obligation)</th>
+        <th>Priority</th>
+        <th>Prototype Status</th>
+        <th>Verification Method</th>
+      </tr></thead><tbody>
+      <tr>
+        <td>FR-UPL-01</td>
+        <td>The system shall accept report uploads in PDF, JPG, and PNG formats up to 10.0 MB.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>File Upload Test</td>
+      </tr>
+      <tr>
+        <td>FR-UPL-02</td>
+        <td>On mobile devices, the system shall allow users to select files from device storage or capture photos with the camera.</td>
+        <td>Must</td>
+        <td>Implemented (Mobile)</td>
+        <td>Mobile File/Camera Test</td>
+      </tr>
+      <tr>
+        <td>FR-UPL-03</td>
+        <td>The system shall mandate selecting Test Category, Test Date, and Diagnostic Center before saving a report.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Required Field Audit</td>
+      </tr>
+      <tr>
+        <td>FR-UPL-04</td>
+        <td>The system shall reject files larger than 10.0 MB or unsupported file types with a clear user alert.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Boundary Size Upload Test</td>
+      </tr>
+      <tr>
+        <td>FR-SCAN-01</td>
+        <td>The system shall provide a document scan view showing a preview of the report sheet before extraction.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Scan Preview Inspection</td>
+      </tr>
+      <tr>
+        <td>FR-SCAN-02</td>
+        <td>The system shall extract or simulate extraction of parameter names, numerical values, units, and reference ranges.</td>
+        <td>Must</td>
+        <td>Implemented (Simulated)</td>
+        <td>Extraction Parsing Audit</td>
+      </tr>
+      <tr>
+        <td>FR-SCAN-03</td>
+        <td>The system shall present an interactive verification table where users can edit and correct extracted values before saving.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>In-Place Value Edit Test</td>
+      </tr>
+      <tr>
+        <td>FR-SCAN-04</td>
+        <td>The system shall label scanned reports with an 'OCR Scanned Document' badge in the report history.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Badge Display Check</td>
+      </tr>
+      <tr>
+        <td>FR-REM-01</td>
+        <td>The system shall prompt users after a successful upload to optionally schedule a repeat-test reminder.</td>
+        <td>Should</td>
+        <td>Implemented</td>
+        <td>Post-Upload Modal Trigger</td>
+      </tr>
+      <tr>
+        <td>FR-REM-02</td>
+        <td>The system shall allow users to configure repeat intervals (e.g., 3 months, 6 months) or dismiss the prompt.</td>
+        <td>Should</td>
+        <td>Implemented</td>
+        <td>Interval Selection Test</td>
+      </tr>
+    </tbody></table>
+  </div>
+  <div class="page-footer">
+    <span class="page-num">Page 8 of 15</span>
+  </div>
+</div>
+<!-- PAGE 9 -->
+<div class="page page-9">
+  <div class="page-header">
+    <span class="brand">LabReportHub | Software Requirements Specification</span>
+  </div>
+  <div class="page-content">
+    <h1 class="page-title">4. Functional Requirements III: Report Management and Comparison</h1>
+    <h2 class="sec-title">4.10 Report Catalog, Filtering, and Real-Time Search</h2>
+    <p class="compact">The system shall display all saved reports in reverse chronological order. Users shall be able to search reports by typing keywords (test name, hospital, doctor) and filter by Diagnostic Center or Test Type on both desktop and mobile screens.</p>
+    <h2 class="sec-title">4.11 Detailed Report Inspection and Document Viewing</h2>
+    <p class="compact">Selecting any report shall open a detailed view showing hospital metadata, clinical notes, attending physician, and the full structured parameter table. An embedded document viewer allows users to preview the original PDF or photo and download the file.</p>
+    <h2 class="sec-title">4.12 Structured Test Results and Status Badges</h2>
+    <p class="compact">Test parameters shall be stored as distinct fields: Parameter Name, Numerical Result, Unit of Measure, Laboratory Reference Range, and an automated Status Flag ('Normal', 'Low', 'High', 'Borderline', 'Insufficient') with clear color badges.</p>
+    <h2 class="sec-title">4.13 Longitudinal Report Comparison Selection</h2>
+    <p class="compact">Users can select between 2 and 3 historical reports of the same test type (e.g. three CBC reports from Jun 20, Aug 12, and Oct 05, 2026). Incompatibility Rule: If a user selects reports of different test types (e.g. CBC and Lipid Profile), the system shall show a helpful message explaining they cannot be compared.</p>
+    <h2 class="sec-title">4.14 Comparison Tables and Visual Trend Graphs</h2>
+    <p class="compact">The comparison module generates: (1) A side-by-side Comparison Table aligning parameters across dates with calculated differences and percentage changes; (2) A Longitudinal Trend Graph plotting values over time against shaded normal reference bands. Mobile Adaptation: On small screens, tables scroll smoothly horizontally or switch to stacked cards, and graphs resize responsively to fit portrait mode without clipping data.</p>
+    <h2 class="sec-title">Table 4.3: Report Management & Comparison Requirements</h2>
+    <div class="table-caption">Table 4.3: Report Management & Comparison Requirements</div>
+    <table class="data-table">
+      <thead><tr>
+        <th>Req ID</th>
+        <th>Requirement Statement (Obligation)</th>
+        <th>Priority</th>
+        <th>Prototype Status</th>
+        <th>Verification Method</th>
+      </tr></thead><tbody>
+      <tr>
+        <td>FR-REP-01</td>
+        <td>The system shall display all saved reports in reverse chronological order with date, hospital, and test type.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Chronological Order Audit</td>
+      </tr>
+      <tr>
+        <td>FR-REP-02</td>
+        <td>The system shall provide real-time search filtering across report title, test type, hospital, and doctor name.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Search Input Test</td>
+      </tr>
+      <tr>
+        <td>FR-REP-03</td>
+        <td>The system shall allow filtering by Diagnostic Center (e.g., Apollo Hospital) and Test Type (e.g., CBC).</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Filter Dropdown Test</td>
+      </tr>
+      <tr>
+        <td>FR-REP-04</td>
+        <td>The system shall display structured parameters with Name, Result, Unit, Reference Range, and Status Badge.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Parameter Grid Inspection</td>
+      </tr>
+      <tr>
+        <td>FR-REP-05</td>
+        <td>The system shall provide a modal preview of the original uploaded PDF or image file.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Modal Preview Test</td>
+      </tr>
+      <tr>
+        <td>FR-REP-06</td>
+        <td>The system shall provide a download button allowing patients to download the original document.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Download Action Test</td>
+      </tr>
+      <tr>
+        <td>FR-CMP-01</td>
+        <td>The system shall allow selecting 2 to 3 historical reports of the same test type for comparison.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Multi-Select Checkbox Test</td>
+      </tr>
+      <tr>
+        <td>FR-CMP-02</td>
+        <td>The system shall prevent comparing incompatible test types and inform the user with a helpful alert.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Incompatibility Alert Test</td>
+      </tr>
+      <tr>
+        <td>FR-CMP-03</td>
+        <td>The system shall render a comparative table showing parameter values across dates and calculated deltas.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Delta Math Audit</td>
+      </tr>
+      <tr>
+        <td>FR-CMP-04</td>
+        <td>The system shall render visual trendline graphs showing parameter trajectories over time.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Trendline Render Test</td>
+      </tr>
+      <tr>
+        <td>FR-CMP-05</td>
+        <td>The system shall display normal reference boundaries as shaded green bands behind trendlines.</td>
+        <td>Should</td>
+        <td>Implemented</td>
+        <td>Visual Boundary Check</td>
+      </tr>
+      <tr>
+        <td>FR-CMP-06</td>
+        <td>The comparison view shall display a clear disclaimer stating that trends do not constitute medical diagnosis.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Disclaimer Placement Audit</td>
+      </tr>
+    </tbody></table>
+  </div>
+  <div class="page-footer">
+    <span class="page-num">Page 9 of 15</span>
+  </div>
+</div>
+<!-- PAGE 10 -->
+<div class="page page-10">
+  <div class="page-header">
+    <span class="brand">LabReportHub | Software Requirements Specification</span>
+  </div>
+  <div class="page-content">
+    <h1 class="page-title">4. Functional Requirements IV: Vaccine Records</h1>
+    <h2 class="sec-title">4.15 Vaccine Record Management and Immunization Registry</h2>
+    <p class="compact">The system shall provide an immunization tracking module allowing patients to view, add, edit, and delete vaccine records on desktop and mobile devices. It supports common vaccines including COVID-19, Influenza, Hepatitis B, Tetanus, HPV, and Typhoid.</p>
+    <h2 class="sec-title">4.16 Vaccine Card Upload, Camera Capture, and Scanning</h2>
+    <p class="compact">Patients shall be able to upload a digital vaccine card or use their smartphone camera to photograph physical immunization cards. Prototype vs. Production: The prototype demonstrates card scanning using simulated extraction of sample dose details (e.g. Hepatitis B, Dose 2, given 15 Sep 2026, next due 15 Mar 2027); production would use an automated OCR service. In all cases, users must verify and adjust extracted fields in a confirmation modal before saving.</p>
+    <h2 class="sec-title">4.17 Immunization Record Fields</h2>
+    <p class="compact">Each vaccine entry captures: Vaccine Name, Dose Label (e.g. Dose 1, Dose 2, Booster, Annual), Date Administered, Next Due Date (if applicable), Vaccination Center, Manufacturer Batch/Lot Number, and optional notes.</p>
+    <h2 class="sec-title">4.18 Vaccine History and Status Classification</h2>
+    <p class="compact">Vaccine entries are organized into three status categories: (1) Completed (verified dose already administered); (2) Upcoming (future booster dose required); (3) Reminder Set (linked to an active temporal alert). The records are presented in a clear chronological timeline.</p>
+    <h2 class="sec-title">4.19 Vaccine Record Validation and Clinical Integrity</h2>
+    <p class="compact">The system shall ensure that Date Administered is not set to a future date, and Next Due Date is after the administration date. Missing batch numbers or unknown next due dates are saved gracefully without inventing medical facts.</p>
+    <h2 class="sec-title">Table 4.4: Immunization Tracking & Card Scanning Requirements</h2>
+    <div class="table-caption">Table 4.4: Immunization Tracking & Card Scanning Requirements</div>
+    <table class="data-table">
+      <thead><tr>
+        <th>Req ID</th>
+        <th>Requirement Statement (Obligation)</th>
+        <th>Priority</th>
+        <th>Prototype Status</th>
+        <th>Verification Method</th>
+      </tr></thead><tbody>
+      <tr>
+        <td>FR-VAX-01</td>
+        <td>The system shall maintain an immunization registry supporting adding, viewing, editing, and deleting records.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>CRUD Lifecycle Test</td>
+      </tr>
+      <tr>
+        <td>FR-VAX-02</td>
+        <td>The system shall display aggregate summary metrics: Total Vaccines, Completed Doses, and Upcoming Boosters.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Summary Counter Audit</td>
+      </tr>
+      <tr>
+        <td>FR-VAX-03</td>
+        <td>The system shall provide a manual entry modal to add vaccine records with dose numbers and centers.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Manual Entry Form Test</td>
+      </tr>
+      <tr>
+        <td>FR-VAX-04</td>
+        <td>The system shall support uploading vaccine card files or capturing photos using mobile device cameras.</td>
+        <td>Must</td>
+        <td>Implemented (Mobile)</td>
+        <td>Card Photo Capture Test</td>
+      </tr>
+      <tr>
+        <td>FR-VAX-05</td>
+        <td>The system shall extract or simulate extraction of vaccine name, dose label, date given, and next due date.</td>
+        <td>Must</td>
+        <td>Implemented (Simulated)</td>
+        <td>Card Extraction Audit</td>
+      </tr>
+      <tr>
+        <td>FR-VAX-06</td>
+        <td>The system shall provide a confirmation modal where users verify and edit extracted fields before saving.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Verification Modal Test</td>
+      </tr>
+      <tr>
+        <td>FR-VAX-07</td>
+        <td>The system shall store Vaccine Name, Dose, Date Given, Next Due, Center, Batch No, and Clinical Notes.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Schema Integrity Check</td>
+      </tr>
+      <tr>
+        <td>FR-VAX-08</td>
+        <td>The system shall categorize records into 'Completed', 'Upcoming', and 'Reminder Set' with distinct status badges.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Badge Rendering Test</td>
+      </tr>
+      <tr>
+        <td>FR-VAX-09</td>
+        <td>The system shall present a chronological timeline of all administered and upcoming vaccines.</td>
+        <td>Should</td>
+        <td>Implemented</td>
+        <td>Timeline View Audit</td>
+      </tr>
+      <tr>
+        <td>FR-VAX-10</td>
+        <td>The system shall enforce that Date Given <= Current Date and Next Due Date > Date Given.</td>
+        <td>Must</td>
+        <td>Implemented (Client)</td>
+        <td>Date Boundary Test</td>
+      </tr>
+      <tr>
+        <td>FR-VAX-11</td>
+        <td>The system shall require explicit user confirmation before permanently deleting an immunization record.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Delete Confirmation Test</td>
+      </tr>
+      <tr>
+        <td>FR-VAX-12</td>
+        <td>The system shall allow setting an automatic next-dose reminder directly from a vaccine record.</td>
+        <td>Should</td>
+        <td>Implemented</td>
+        <td>Reminder Linkage Test</td>
+      </tr>
+    </tbody></table>
+  </div>
+  <div class="page-footer">
+    <span class="page-num">Page 10 of 15</span>
+  </div>
+</div>
+<!-- PAGE 11 -->
+<div class="page page-11">
+  <div class="page-header">
+    <span class="brand">LabReportHub | Software Requirements Specification</span>
+  </div>
+  <div class="page-content">
+    <h1 class="page-title">4. Functional Requirements V: Reminders and Notifications</h1>
+    <h2 class="sec-title">4.20 Medical Test Repeat Reminders</h2>
+    <p class="compact">The system shall provide a reminder tool for medical tests that must be repeated at regular intervals (e.g. 3-month HbA1c diabetic monitoring, 6-month CBC follow-up, annual lipid screening). Users specify Target Due Date, Delivery Time, and Advance Notice Interval.</p>
+    <h2 class="sec-title">4.21 Vaccine Booster Reminders</h2>
+    <p class="compact">Users shall be able to set reminders for future vaccine doses (e.g. Hepatitis B Dose 3 scheduled 6 months after Dose 2). Vaccine reminders link directly to the corresponding immunization registry entry.</p>
+    <h2 class="sec-title">4.22 Configurable Advance Notice Lead Times</h2>
+    <p class="compact">The reminder subsystem shall support five standard advance notice options to fit different patient preferences: (1) Same day; (2) 1 day before; (3) 3 days before; (4) 1 week before; (5) 1 month before. Users can also select their preferred reminder time (e.g. 09:00 AM).</p>
+    <h2 class="sec-title">4.23 In-App Notification Center and Delivery Architecture</h2>
+    <p class="compact">The system maintains an in-app Notification Center that records: Report Upload Confirmation, Comparison Readiness, Test Reminders, Vaccine Alerts, and Report Sharing Activity. Prototype vs. Production: In the prototype, notifications are managed inside frontend state with interactive 'Mark as Read' buttons and an unread badge. In production, a backend notification service would deliver scheduled alerts through email and SMS.</p>
+    <h2 class="sec-title">4.24 Dashboard and Top Navigation Bar Integration</h2>
+    <p class="compact">Upcoming reminders shall be prominently featured in the dashboard's priority reminder card. On both desktop and mobile headers, an interactive bell icon shall display an unread notification count badge.</p>
+    <h2 class="sec-title">Table 4.5: Reminder & Notification Functional Requirements</h2>
+    <div class="table-caption">Table 4.5: Reminder & Notification Functional Requirements</div>
+    <table class="data-table">
+      <thead><tr>
+        <th>Req ID</th>
+        <th>Requirement Statement (Obligation)</th>
+        <th>Priority</th>
+        <th>Prototype Status</th>
+        <th>Verification Method</th>
+      </tr></thead><tbody>
+      <tr>
+        <td>FR-REM-03</td>
+        <td>The system shall allow users to schedule repeat medical test reminders linked to specific report categories.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Reminder Creation Test</td>
+      </tr>
+      <tr>
+        <td>FR-REM-04</td>
+        <td>The system shall allow users to specify Target Due Date and Reminder Time (e.g., 09:00 AM) for reminders.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Time Picker Audit</td>
+      </tr>
+      <tr>
+        <td>FR-REM-05</td>
+        <td>The system shall support advance notice intervals: Same day, 1 day, 3 days, 1 week, and 1 month before.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Dropdown Interval Test</td>
+      </tr>
+      <tr>
+        <td>FR-REM-06</td>
+        <td>The system shall allow users to edit due dates or cancel active reminders at any time.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Edit / Delete Action Test</td>
+      </tr>
+      <tr>
+        <td>FR-REM-07</td>
+        <td>The system shall allow creating vaccine booster reminders directly linked to immunization records.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Vaccine Linkage Test</td>
+      </tr>
+      <tr>
+        <td>FR-NOTIF-01</td>
+        <td>The system shall generate in-app notification items when reports are uploaded, compared, or shared.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Event Trigger Audit</td>
+      </tr>
+      <tr>
+        <td>FR-NOTIF-02</td>
+        <td>The system shall display notifications in a sliding drawer and dedicated standalone view on desktop and mobile.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Notification Drawer Test</td>
+      </tr>
+      <tr>
+        <td>FR-NOTIF-03</td>
+        <td>The system shall display an unread badge counter on the top navigation bar bell icon.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Badge Counter Test</td>
+      </tr>
+      <tr>
+        <td>FR-NOTIF-04</td>
+        <td>The system shall provide 'Mark as Read' and 'Mark All as Read' buttons to clear unread alerts.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Read State Toggle Test</td>
+      </tr>
+      <tr>
+        <td>FR-NOTIF-05</td>
+        <td>In production, the system shall deliver scheduled email and SMS reminders to the user's contact details.</td>
+        <td>Must</td>
+        <td>Proposed Production</td>
+        <td>External Delivery Simulation</td>
+      </tr>
+      <tr>
+        <td>FR-DASH-05</td>
+        <td>The dashboard shall display an 'Upcoming Reminders' card sorting events by nearest due date.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Feed Sorting Audit</td>
+      </tr>
+    </tbody></table>
+  </div>
+  <div class="page-footer">
+    <span class="page-num">Page 11 of 15</span>
+  </div>
+</div>
+<!-- PAGE 12 -->
+<div class="page page-12">
+  <div class="page-header">
+    <span class="brand">LabReportHub | Software Requirements Specification</span>
+  </div>
+  <div class="page-content">
+    <h1 class="page-title">4. Functional Requirements VI: Sharing, Settings, Recovery & Mobile Support</h1>
+    <h2 class="sec-title">4.25 Patient-Controlled Selective Report Sharing</h2>
+    <p class="compact">The system shall provide a secure sharing workflow allowing patients to share specific medical test reports with consulting doctors or clinics without exposing their entire health history. Patients select individual reports, enter recipient details (Doctor Name, Specialty, Clinic), and generate an access bundle.</p>
+    <h2 class="sec-title">4.26 Sharing Security, Expiration, and PIN Protection</h2>
+    <p class="compact">To prevent open-ended access, sharing links shall have configurable expiration periods (24 Hours, 7 Days, 30 Days) and optional 4-to-6 digit numeric PIN protection. Patients shall be able to revoke active share links immediately at any time.</p>
+    <h2 class="sec-title">4.27 User Account Settings and Privacy Controls</h2>
+    <p class="compact">The settings view allows patients to update passwords, configure notification preferences (email, SMS, push toggles), and request permanent account and record deletion.</p>
+    <h2 class="sec-title">4.28 Empty States, Error Handling, and Resilient Recovery</h2>
+    <p class="compact">The system provides helpful empty states (No Reports Found, No Reminders Set, No Vaccines Recorded) with direct action buttons. Form fields provide instant validation messages, and system alerts notify users of successful saves or network errors.</p>
+    <h2 class="sec-title">4.29 Mobile Functional Requirements (FR-MOB-01 to FR-MOB-08)</h2>
+    <p class="compact">The system shall provide full mobile support through the following formal requirements:</p>
+    <h2 class="sec-title">Table 4.6: Sharing, Settings, Error Recovery & Mobile Requirements</h2>
+    <div class="table-caption">Table 4.6: Sharing, Settings, Error Recovery & Mobile Requirements</div>
+    <table class="data-table">
+      <thead><tr>
+        <th>Req ID</th>
+        <th>Requirement Statement (Obligation)</th>
+        <th>Priority</th>
+        <th>Prototype Status</th>
+        <th>Verification Method</th>
+      </tr></thead><tbody>
+      <tr>
+        <td>FR-SHR-01</td>
+        <td>The system shall allow users to select specific reports for sharing using checkboxes.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Selection Checkbox Test</td>
+      </tr>
+      <tr>
+        <td>FR-SHR-02</td>
+        <td>The system shall capture Recipient Name, Specialty, Clinic/Hospital, and Consultation Purpose.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Recipient Form Audit</td>
+      </tr>
+      <tr>
+        <td>FR-SHR-03</td>
+        <td>The system shall support link expiration durations of 24 Hours, 7 Days, and 30 Days.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Expiration Duration Test</td>
+      </tr>
+      <tr>
+        <td>FR-SHR-04</td>
+        <td>The system shall support an optional 4-to-6 digit PIN required to unlock shared records.</td>
+        <td>Should</td>
+        <td>Implemented</td>
+        <td>PIN Protection Test</td>
+      </tr>
+      <tr>
+        <td>FR-SHR-05</td>
+        <td>The system shall allow patients to view active share links and immediately revoke access.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Revocation Action Test</td>
+      </tr>
+      <tr>
+        <td>FR-SET-01</td>
+        <td>The system shall allow patients to change their account password with confirmation.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Password Change Test</td>
+      </tr>
+      <tr>
+        <td>FR-SET-02</td>
+        <td>The system shall provide toggles to enable or disable Email, SMS, and Push notifications.</td>
+        <td>Should</td>
+        <td>Implemented</td>
+        <td>Toggle Persistence Test</td>
+      </tr>
+      <tr>
+        <td>FR-ERR-01</td>
+        <td>The system shall display helpful empty state cards with direct action buttons when zero records exist.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Empty View Inspection</td>
+      </tr>
+      <tr>
+        <td>FR-MOB-01</td>
+        <td>The system shall allow users to access the application through compatible mobile web browsers.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Mobile Browser Access Test</td>
+      </tr>
+      <tr>
+        <td>FR-MOB-02</td>
+        <td>The system shall adapt its navigation, forms, cards, tables, and charts to available screen sizes.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Responsive Layout Test</td>
+      </tr>
+      <tr>
+        <td>FR-MOB-03</td>
+        <td>The system shall allow users to select supported report files from mobile device storage.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Mobile Storage Upload Test</td>
+      </tr>
+      <tr>
+        <td>FR-MOB-04</td>
+        <td>The system should allow users to capture a photo of a report or vaccine card using the mobile camera.</td>
+        <td>Should</td>
+        <td>Implemented (Mobile)</td>
+        <td>Mobile Camera Capture Test</td>
+      </tr>
+      <tr>
+        <td>FR-MOB-05</td>
+        <td>The system shall allow users to view, add, and manage vaccine records from mobile devices.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Mobile Vaccine Flow Test</td>
+      </tr>
+      <tr>
+        <td>FR-MOB-06</td>
+        <td>The system shall allow users to create, view, edit, and cancel test and vaccine reminders on mobile.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Mobile Reminder Flow Test</td>
+      </tr>
+      <tr>
+        <td>FR-MOB-07</td>
+        <td>The system shall render comparison tables and graphs on small screens without losing essential data.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Mobile Comparison Test</td>
+      </tr>
+      <tr>
+        <td>FR-MOB-08</td>
+        <td>The mobile interface shall provide readable text, clear navigation, and touch targets >= 44x44px.</td>
+        <td>Must</td>
+        <td>Implemented</td>
+        <td>Mobile Touch Target Audit</td>
+      </tr>
+    </tbody></table>
+  </div>
+  <div class="page-footer">
+    <span class="page-num">Page 12 of 15</span>
+  </div>
+</div>
+<!-- PAGE 13 -->
+<div class="page page-13">
+  <div class="page-header">
+    <span class="brand">LabReportHub | Software Requirements Specification</span>
+  </div>
+  <div class="page-content">
+    <h1 class="page-title">5. Data Requirements and Simple Logical Data Model</h1>
+    <h2 class="sec-title">5.1 Logical Data Organization and Record Relationships</h2>
+    <p class="">LabReportHub organizes patient medical records into eight straightforward, interconnected entities. Each registered User owns their Medical Reports, Vaccine Records, Reminders, Notifications, and Shared Records. Medical Reports contain individual Test Results (such as Hemoglobin or Cholesterol), which correspond to standardized Test Parameters with normal reference intervals. Reminders can be linked to a specific medical report (for follow-up tests) or a vaccine record (for booster doses). Sharing permissions define time-limited doctor access to specific selected reports.</p>
+    <h2 class="sec-title">5.2 Simple Entity Relationship Diagram</h2>
+    <pre class="diagram">+-------------------------------------------------------------------------------------------------+
+|                                     [ USER ACCOUNT ]                                            |
+|                    (user_id, email, full_name, blood_group, height, weight)                     |
++-------------------------------------------------------------------------------------------------+
+         |                           |                           |                      |
+         | 1:N                       | 1:N                       | 1:N                  | 1:N
+         v                           v                           v                      v
++------------------+       +-------------------+       +------------------+   +-------------------+
+|  MEDICAL REPORT  |       |  VACCINE RECORD   |       |   NOTIFICATION   |   |   SHARE RECORD    |
+| (report_id, date,|       | (vaccine_id, name,|       | (notif_id, title,|   | (share_id, doctor,|
+|  hospital, type) |       |  dose, date, due) |       |  message, time)  |   |  token, expires)  |
++------------------+       +-------------------+       +------------------+   +-------------------+
+    |            |                   |                                                  |
+    | 1:N        | 0..1:N            | 0..1:N                                           | 1:N
+    v            v                   v                                                  v
++--------------+ +-------------------------------------+                      +-------------------+
+| TEST RESULT  | |              REMINDER               |                      | SHARED REPORT ITEM|
+| (result_id,  | | (reminder_id, title, due_date, time,|                      | (links share_id to|
+|  name, value,| |  advance_notice, report/vaccine_id) |                      |  report_id)       |
+|  unit, status| +-------------------------------------+                      +-------------------+
++--------------+
+        ^ N:1
++--------------+
+|TEST PARAMETER| (Standardized test reference ranges and measurement units)
++--------------+</pre>
+    <h2 class="sec-title">Table 5.1: Logical Data Dictionary & Entity Descriptions</h2>
+    <div class="table-caption">Table 5.1: Logical Data Dictionary & Entity Descriptions</div>
+    <table class="data-table">
+      <thead><tr>
+        <th>Entity Name</th>
+        <th>Primary Key</th>
+        <th>Relationship / Foreign Key</th>
+        <th>Key Attributes & Data Types</th>
+        <th>Validation & Business Rules</th>
+      </tr></thead><tbody>
+      <tr>
+        <td>User</td>
+        <td>user_id</td>
+        <td>None</td>
+        <td>email (text), name (text), phone (text), blood_group (text), height_cm (number), weight_kg (number)</td>
+        <td>Email unique, valid blood group (A/B/AB/O +/-), height & weight > 0.</td>
+      </tr>
+      <tr>
+        <td>MedicalReport</td>
+        <td>report_id</td>
+        <td>user_id -> User</td>
+        <td>test_name (text), test_date (date), diagnostic_center (text), file_path (text), file_type (text)</td>
+        <td>test_date <= current date, file_type IN ('PDF','JPG','PNG'), file_size <= 10MB.</td>
+      </tr>
+      <tr>
+        <td>TestResult</td>
+        <td>result_id</td>
+        <td>report_id -> MedicalReport, param_id -> TestParameter</td>
+        <td>param_name (text), result_value (text), unit (text), reference_range (text), status (text)</td>
+        <td>status IN ('Normal','Low','High','Borderline','Insufficient'); value verified by user.</td>
+      </tr>
+      <tr>
+        <td>TestParameter</td>
+        <td>param_id</td>
+        <td>None</td>
+        <td>standard_name (text), category (text), default_unit (text), ref_min (number), ref_max (number)</td>
+        <td>Standard name unique across test category; provides baseline reference range.</td>
+      </tr>
+      <tr>
+        <td>VaccineRecord</td>
+        <td>vaccine_id</td>
+        <td>user_id -> User</td>
+        <td>vaccine_name (text), dose_label (text), date_given (date), next_due (date), center (text)</td>
+        <td>date_given <= current date, next_due > date_given, status IN ('Completed','Upcoming','Reminder Set').</td>
+      </tr>
+      <tr>
+        <td>Reminder</td>
+        <td>reminder_id</td>
+        <td>user_id, optional report_id or vaccine_id</td>
+        <td>reminder_type (text), title (text), due_date (date), reminder_time (text), reminder_before (text)</td>
+        <td>reminder_type IN ('test','vaccine'), due_date >= current date, advance notice selectable.</td>
+      </tr>
+      <tr>
+        <td>Notification</td>
+        <td>notif_id</td>
+        <td>user_id -> User</td>
+        <td>title (text), description (text), category (text), timestamp (datetime), is_read (boolean)</td>
+        <td>Default is_read = false; records upload, reminder, comparison, and sharing events.</td>
+      </tr>
+      <tr>
+        <td>ShareRecord</td>
+        <td>share_id</td>
+        <td>user_id -> User</td>
+        <td>recipient_name (text), access_token (text), pin_code (text), expires_at (datetime), is_revoked (boolean)</td>
+        <td>expires_at > current time; access_token is unique; optional 4-6 digit numeric PIN.</td>
+      </tr>
+    </tbody></table>
+    <h2 class="sec-title">5.3 Data Validation, Date Handling & Storage Architecture</h2>
+    <p class="">All calendar dates are formatted in standard ISO 8601 notation (YYYY-MM-DD) to prevent timezone and formatting confusion. Document filenames and upload dates are tracked to identify duplicate files. Prototype vs. Production: The existing React prototype maintains records inside memory and browser LocalStorage for immediate demonstration. A production system would store these entities in a secure relational database (e.g. PostgreSQL) with automated backups.</p>
+  </div>
+  <div class="page-footer">
+    <span class="page-num">Page 13 of 15</span>
+  </div>
+</div>
+<!-- PAGE 14 -->
+<div class="page page-14">
+  <div class="page-header">
+    <span class="brand">LabReportHub | Software Requirements Specification</span>
+  </div>
+  <div class="page-content">
+    <h1 class="page-title">6. Non-Functional Requirements</h1>
+    <h2 class="sec-title">6.1 Security and Authentication Safeguards</h2>
+    <p class="compact">Patient health information requires strong protection. In production, passwords must be securely hashed before storage, and all data transmission must use HTTPS (TLS encryption). In the prototype, session boundaries ensure unauthorized pages redirect to login.</p>
+    <h2 class="sec-title">6.2 Privacy, Confidentiality, and User Control</h2>
+    <p class="compact">The system adheres to medical privacy principles. Patients have complete ownership over their records; sharing links expire automatically, and users can revoke active links immediately. Account deletion allows users to permanently erase their data.</p>
+    <h2 class="sec-title">6.3 Usability and Ergonomics</h2>
+    <p class="compact">The interface adheres to accessible design principles (WCAG 2.1 Level AA) with high-contrast text against cards (minimum 4.5:1 ratio). Primary workflows (uploading, comparing, adding vaccines) can be completed in three clicks or taps from the dashboard.</p>
+    <h2 class="sec-title">6.4 Mobile Usability and Compatibility</h2>
+    <p class="compact">The website shall operate reliably on commonly used mobile browsers (Chrome Mobile on Android, Safari on iOS). Pages must resize smoothly without clipping text or controls. Interactive buttons and inputs must have adequate spacing and minimum 44x44 pixel touch areas to prevent accidental taps. No feature shall rely exclusively on mouse-hover interactions.</p>
+    <h2 class="sec-title">6.5 Performance Targets (Proposed Production Targets)</h2>
+    <p class="compact">The React web application should switch views and render charts within 200 ms on modern hardware. In production, API queries should respond within 350 ms, and automated report scanning should complete within 5 seconds for a standard single-page document.</p>
+    <h2 class="sec-title">6.6 Reliability, Data Integrity, and Safety Limitations</h2>
+    <p class="compact">The application validates all inputs to prevent blank submissions and malformed numbers. Medical Disclaimer: The system displays prominent disclaimers reminding users that comparison tables and trendlines are historical records, not medical diagnoses.</p>
+    <h2 class="sec-title">Table 6.1: Non-Functional Requirements & Verification Specifications</h2>
+    <div class="table-caption">Table 6.1: Non-Functional Requirements & Verification Specifications</div>
+    <table class="data-table">
+      <thead><tr>
+        <th>Req ID</th>
+        <th>Category</th>
+        <th>Measurable Specification & Operational Obligation</th>
+        <th>Priority</th>
+        <th>Verification Method</th>
+      </tr></thead><tbody>
+      <tr>
+        <td>NFR-SEC-01</td>
+        <td>Security</td>
+        <td>In production, user passwords shall be hashed securely and HTTPS encryption enforced for all web traffic.</td>
+        <td>Must</td>
+        <td>Security Protocol Inspection</td>
+      </tr>
+      <tr>
+        <td>NFR-SEC-02</td>
+        <td>Security</td>
+        <td>Shared doctor links shall automatically expire after the set duration or upon manual revocation.</td>
+        <td>Must</td>
+        <td>Token Expiry Simulation Test</td>
+      </tr>
+      <tr>
+        <td>NFR-PRIV-01</td>
+        <td>Privacy</td>
+        <td>Patients shall access only their own medical records, preventing any cross-user data leakage.</td>
+        <td>Must</td>
+        <td>Access Control Inspection</td>
+      </tr>
+      <tr>
+        <td>NFR-PRIV-02</td>
+        <td>Privacy</td>
+        <td>Account deletion shall permanently erase the user's profile, reports, parameters, and reminders.</td>
+        <td>Must</td>
+        <td>Account Purge Audit</td>
+      </tr>
+      <tr>
+        <td>NFR-USAB-01</td>
+        <td>Usability</td>
+        <td>Text typography shall maintain a minimum contrast ratio of 4.5:1 complying with accessibility guidelines.</td>
+        <td>Must</td>
+        <td>Contrast Ratio Scanner Audit</td>
+      </tr>
+      <tr>
+        <td>NFR-USAB-02</td>
+        <td>Usability</td>
+        <td>Core tasks (Upload, Compare, Vaccine Add) shall be reachable in <= 3 clicks or taps from the Dashboard.</td>
+        <td>Should</td>
+        <td>Click / Tap Path Analysis</td>
+      </tr>
+      <tr>
+        <td>NFR-MOB-01</td>
+        <td>Mobile Usability</td>
+        <td>The application shall adapt seamlessly to smartphone screens (360px–480px) and tablet screens (768px–1024px).</td>
+        <td>Must</td>
+        <td>Responsive Viewport Suite</td>
+      </tr>
+      <tr>
+        <td>NFR-MOB-02</td>
+        <td>Mobile Touch</td>
+        <td>All interactive mobile buttons, links, and inputs shall provide a minimum touch target size of 44x44 pixels.</td>
+        <td>Must</td>
+        <td>Touch Target Size Audit</td>
+      </tr>
+      <tr>
+        <td>NFR-PERF-01</td>
+        <td>Performance</td>
+        <td>Client-side page navigation within the web application shall render in <= 200 milliseconds.</td>
+        <td>Must</td>
+        <td>Browser DevTools Performance Profile</td>
+      </tr>
+      <tr>
+        <td>NFR-PERF-02</td>
+        <td>Performance</td>
+        <td>Proposed production server endpoints should respond to queries in <= 350 milliseconds.</td>
+        <td>Should</td>
+        <td>API Latency Benchmark</td>
+      </tr>
+      <tr>
+        <td>NFR-REL-01</td>
+        <td>Reliability</td>
+        <td>The application shall catch form errors and network exceptions without crashing to a blank screen.</td>
+        <td>Must</td>
+        <td>Input Exception Fuzz Testing</td>
+      </tr>
+      <tr>
+        <td>NFR-COMP-01</td>
+        <td>Compatibility</td>
+        <td>The application shall render uniformly across Chrome, Firefox, Safari, Edge, Chrome Mobile, and iOS Safari.</td>
+        <td>Must</td>
+        <td>Cross-Browser Compatibility Test</td>
+      </tr>
+      <tr>
+        <td>NFR-SAFE-01</td>
+        <td>Medical Safety</td>
+        <td>The system shall display visible disclaimers clarifying that comparisons are records, not medical advice.</td>
+        <td>Must</td>
+        <td>UI Disclaimer Inspection</td>
+      </tr>
+    </tbody></table>
+  </div>
+  <div class="page-footer">
+    <span class="page-num">Page 14 of 15</span>
+  </div>
+</div>
+<!-- PAGE 15 -->
+<div class="page page-15">
+  <div class="page-header">
+    <span class="brand">LabReportHub | Software Requirements Specification</span>
+  </div>
+  <div class="page-content">
+    <h1 class="page-title">7. Use Cases, Acceptance Criteria, Traceability & References</h1>
+    <h2 class="sec-title">7.1 Principal System Use Cases (UC-01 to UC-10)</h2>
+    <div class="uc-box">
+      <span class="uc-title">UC-01: User Registration & Login:</span> Actor: Patient | Device: Desktop / Mobile | Main Flow: User submits registration form -> Validates credentials -> Creates account -> Logs in -> Lands on Dashboard.
+    </div>
+    <div class="uc-box">
+      <span class="uc-title">UC-02: Upload Medical Report:</span> Actor: Patient | Device: Desktop / Mobile | Main Flow: User selects PDF/image or takes camera photo -> Enters test type, date, center -> Submits -> Report stored in catalog.
+    </div>
+    <div class="uc-box">
+      <span class="uc-title">UC-03: Review Extracted Report Values:</span> Actor: Patient | Device: Desktop / Mobile | Main Flow: User initiates scan -> System extracts parameter values -> Displays verification grid -> User reviews/corrects numbers -> Saves.
+    </div>
+    <div class="uc-box">
+      <span class="uc-title">UC-04: Search & Filter Reports:</span> Actor: Patient | Device: Desktop / Mobile | Main Flow: User enters keyword or selects hospital/test filter -> System immediately renders matching report list.
+    </div>
+    <div class="uc-box">
+      <span class="uc-title">UC-05: Compare Reports Over Time:</span> Actor: Patient | Device: Desktop / Mobile | Main Flow: User selects 2-3 matching reports -> Clicks Compare -> System displays comparison table and multi-point trend graph.
+    </div>
+    <div class="uc-box">
+      <span class="uc-title">UC-06: Set Repeat-Test Reminder:</span> Actor: Patient | Device: Desktop / Mobile | Main Flow: User chooses target date, reminder time, and lead time -> System saves reminder -> Displays alert on Dashboard.
+    </div>
+    <div class="uc-box">
+      <span class="uc-title">UC-07: Add or Scan Vaccine Record:</span> Actor: Patient | Device: Desktop / Mobile | Main Flow: User uploads vaccine card photo or fills manual form -> Confirms dose and date -> Saves record in registry.
+    </div>
+    <div class="uc-box">
+      <span class="uc-title">UC-08: Set Vaccine Booster Reminder:</span> Actor: Patient | Device: Desktop / Mobile | Main Flow: User selects vaccine record with next due date -> Configures reminder timing -> Saves reminder.
+    </div>
+    <div class="uc-box">
+      <span class="uc-title">UC-09: Share Selected Reports with Doctor:</span> Actor: Patient | Device: Desktop / Mobile | Main Flow: User selects specific reports -> Enters doctor details -> Selects 7-day expiry and PIN -> Generates share link.
+    </div>
+    <div class="uc-box">
+      <span class="uc-title">UC-10: Update Patient Profile:</span> Actor: Patient | Device: Desktop / Mobile | Main Flow: User navigates to Profile -> Updates biometrics, phone, or address -> Saves changes successfully.
+    </div>
+    <h2 class="sec-title">7.2 Formal Observable Acceptance Criteria (Desktop & Mobile)</h2>
+    <p class="compact">AC-1: The system accepts PDF, JPG, and PNG uploads <= 10MB and rejects oversized files with an error message; AC-2: Extracted values can be edited directly by the user before saving; AC-3: Comparison module accurately calculates differences and displays trendlines across up to 3 reports; AC-4: Scheduled reminders trigger in-app alerts on the dashboard; AC-5: The website functions on mobile browsers, supporting touch navigation, camera photo capture, and responsive comparison views without horizontal clipping.</p>
+    <h2 class="sec-title">Table 7.1: End-to-End Requirements Traceability Matrix</h2>
+    <div class="table-caption">Table 7.1: End-to-End Requirements Traceability Matrix</div>
+    <table class="data-table">
+      <thead><tr>
+        <th>Requirement ID</th>
+        <th>Functional Module</th>
+        <th>Mapped Use Case</th>
+        <th>Prototype Component Reference</th>
+        <th>Verification Method</th>
+      </tr></thead><tbody>
+      <tr>
+        <td>FR-AUTH-01..06</td>
+        <td>Authentication</td>
+        <td>UC-01: Register & Log In</td>
+        <td>LoginPage.jsx, SignUpPage.jsx, AppContext.jsx</td>
+        <td>Functional Integration Test</td>
+      </tr>
+      <tr>
+        <td>FR-PROF-01..02</td>
+        <td>Profile Management</td>
+        <td>UC-10: Update Profile</td>
+        <td>ProfilePage.jsx, TopNavbar.jsx</td>
+        <td>UI Inspection & State Test</td>
+      </tr>
+      <tr>
+        <td>FR-DASH-01..04</td>
+        <td>Dashboard Summary</td>
+        <td>UC-01, UC-04, UC-06</td>
+        <td>DashboardPage.jsx, StatCard.jsx</td>
+        <td>Visual Layout Audit</td>
+      </tr>
+      <tr>
+        <td>FR-UPL-01..04</td>
+        <td>Report Ingestion</td>
+        <td>UC-02: Upload Report</td>
+        <td>UploadPage.jsx, Modal.jsx</td>
+        <td>File Boundary & Camera Test</td>
+      </tr>
+      <tr>
+        <td>FR-SCAN-01..04</td>
+        <td>Optical Extraction</td>
+        <td>UC-03: Scan & Extract</td>
+        <td>UploadPage.jsx, StatusBadge.jsx</td>
+        <td>Extraction Grid Test</td>
+      </tr>
+      <tr>
+        <td>FR-REP-01..06</td>
+        <td>Report Management</td>
+        <td>UC-04: Search & Filter</td>
+        <td>ReportsPage.jsx, ReportDetailsPage.jsx</td>
+        <td>Live Filter Execution</td>
+      </tr>
+      <tr>
+        <td>FR-CMP-01..06</td>
+        <td>Report Comparison</td>
+        <td>UC-05: Compare Reports</td>
+        <td>ComparePage.jsx, CompareTableView.jsx, CompareGraphView.jsx</td>
+        <td>Delta & Chart Math Audit</td>
+      </tr>
+      <tr>
+        <td>FR-VAX-01..12</td>
+        <td>Vaccine Registry</td>
+        <td>UC-07, UC-08: Vaccines</td>
+        <td>VaccinePage.jsx, Modal.jsx</td>
+        <td>Immunization CRUD Test</td>
+      </tr>
+      <tr>
+        <td>FR-REM-01..07</td>
+        <td>Reminders Engine</td>
+        <td>UC-06, UC-08: Reminders</td>
+        <td>DashboardPage.jsx, UploadPage.jsx, VaccinePage.jsx</td>
+        <td>Scheduling & Lead Time Audit</td>
+      </tr>
+      <tr>
+        <td>FR-NOTIF-01..05</td>
+        <td>Notifications Hub</td>
+        <td>UC-02, UC-06, UC-09</td>
+        <td>NotificationsPage.jsx, TopNavbar.jsx</td>
+        <td>Event Alert Trigger Test</td>
+      </tr>
+      <tr>
+        <td>FR-SHR-01..05</td>
+        <td>Doctor Sharing</td>
+        <td>UC-09: Share Reports</td>
+        <td>SharePage.jsx, Modal.jsx</td>
+        <td>Link & PIN Security Check</td>
+      </tr>
+      <tr>
+        <td>FR-MOB-01..08</td>
+        <td>Mobile Responsiveness</td>
+        <td>All Mobile Flows</td>
+        <td>All Pages, Responsive Layouts, Camera</td>
+        <td>Mobile Viewport Test Suite</td>
+      </tr>
+      <tr>
+        <td>NFR-SEC/PRIV-01..02</td>
+        <td>Security & Privacy</td>
+        <td>All System Modules</td>
+        <td>Global Auth, Access Controls, Hashing</td>
+        <td>Security & Access Audit</td>
+      </tr>
+    </tbody></table>
+    <h2 class="sec-title">7.3 Prototype Limitations vs. Future Production Roadmap</h2>
+    <p class="compact">Implemented Prototype: Built with React 18 and Vite; responsive across desktop and mobile screens; stores data in React state and browser LocalStorage; demonstrates simulated OCR extraction with editable verification grids; generates client-side notifications and simulated sharing links. Proposed Production System: Adds a secure backend database (e.g. PostgreSQL) for persistent accounts; integrates an automated OCR engine; provides background email/SMS reminder delivery; and validates doctor sharing links securely on the server.</p>
+    <h2 class="sec-title">7.4 Formal References and Standards</h2>
+    <p class="compact">[1] IEEE/ISO/IEC 29148:2018, Systems and software engineering — Life cycle processes — Requirements engineering. [2] IEEE Std 830-1998, Recommended Practice for Software Requirements Specifications. [3] RFC 2119, Key words for use in RFCs to Indicate Requirement Levels, IETF. [4] W3C, Web Content Accessibility Guidelines (WCAG) 2.1. [5] LabReportHub Prototype Documentation and Component Architecture, October 2026.</p>
+  </div>
+  <div class="page-footer">
+    <span class="page-num">Page 15 of 15</span>
+  </div>
+</div>
+
+</body>
+</html>

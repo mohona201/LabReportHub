@@ -1,0 +1,466 @@
+<USER_REQUEST>
+# PROMPT: Generate Two Requirements Engineering Documents for ClassMate AI
+
+Act as a professional software requirements engineer and academic technical document writer. Based on the project information below, create **two separate, complete, well-organized university project documents**:
+
+1. **Requirements Elicitation Document**
+2. **Requirements Analysis Document**
+
+Save each document as a separate, editable Microsoft Word `.docx` file. If possible, also provide a PDF copy of each document.
+
+## 1. Project Information
+
+**Project Name:** ClassMate AI — A Multilingual AI Lecture Assistant for Intelligent Lecture Analysis and Study Notes
+
+**Project Overview:**
+
+ClassMate AI is a web-based application designed to help students understand, organize, and review lecture content. Students can upload lecture audio or video and presentation slides. The system is intended to generate multilingual transcripts, associate spoken segments with relevant slides, analyze lecture content, generate study notes, and allow students to search and review previous lectures.
+
+The application is intended to support:
+
+- Lecture audio and video uploads.
+- Presentation slide uploads.
+- Lecture transcription in Bangla, English, and Banglish, including mixed-language speech where supported.
+- Timestamps for transcript segments.
+- Matching transcript segments with relevant presentation slides.
+- AI-assisted identification of summaries, key concepts, definitions, examples, and important points.
+- Generation of organized study notes.
+- Searching and reviewing previously processed lectures.
+- Exporting study notes to PDF.
+- User authentication and protection of private lecture materials.
+
+**Existing Prototype:**
+
+The project has a React-based frontend prototype with eight main screens:
+
+1. Welcome / Login
+2. Student Dashboard
+3. Add / Upload Lecture
+4. Lecture Processing
+5. Lecture Analysis Overview
+6. Multilingual Transcript + Slide Match
+7. AI-Generated Study Notes
+8. Search & Review Lecture
+
+The frontend prototype demonstrates the planned user interface. Do not assume that the backend, database, authentication service, speech-recognition engine, AI processing, or file storage has already been implemented. Identify these as proposed components or requirements wherever appropriate.
+
+Google Classroom integration may be mentioned as a possible future enhancement, but do not treat it as a confirmed core feature.
+
+## 2. Document Design and Formatting Requirements
+
+The documents must be simple, formal, readable, and suitable for a university software engineering project submission.
+
+Follow these formatting rules strictly:
+
+- Use a plain black-and-white document design.
+- Use a white background and black text throughout.
+- Do not use colorful headings, colored text, shaded tables, gradients, decorative backgrounds, illustrations, or unnecessary icons.
+- Use a standard academic font such as Times New Roman or Arial, 11–12 pt for body text.
+- Use consistent heading levels, spacing, margins, and page numbering.
+- Use simple tables with black borders and white backgrounds.
+- Use numbered sections and subsections.
+- Include a title page, table of contents, introduction, main sections, and conclusion where appropriate.
+- Use consistent terminology across both documents.
+- Use clear, simple academic English. Avoid unnecessarily complex words and excessive technical jargon.
+- Include captions and labels for tables and diagrams.
+- Keep the writing concise but sufficiently detailed for academic evaluation.
+- Do not include a fake university name, supervisor name, student name, registration number, approval signature, or invented project metadata. Use editable placeholders only if such information is required.
+- Do not insert the same content repeatedly just to increase document length.
+- Ensure all tables fit within the page margins and all diagrams remain readable.
+
+## 3. Document One: Requirements Elicitation Document
+
+Create a document titled:
+
+**Requirements Elicitation Document for ClassMate AI**
+
+The document must explain how the requirements of ClassMate AI will be identified, collected, evaluated, and validated.
+
+Use the following structure:
+
+### 1. Introduction
+Explain the purpose of requirements elicitation and why it is important for ClassMate AI.
+
+### 2. Project Overview
+Describe the problem the system addresses, its intended users, objectives, scope, and main features.
+
+### 3. Requirements Elicitation Objectives
+List the objectives of the elicitation process, such as understanding student needs, identifying functional requirements, establishing quality expectations, discovering constraints, and resolving ambiguities.
+
+### 4. Stakeholder Identification
+Identify the main stakeholders and their interests.
+
+Consider:
+- Students as primary users.
+- Project team members and developers.
+- Project supervisor or academic evaluator.
+- Potential future integration providers, if applicable.
+
+Present the stakeholders in a simple table with columns for stakeholder, role, needs, and involvement.
+
+### 5. Requirements Elicitation Approach Selection Process
+
+This is an essential section. Explain how the most suitable elicitation approach is selected for this project.
+
+Include:
+
+**5.1 Selection Criteria**
+
+Define criteria such as:
+- Suitability for understanding student needs.
+- Ability to discover functional and nonfunctional requirements.
+- Cost and time required.
+- Ease of collecting feedback.
+- Suitability for evaluating an existing frontend prototype.
+- Ability to identify usability issues and missing features.
+
+**5.2 Elicitation Techniques Considered**
+
+Compare the following techniques:
+- Semi-structured interviews.
+- Questionnaires or surveys.
+- Prototype walkthroughs.
+- Document analysis.
+- Observation of students' existing lecture-review practices.
+- Brainstorming or stakeholder discussions.
+
+Create a comparison matrix using these columns:
+
+| Elicitation Technique | Purpose | Advantages | Limitations | Suitability for ClassMate AI |
+
+**5.3 Selected Elicitation Approach**
+
+Recommend a practical combination of techniques for this project. Consider selecting:
+
+1. Document analysis to examine the existing project description, SRS, feature list, and prototype screens.
+2. Prototype walkthroughs to review the eight existing frontend screens and identify usability problems and missing requirements.
+3. Semi-structured interviews with representative students to understand lecture-review difficulties and expectations.
+4. A questionnaire to gather broader feedback from students, if access to participants is available.
+5. Stakeholder discussions to clarify technical constraints and project scope.
+
+You may adjust the recommended combination when appropriate, but explain the reasons behind each selection.
+
+**5.4 Justification for the Selected Approach**
+
+Explain why the selected combination is more appropriate than relying on a single elicitation technique. Discuss how it supports requirement completeness, feasibility, usability, and validation.
+
+**5.5 Selection Decision Matrix**
+
+Provide a simple weighted decision matrix comparing reasonable alternative combinations of techniques.
+
+Include:
+- Evaluation criteria.
+- Weights for each criterion.
+- Scores for each alternative.
+- Weighted totals.
+- Explanation of the scoring scale.
+- A short explanation of why the recommended approach is selected.
+
+Use a clearly explained scoring scale, for example 1–5. Ensure all weighted calculations are mathematically consistent. Label scores as preliminary planning estimates, not measured research findings.
+
+### 6. Requirements Collection Plan
+
+Explain how each selected technique will be carried out.
+
+Include:
+- Target participants or information sources.
+- Sample size as a proposed target or placeholder, not as an actual completed sample.
+- Information to collect.
+- Example questions.
+- How findings will be recorded.
+- How collected feedback will be translated into requirements.
+
+Provide example interview and questionnaire questions about lecture transcription, multilingual speech, slide matching, study notes, searching, exports, privacy, and usability.
+
+### 7. Requirement Classification
+
+Explain how the collected requirements will be categorized into:
+- Functional requirements.
+- Nonfunctional requirements.
+- User interface requirements.
+- Data requirements.
+- External interface requirements.
+- Business rules.
+- Constraints and assumptions.
+
+### 8. Requirements Validation and Prioritization
+
+Describe how requirements will be checked for correctness, completeness, consistency, feasibility, and clarity.
+
+Explain how users and the project team could review the requirements and how priorities may be assigned using MoSCoW:
+- Must Have.
+- Should Have.
+- Could Have.
+- Won't Have in the current scope.
+
+### 9. Ethical Considerations and Privacy
+
+Discuss consent for interviews and surveys, confidentiality, responsible handling of user feedback, and privacy considerations for uploaded lectures and transcripts.
+
+### 10. Risks and Limitations
+
+Discuss possible elicitation risks, such as limited student availability, subjective feedback, time constraints, multilingual transcription expectations, and limitations of the current prototype.
+
+### 11. Expected Deliverables
+
+Describe the expected outputs of the elicitation process, including a stakeholder list, validated requirements, prioritized requirement backlog, constraints, assumptions, and open questions.
+
+### 12. Conclusion
+
+Summarize the recommended requirements elicitation approach and explain how it supports the development of ClassMate AI.
+
+### Requirements for Document One
+
+- Clearly explain both the technique selection process and the justification for the selected approach.
+- Include meaningful tables rather than vague descriptions.
+- Keep the proposed methodology realistic for a university project.
+- Do not claim that interviews, questionnaires, observations, or validation sessions have already occurred unless actual results are provided.
+- Mark unperformed activities as proposed or planned.
+- Do not invent survey statistics, participant responses, interview findings, or stakeholder approvals.
+
+## 4. Document Two: Requirements Analysis Document
+
+Create a document titled:
+
+**Requirements Analysis Document for ClassMate AI**
+
+Analyze the requirements and system behavior of the application based on the project information provided above.
+
+Use the following structure:
+
+### 1. Introduction
+Explain the purpose of the requirements analysis document and its relationship to the Requirements Elicitation Document.
+
+### 2. System Overview
+Describe the system, its objectives, the problem it addresses, and the expected benefits to students.
+
+### 3. Scope of the System
+
+Separate:
+- Features included in the current planned scope.
+- Capabilities demonstrated by the existing frontend prototype.
+- Backend capabilities that remain proposed or require implementation.
+- Possible future enhancements, such as Google Classroom integration.
+
+### 4. Stakeholders and User Classes
+
+Describe the primary user, supporting stakeholders, user goals, access needs, and expected interactions.
+
+### 5. Functional Requirements
+
+Write clear and testable functional requirements. Give every requirement a unique ID, beginning with FR-001.
+
+Include requirements for:
+
+1. User login and authentication.
+2. Student dashboard.
+3. Lecture audio and video upload.
+4. Presentation slide upload.
+5. File validation and processing status.
+6. Multilingual speech transcription.
+7. Transcript timestamps.
+8. Matching transcript segments with slides.
+9. Lecture content analysis.
+10. Generation of summaries, key concepts, definitions, examples, and important points.
+11. Study-note viewing and review.
+12. Searching stored lectures and lecture content.
+13. Exporting study notes to PDF.
+14. Storage, retrieval, and protection of lecture materials.
+
+Use a table with the following columns:
+
+| Requirement ID | Requirement Description | Priority | Source or Rationale | Acceptance Criteria |
+
+Write requirements using “The system shall...” wherever appropriate.
+
+Acceptance criteria must be specific and verifiable. Do not assign unsupported numerical performance targets or promise perfect AI transcription accuracy.
+
+### 6. Nonfunctional Requirements
+
+Analyze the following categories:
+- Performance.
+- Security and privacy.
+- Reliability.
+- Usability.
+- Maintainability.
+- Portability.
+- Compatibility.
+- Robustness.
+- Multilingual support.
+- Testability.
+
+Give each nonfunctional requirement a unique ID, beginning with NFR-001. Make requirements measurable or verifiable whenever practical.
+
+Clearly distinguish mandatory requirements from goals that need further validation. Avoid unrealistic promises concerning AI accuracy, processing time, or availability.
+
+### 7. Use Case Analysis
+
+Identify the major use cases:
+- UC-01: User Login.
+- UC-02: Upload Lecture and Course Materials.
+- UC-03: Process Lecture and Generate Transcript.
+- UC-04: Match Transcript with Slides.
+- UC-05: Analyze Lecture and Generate Study Notes.
+- UC-06: Search and Review Lecture.
+- UC-07: Export Study Notes.
+
+For each use case, include:
+- Use case ID and name.
+- Brief description.
+- Primary actor.
+- Preconditions.
+- Trigger.
+- Main flow.
+- Alternative flows and exceptions.
+- Postconditions.
+- Related functional requirements.
+
+Use clear numbered steps and simple tables when useful.
+
+### 8. System Models and Diagrams
+
+Include the following models where appropriate:
+
+**8.1 Use Case Diagram:** Show the Student actor and the system's principal use cases.
+
+**8.2 System Workflow Diagram:** Show the general process from login and lecture upload through transcription, analysis, note generation, and review.
+
+**8.3 Context Diagram:** Show ClassMate AI, its users, uploaded files, and any genuinely required external services.
+
+**8.4 Data Model:** Identify the principal entities and their relationships. Consider User, Lecture, Uploaded File, Transcript Segment, Slide, Study Note, and Search Query. Do not include entities that are not justified by the requirements.
+
+Use Mermaid for diagrams if a diagram can be represented clearly in that format. If generating DOCX diagrams directly, keep them black-and-white with simple lines, labels, and shapes.
+
+Ensure the diagrams match the requirements and use cases described in the document. Do not show future integrations as existing system connections.
+
+### 9. Data Requirements
+
+Describe the data needed by the system.
+
+Include a table with:
+- Data entity.
+- Description.
+- Important attributes.
+- Relationships.
+- Security or privacy considerations.
+
+Explain how lecture recordings, transcript segments, slide information, study notes, and user information relate to one another.
+
+### 10. External Interface Requirements
+
+Analyze:
+- User interfaces.
+- Hardware and device considerations.
+- Software interfaces.
+- Communication interfaces.
+
+Describe the eight existing prototype screens and their intended purposes. Do not invent external APIs, backend frameworks, database products, or service providers that have not been selected.
+
+### 11. Business Rules
+
+Define rules such as:
+- Only authorized users may access protected personal lecture content.
+- Unsupported or invalid uploads must be rejected with a clear explanation.
+- Original lecture materials should not be deleted without appropriate user confirmation.
+- AI-generated content should be presented as generated material that users can review.
+- Slide matching depends on suitable slide materials being provided.
+- PDF export requires available study notes and a supported export function.
+
+### 12. Constraints
+
+Discuss relevant constraints, including:
+- Current React frontend prototype.
+- Availability and selection of backend services.
+- Dependence on speech-recognition and language-processing technology.
+- File format and file-size limits, which must be established during implementation.
+- Available development time and computing resources.
+- Support for Bangla, English, and mixed-language speech.
+
+Do not invent the final technology stack or claim that unimplemented components already exist.
+
+### 13. Assumptions and Dependencies
+
+State assumptions separately from confirmed project information. Discuss dependencies on authentication, file storage, transcription, AI analysis, PDF generation, and other services where relevant.
+
+### 14. Requirement Prioritization
+
+Prioritize requirements using MoSCoW. Provide a table showing requirement IDs, priorities, and brief justification.
+
+Keep essential lecture upload, processing, transcript, and study-note functions distinct from optional future enhancements.
+
+### 15. Requirement Traceability Matrix
+
+Create a traceability matrix that connects requirements to stakeholder needs, use cases, and verification methods.
+
+Use columns such as:
+
+| Requirement ID | Related Use Case | User Need | Verification Method |
+
+Ensure the IDs remain consistent throughout the document.
+
+### 16. Acceptance and Verification Strategy
+
+Describe how requirements will be verified using appropriate approaches such as:
+- Functional testing.
+- Interface testing.
+- File-validation testing.
+- Security testing.
+- Performance testing.
+- Usability testing.
+- Language and transcription quality evaluation.
+
+Provide sample test conditions and expected outcomes without pretending that the tests have already been executed.
+
+### 17. Open Issues
+
+List requirements or design decisions that still require confirmation, such as maximum upload size, supported file formats, retention policy, chosen AI services, authentication implementation, and exact performance targets.
+
+### 18. Conclusion
+
+Summarize the analyzed requirements, their relationship to the system scope, and their role in guiding implementation and testing.
+
+## 5. Quality Checks for Both Documents
+
+Before saving the files, check the following:
+
+1. The two documents are separate and complete.
+2. The project name and terminology are consistent throughout.
+3. Requirements are clear, realistic, uniquely numbered, and testable wherever possible.
+4. The Requirements Elicitation Document explains the selection process and justification for the chosen elicitation methods.
+5. The Requirements Analysis Document derives its requirements from the supplied project information and clearly identifies assumptions.
+6. Existing prototype screens are not confused with completed backend functionality.
+7. No interviews, surveys, experiments, approvals, or results are fabricated.
+8. Requirement priorities, IDs, use cases, diagrams, and traceability tables are consistent.
+9. The diagrams and tables are readable and suitable for printing.
+10. There are no colorful design elements or unnecessary decorative content.
+11. Correct spelling, grammar, numbering, and document formatting are used.
+12. Both documents can be edited in Microsoft Word.
+
+## 6. Final Output
+
+Generate the following two separate files:
+
+1. `ClassMate_AI_Requirements_Elicitation_Document.docx`
+2. `ClassMate_AI_Requirements_Analysis_Document.docx`
+
+Optionally also generate:
+- `ClassMate_AI_Requirements_Elicitation_Document.pdf`
+- `ClassMate_AI_Requirements_Analysis_Document.pdf`
+
+Save the files in the project directory and provide their exact file paths.
+
+Do not respond with only an outline or instructions. Generate the complete documents with their actual content, tables, and diagrams. If a detail is unknown, identify it as an assumption or open issue instead of inventing information.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-10-30T14:56:59+06:00.
+
+The user's current state is as follows:
+Active Document: f:\Code\LabReportHub\docs\IMPLEMENTATION_PLAN.md (LANGUAGE_UNSPECIFIED)
+Cursor is on line: 1
+Other open documents:
+- f:\Code\LabReportHub\scripts\generate_srs_all.py (LANGUAGE_UNSPECIFIED)
+- f:\Code\LabReportHub\package.json (LANGUAGE_UNSPECIFIED)
+- f:\Code\LabReportHub\scripts\capture-screenshots.js (LANGUAGE_UNSPECIFIED)
+- f:\Code\LabReportHub\scripts\check-pages.js (LANGUAGE_UNSPECIFIED)
+- f:\Code\LabReportHub\scripts\generate-pdf.js (LANGUAGE_UNSPECIFIED)
+</ADDITIONAL_METADATA>

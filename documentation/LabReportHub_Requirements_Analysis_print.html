@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>LabReportHub - Requirements Analysis Document</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 22mm 18mm 22mm 18mm;
+  }
+
+  body {
+    font-family: "Times New Roman", Times, serif;
+    font-size: 9.8pt;
+    line-height: 1.35;
+    color: #1a1a1a;
+    margin: 0;
+    padding: 0;
+  }
+
+  .title-block {
+    text-align: center;
+    border-bottom: 2px solid #222;
+    padding-bottom: 12px;
+    margin-bottom: 18px;
+  }
+  .discipline-tag {
+    font-size: 9pt;
+    font-weight: bold;
+    color: #666;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+  .main-title {
+    font-size: 20pt;
+    font-weight: bold;
+    color: #111;
+    margin: 0 0 6px 0;
+    line-height: 1.2;
+  }
+  .doc-type {
+    font-size: 13pt;
+    font-weight: bold;
+    color: #444;
+    margin: 0 0 14px 0;
+  }
+
+  table.meta-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0 16px 0;
+    font-size: 9pt;
+  }
+  table.meta-table td {
+    padding: 5px 8px;
+    border: 1px solid #ccc;
+  }
+  table.meta-table td.lbl {
+    font-weight: bold;
+    background: #f4f4f4;
+    width: 32%;
+  }
+
+  h1.sec-title {
+    font-size: 12.5pt;
+    font-weight: bold;
+    color: #111;
+    border-bottom: 1px solid #444;
+    padding-bottom: 3px;
+    margin: 16px 0 8px 0;
+    page-break-after: avoid;
+  }
+
+  h2.subsec-title {
+    font-size: 10.8pt;
+    font-weight: bold;
+    color: #2a2a2a;
+    margin: 10px 0 4px 0;
+    page-break-after: avoid;
+  }
+
+  p {
+    margin: 0 0 7px 0;
+    text-align: justify;
+  }
+
+  ul {
+    margin: 4px 0 8px 20px;
+    padding: 0;
+  }
+  li {
+    margin-bottom: 3px;
+  }
+
+  .table-caption {
+    font-size: 8.5pt;
+    font-weight: bold;
+    font-style: italic;
+    color: #333;
+    margin: 10px 0 3px 0;
+    page-break-after: avoid;
+  }
+
+  table.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 4px 0 12px 0;
+    font-size: 8pt;
+    line-height: 1.2;
+    page-break-inside: auto;
+  }
+  table.data-table tr {
+    page-break-inside: avoid;
+    page-break-after: auto;
+  }
+  table.data-table th {
+    background: #eaeaea;
+    font-weight: bold;
+    color: #000;
+    text-align: left;
+    padding: 4px 6px;
+    border: 1px solid #bbb;
+  }
+  table.data-table td {
+    padding: 4px 6px;
+    border: 1px solid #ccc;
+    vertical-align: top;
+  }
+  table.data-table tr:nth-child(even) td {
+    background: #fafafa;
+  }
+</style>
+</head>
+<body>
+
+
+<div class="title-block">
+  <div class="discipline-tag">Academic Software Engineering Specification</div>
+  <div class="main-title">LabReportHub – Medical Test Report Management and Comparison System</div>
+  <div class="doc-type">REQUIREMENTS ANALYSIS DOCUMENT</div>
+  <table class="meta-table">
+    <tr><td class="lbl">Document Version:</td><td>Version 1.0 (Final Academic Release)</td></tr>
+    <tr><td class="lbl">Project Discipline:</td><td>Software Requirements Engineering</td></tr>
+    <tr><td class="lbl">Lifecycle Stage:</td><td>Requirements Engineering — Phase 2: Analysis & Modeling</td></tr>
+    <tr><td class="lbl">Date of Preparation:</td><td>October 2026</td></tr>
+    <tr><td class="lbl">Analytical Framework:</td><td>MoSCoW Prioritization, Use Case Analysis, Feasibility & Acceptance Modeling</td></tr>
+    <tr><td class="lbl">System Scope & Boundary:</td><td>Report Storage, Longitudinal Comparison, Vaccine Tracking (Non-Diagnostic Platform)</td></tr>
+  </table>
+</div>
+
+<h1 class="sec-title">1. Introduction</h1>
+<h2 class="subsec-title">1.1 Role of Requirements Analysis in the Software Life Cycle</h2>
+<p>Requirements analysis represents the second fundamental phase of the requirements engineering process. While elicitation uncovers the broad needs, operational scenarios, and domain artifacts of stakeholders, requirements analysis refines, models, structures, prioritizes, and validates these raw findings. The objective of this document is to eliminate ambiguities, resolve architectural trade-offs, define system feasibility, categorize requirements using formal prioritization models (MoSCoW), and establish precise acceptance criteria. This document bridges the gap between patient problem statements and technical system specifications.</p>
+<h2 class="subsec-title">1.2 Scope and Medical Context of LabReportHub</h2>
+<p>LabReportHub is an academic, responsive web-based medical test report management and comparison system. The platform centralizes fragmented laboratory results (such as Complete Blood Counts, Lipid Profiles, HbA1c tests, Renal Function markers) and immunization records from multiple independent diagnostic centers. Crucially, LabReportHub is engineered exclusively for record organization, longitudinal comparison, and reminder tracking. It is explicitly NOT a clinical diagnostic tool or medical recommendation engine. This boundary governs all functional capabilities, safety disclaimers, and data presentation models analyzed herein.</p>
+<h1 class="sec-title">2. Summary of Identified Requirements</h1>
+<h2 class="subsec-title">2.1 High-Level Functional Architecture</h2>
+<p>The requirements identified during elicitation have been analyzed and grouped into seven cohesive functional clusters, supported by an end-to-end responsive mobile and desktop architecture:</p>
+<p>1. Patient Profile and Access Management: User registration, secure credential verification, personal demographic and biometric tracking (blood group, height, weight), and protected session boundaries.
+2. Report Ingestion and Human-in-the-Loop Extraction: Drag-and-drop file upload (PDF, JPG, PNG <= 10MB), mobile camera capture, optical character recognition simulation, and an editable verification modal allowing users to review extracted values before saving.
+3. Medical Report Cataloging and Search: Automated categorization (Hematology, Diabetes, Lipid, Renal, Thyroid), chronological sorting, laboratory tagging, and multi-field real-time keyword filtering.
+4. Longitudinal Test Result Comparison: Multi-report selection (up to 3 reports), parameter normalization across different laboratories, abnormal value flagging (Normal, Low, High), delta variance calculations, and interactive trendline graphs.
+5. Immunization Registry and Card Scanning: Digital vaccine dose tracking (Dose 1, Dose 2, Booster), mobile camera scanning of physical immunization cards, administration date vs. next due date verification, and status classification.
+6. Preventative Health Reminders and Notifications: Scheduled repeat-test reminders (e.g. 3-month HbA1c, 6-month CBC), vaccine booster alerts, five configurable advance notice intervals, and an in-app notification center with unread badges.
+7. Secure Doctor Sharing and Access Controls: Selective report bundle sharing, configurable expiration periods (24 Hours, 7 Days, 30 Days), optional 4-to-6 digit numeric PIN protection, and instant revocation mechanisms.</p>
+<h2 class="subsec-title">2.2 High-Level Non-Functional Taxonomy</h2>
+<p>Non-functional requirements specify quality attributes and architectural constraints aligned with ISO/IEC 25010:
+• Information Security: Enforcing HTTPS encryption, client-side session boundaries, and credential safeguards.
+• Privacy and Tenant Isolation: Ensuring patients strictly access only their personal health information, with no public indexing.
+• Usability and Ergonomics: Adhering to WCAG 2.1 AA accessibility, minimum 4.5:1 text contrast, touch targets >= 44x44px, and 3-click primary task navigation.
+• Mobile Responsiveness: Seamless adaptation to smartphone viewports (360px–480px), tablet screens (768px–1024px), and desktop displays (1280px+).
+• System Performance: Client view transitions <= 200 ms, search filtering <= 50 ms, and document upload verification <= 2.5 seconds.
+• Clinical Safety: Prominent disclaimers clarifying that numerical comparisons and trendlines are historical records, not clinical diagnoses.</p>
+<h1 class="sec-title">3. Functional Requirements Analysis</h1>
+<h2 class="subsec-title">3.1 Feature 1: Patient Registration, Login, and Profile Management</h2>
+<p>Authentication and user profiling establish identity and ownership of medical data. Analysis indicates that registration must collect essential fields (Full Name, Email Address, Password) while enforcing password complexity (minimum 8 characters, alphanumeric). The patient profile module captures critical clinical context including Blood Group (A+, A-, B+, B-, AB+, AB-, O+, O-), Date of Birth, Height (cm), Weight (kg), and Emergency Contact Information. State boundaries ensure unauthenticated access redirects to the login screen, preventing unauthorized data inspection.</p>
+<h2 class="subsec-title">3.2 Feature 2: Medical Report Upload, Scanning, Organization, and Search</h2>
+<p>Medical reports originate from diverse facilities in disparate formats. The system accepts electronic PDF documents and smartphone camera photographs (JPG, PNG) with a maximum file size of 10 MB. In the frontend prototype, optical character recognition (OCR) is simulated by extracting standardized clinical parameters (e.g., Hemoglobin, Fasting Blood Glucose, Total Cholesterol, Serum Creatinine). Because real-world OCR can produce parsing errors, the system enforces a mandatory human-in-the-loop verification modal where users must inspect, correct, and confirm all extracted numbers, units, and reference ranges before saving. Once confirmed, reports are indexed by test date, diagnostic center, and clinical category, enabling instant client-side search and multi-tag filtering.</p>
+<h2 class="subsec-title">3.3 Feature 3: Comparing Medical Test Results Over Time</h2>
+<p>A critical clinical limitation of physical reports is the inability to track changes over time. LabReportHub analyzes and correlates reports of identical test categories across different dates. Users select up to three historical reports (e.g., Lipid Profiles from January, June, and December). The system aligns corresponding biological parameters, computes absolute numerical variance and percentage change, flags abnormal readings against standard clinical reference intervals, and renders responsive SVG/Canvas trendline charts. This visual progression empowers patients to comprehend health trajectory without presenting any speculative diagnostic conclusions.</p>
+<h2 class="subsec-title">3.4 Feature 4: Vaccine Records and Vaccine-Card Scanning</h2>
+<p>Immunization tracking requires structured logging of multi-dose vaccine series (e.g., COVID-19, Hepatitis B, Influenza, HPV, Tetanus, Typhoid). The system supports direct manual logging and smartphone camera scanning of physical immunization cards. Each entry logs: Vaccine Name, Dose Number (Dose 1, Dose 2, Booster), Administration Date, Next Due Date (if applicable), Vaccination Center, and Manufacturer Batch Number. The analysis identified the need for three distinct status badges: (1) Completed (verified administered dose), (2) Upcoming (future dose scheduled), and (3) Reminder Set (actively linked to an alert).</p>
+<h2 class="subsec-title">3.5 Feature 5: Medical Test Repeat Reminders and Vaccine Reminders</h2>
+<p>Preventative healthcare relies on timely repeated investigations (such as quarterly diabetic HbA1c testing or annual lipid panels) and scheduled booster vaccines. The reminder subsystem allows patients to set target due dates, reminder delivery times (e.g., 09:00 AM), and select from five standard advance notice intervals: (1) Same Day, (2) 1 Day Before, (3) 3 Days Before, (4) 1 Week Before, and (5) 1 Month Before. In the prototype, reminders appear in the dashboard's priority queue and trigger interactive in-app alerts. Future production specifications define integration with external SMS and email notification gateways.</p>
+<h2 class="subsec-title">3.6 Feature 6: In-App Notifications and Report Sharing</h2>
+<p>To support seamless communication, an in-app Notification Center maintains an interactive list of system events (Upload Confirmations, Comparison Readiness, Upcoming Reminders, Sharing Expirations) with an unread badge indicator. For physician consultations, patients can generate secure, patient-controlled sharing links. The patient explicitly selects which reports to include, specifies consulting physician details (Doctor Name, Specialty, Clinic), sets link expiration (24 Hours, 7 Days, 30 Days), and configures an optional 4-to-6 digit numeric PIN. Patients retain the ability to instantly revoke active share links at any time.</p>
+<h2 class="subsec-title">3.7 Feature 7: Responsive Website Support for Desktop, Tablet, and Mobile Devices</h2>
+<p>Analysis indicates that a significant percentage of patients interact with health records via smartphones. LabReportHub is engineered as a fully responsive web application. The interface fluidly reflows across three primary viewport tiers: Smartphones (360px–480px), Tablets (768px–1024px), and Desktops (1280px+). On narrow smartphone displays, data tables reflow into stacked card views, touch targets maintain a minimum 44x44px boundary, navigation condenses into an accessible drawer, and camera capture hooks directly into HTML5 mobile device APIs without losing desktop analytical parity.</p>
+<h1 class="sec-title">4. Non-Functional Requirements Analysis</h1>
+<h2 class="subsec-title">4.1 Quality Attributes Specification</h2>
+<p>Non-functional requirements define the operational qualities, constraints, and performance benchmarks that the system must satisfy. Table 4.1 specifies these non-functional requirements, their measurable metrics, and verification methods.</p>
+<div class="table-caption">Table 4.1: Non-Functional Requirements Specification Matrix</div>
+<table class="data-table"><thead><tr>
+<th>Requirement ID</th>
+<th>Quality Category</th>
+<th>Measurable Specification & Operational Obligation</th>
+<th>Verification Method</th>
+</tr></thead><tbody>
+<tr>
+<td>NFR-SEC-01</td>
+<td>Security</td>
+<td>All data in transit shall be encrypted using TLS 1.3/HTTPS. Passwords in production shall be hashed using secure algorithms.</td>
+<td>Security Inspection</td>
+</tr>
+<tr>
+<td>NFR-SEC-02</td>
+<td>Security</td>
+<td>Shared physician links shall automatically expire upon reaching the configured duration or upon manual patient revocation.</td>
+<td>Token Expiry Simulation</td>
+</tr>
+<tr>
+<td>NFR-PRIV-01</td>
+<td>Privacy</td>
+<td>Patients shall access only their authenticated medical records; no cross-tenant data leakage shall be permitted.</td>
+<td>Session Isolation Test</td>
+</tr>
+<tr>
+<td>NFR-PRIV-02</td>
+<td>Privacy</td>
+<td>Account deletion shall permanently erase patient profile, uploaded reports, and reminder records.</td>
+<td>Database Purge Audit</td>
+</tr>
+<tr>
+<td>NFR-USAB-01</td>
+<td>Usability</td>
+<td>Text typography shall maintain a minimum color contrast ratio of 4.5:1 against card backgrounds (WCAG 2.1 AA).</td>
+<td>Accessibility Contrast Scan</td>
+</tr>
+<tr>
+<td>NFR-USAB-02</td>
+<td>Usability</td>
+<td>Primary workflows (Upload, Compare, Add Vaccine, View Reports) shall be reachable in <= 3 clicks or taps from Dashboard.</td>
+<td>Click Path Analysis</td>
+</tr>
+<tr>
+<td>NFR-MOB-01</td>
+<td>Mobile Usability</td>
+<td>The application shall adapt smoothly to viewport widths between 360px and 480px without horizontal document clipping.</td>
+<td>Viewport Suite Test</td>
+</tr>
+<tr>
+<td>NFR-MOB-02</td>
+<td>Mobile Usability</td>
+<td>All interactive mobile buttons, form inputs, and navigation links shall provide touch target areas >= 44x44px.</td>
+<td>Touch Target Audit</td>
+</tr>
+<tr>
+<td>NFR-PERF-01</td>
+<td>Performance</td>
+<td>Client-side page view switching and chart re-rendering shall complete in <= 200 milliseconds.</td>
+<td>Browser DevTools Profiling</td>
+</tr>
+<tr>
+<td>NFR-PERF-02</td>
+<td>Performance</td>
+<td>Catalog search and tag filtering shall update the visible report list in <= 50 milliseconds for up to 100 records.</td>
+<td>Performance Benchmark</td>
+</tr>
+<tr>
+<td>NFR-REL-01</td>
+<td>Reliability</td>
+<td>The application shall intercept and gracefully handle malformed files, invalid numbers, and network errors without crashing.</td>
+<td>Input Fuzz Testing</td>
+</tr>
+<tr>
+<td>NFR-SAFE-01</td>
+<td>Clinical Safety</td>
+<td>The interface shall display prominent disclaimers clarifying that numerical comparisons are records, not medical advice.</td>
+<td>Visual Inspection</td>
+</tr>
+</tbody></table>
+<h1 class="sec-title">5. User Roles and Use Cases</h1>
+<h2 class="subsec-title">5.1 Actor Profiles and Operational Responsibilities</h2>
+<p>The system architecture models three distinct human actors:</p>
+<ul>
+  <li>Actor 1: Registered Patient (Primary Actor): Individuals managing their personal or family health records. Has full authority to create an account, edit profile details, upload/scan reports, verify extracted numbers, perform comparisons, configure reminders, and manage sharing links.</li>
+</ul>
+<ul>
+  <li>Actor 2: Consulting Physician / Healthcare Provider (Guest Viewer): Medical professionals who access patient-shared records via secure web links. Operates under read-only permissions, requiring no account creation, subject to expiration and optional PIN verification.</li>
+</ul>
+<ul>
+  <li>Actor 3: System Administrator / Academic Evaluator: Faculty members and engineers reviewing system functionality, verifying compliance with software engineering requirements, and evaluating prototype fidelity.</li>
+</ul>
+<h2 class="subsec-title">5.2 Formal Use Case Specifications (UC-01 to UC-08)</h2>
+<p>The operational workflows of LabReportHub are formalized into eight comprehensive use cases covering desktop and mobile devices:</p>
+<div class="table-caption">Table 5.1: Formal Use Case Analysis and Flow Specifications</div>
+<table class="data-table"><thead><tr>
+<th>Use Case ID & Title</th>
+<th>Primary Actor</th>
+<th>Preconditions & Trigger</th>
+<th>Main Success Scenario</th>
+<th>Device & Alternative Flow</th>
+</tr></thead><tbody>
+<tr>
+<td>UC-01: User Registration & Login</td>
+<td>Patient</td>
+<td>User has an active internet connection. Trigger: User navigates to application.</td>
+<td>1. User enters email, password, and profile fields. 2. System validates input format. 3. System creates account and initializes dashboard session.</td>
+<td>Desktop / Mobile. Alt: Invalid credentials display inline validation error; session remains locked.</td>
+</tr>
+<tr>
+<td>UC-02: Upload & Review Medical Report</td>
+<td>Patient</td>
+<td>Patient is logged in. Trigger: Patient clicks 'Upload Report'.</td>
+<td>1. Patient selects PDF/image or takes phone photo. 2. System simulates OCR extraction. 3. Verification modal displays parameters. 4. Patient confirms/edits values and saves.</td>
+<td>Desktop / Mobile Camera. Alt: File > 10MB or unsupported format triggers immediate rejection error.</td>
+</tr>
+<tr>
+<td>UC-03: Search & Filter Report Catalog</td>
+<td>Patient</td>
+<td>Patient is logged in with stored reports. Trigger: User visits 'Reports' page.</td>
+<td>1. System renders catalog. 2. User inputs search keyword or selects category tag. 3. System instantly filters matching records. 4. User views detailed parameters.</td>
+<td>Desktop / Mobile. Alt: No matching reports displays clear empty state with 'Clear Filters' button.</td>
+</tr>
+<tr>
+<td>UC-04: Compare Test Results Over Time</td>
+<td>Patient</td>
+<td>Patient has >= 2 reports of identical test category. Trigger: User clicks 'Compare'.</td>
+<td>1. Patient selects 2-3 reports. 2. System correlates parameters. 3. System renders comparison table with deltas and interactive trendline chart.</td>
+<td>Desktop / Mobile. Alt: Selecting mismatched test types displays notification requiring matching categories.</td>
+</tr>
+<tr>
+<td>UC-05: Record & Scan Immunization Card</td>
+<td>Patient</td>
+<td>Patient is logged in. Trigger: User navigates to 'Vaccines' and clicks 'Add Vaccine'.</td>
+<td>1. User enters dose details or photographs vaccine card. 2. System records entry. 3. Entry appears in chronological immunization timeline.</td>
+<td>Desktop / Mobile Camera. Alt: Date Given set to future date triggers validation constraint.</td>
+</tr>
+<tr>
+<td>UC-06: Schedule Test & Vaccine Reminders</td>
+<td>Patient</td>
+<td>Patient is logged in. Trigger: User clicks 'Add Reminder' or schedules from report.</td>
+<td>1. User chooses test/vaccine category, due date, time, and lead time. 2. System registers reminder. 3. Reminder appears in Dashboard priority queue.</td>
+<td>Desktop / Mobile. Alt: User can edit due dates or cancel active reminders at any time.</td>
+</tr>
+<tr>
+<td>UC-07: Share Selected Reports with Doctor</td>
+<td>Patient</td>
+<td>Patient is logged in. Trigger: User navigates to 'Share Records'.</td>
+<td>1. Patient selects specific reports. 2. Patient specifies doctor name, expiration duration (24h/7d/30d), and optional PIN. 3. System generates access link.</td>
+<td>Desktop / Mobile. Alt: Patient can click 'Revoke' at any time to immediately disable link.</td>
+</tr>
+<tr>
+<td>UC-08: Access Shared Records via Link</td>
+<td>Consulting Doctor</td>
+<td>Doctor receives shared URL. Trigger: Doctor opens link in browser.</td>
+<td>1. Doctor navigates to URL. 2. If PIN enabled, doctor enters PIN. 3. System displays read-only view of shared reports and parameters.</td>
+<td>Desktop / Mobile. Alt: Expired or revoked link displays 'Access Expired' notice.</td>
+</tr>
+</tbody></table>
+<h1 class="sec-title">6. Requirement Prioritization (MoSCoW Analysis)</h1>
+<h2 class="subsec-title">6.1 Prioritization Methodology and Criteria</h2>
+<p>To manage engineering scope and ensure delivery of a robust, fully functional academic prototype, requirements were analyzed using the industry-standard MoSCoW prioritization framework:</p>
+<ul>
+  <li>Must Have (M): Non-negotiable foundational requirements indispensable for core system utility and academic evaluation. Without these, the system cannot function as a report management and comparison platform.</li>
+  <li>Should Have (S): High-priority capabilities that significantly enhance convenience, security, or mobile usability but can be temporarily worked around if necessary.</li>
+  <li>Could Have (C): Desirable enhancements that provide added user satisfaction but are not essential to core workflows.</li>
+  <li>Won't Have (W) [Current Release]: Advanced commercial or infrastructure features explicitly excluded from the academic prototype and deferred to future production roadmaps.</li>
+</ul>
+<div class="table-caption">Table 6.1: MoSCoW Requirement Prioritization Matrix</div>
+<table class="data-table"><thead><tr>
+<th>MoSCoW Category</th>
+<th>Requirement Identifiers</th>
+<th>Functional Focus Area</th>
+<th>Engineering Justification</th>
+</tr></thead><tbody>
+<tr>
+<td>Must Have (M)</td>
+<td>FR-AUTH-01..02, FR-PROF-01, FR-DASH-01..05, FR-UPL-01, FR-SCAN-01..02, FR-REP-01..03, FR-CMP-01..04, FR-VAX-01..02, FR-REM-03..05, FR-NOTIF-01, FR-SHR-01, FR-MOB-01..02, FR-MOB-07, NFR-SEC-01, NFR-PRIV-01, NFR-USAB-01, NFR-MOB-01, NFR-SAFE-01</td>
+<td>Core Management, Verification, Comparison, Reminders & Mobile Layout</td>
+<td>Indispensable for authenticating users, uploading reports, human verification, comparison graphs, vaccine tracking, reminders, and mobile responsiveness.</td>
+</tr>
+<tr>
+<td>Should Have (S)</td>
+<td>FR-VAX-04, FR-MOB-04, FR-SHR-03..04, FR-SET-01..02, NFR-PERF-01..02, NFR-MOB-02</td>
+<td>Mobile Camera Capture, PIN Protection, Expiry Controls, Touch Target Size</td>
+<td>Significantly improves smartphone user ergonomics and access security for physician sharing.</td>
+</tr>
+<tr>
+<td>Could Have (C)</td>
+<td>FR-CMP-06 (Export Comparison PDF), FR-VAX-12 (Automatic Vaccine Reminder Linking), FR-NOTIF-04 (Mark All Read)</td>
+<td>Export Utilities & Workflow Shortcuts</td>
+<td>Helpful workflow accelerators that enrich the platform without affecting underlying health data modeling.</td>
+</tr>
+<tr>
+<td>Won't Have (W) [Current Release]</td>
+<td>Automatic Production SMS Gateway, Direct Hospital EHR Interoperability (FHIR/HL7), Native Compiled Mobile App (APK/IPA)</td>
+<td>External Commercial Integrations</td>
+<td>Outside academic project scope; requires commercial telecom contracts and hospital administration clearance.</td>
+</tr>
+</tbody></table>
+<h1 class="sec-title">7. Feasibility and Constraints</h1>
+<h2 class="subsec-title">7.1 Multi-Dimensional Feasibility Assessment</h2>
+<p>A multi-dimensional feasibility assessment was conducted to confirm the viability of the LabReportHub platform:</p>
+<ul>
+  <li>Technical Feasibility: The application is developed with React 18, Vite, modern CSS Flexbox/Grid, and HTML5 Web APIs. These technologies are mature, fully standardized, and supported by all current mobile and desktop browsers. Client-side rendering ensures instantaneous view switching and fluid chart rendering without heavyweight dependencies.</li>
+</ul>
+<ul>
+  <li>Operational Feasibility: The interface requires zero specialized clinical or technical training. By employing familiar design metaphors (dashboards, upload zones, verification tables, toggle switches, and calendar pickers), patients of diverse age groups and digital literacies can operate the system intuitively.</li>
+</ul>
+<ul>
+  <li>Economic and Resource Feasibility: Built entirely using open-source web technologies and executed within an academic software engineering environment, the project incurs zero licensing or commercial runtime infrastructure costs.</li>
+</ul>
+<ul>
+  <li>Legal, Ethical, and Regulatory Constraints: LabReportHub models health data privacy principles (inspired by HIPAA/GDPR) by isolating user records and avoiding unencrypted public exposure. The non-diagnostic disclaimer guarantees compliance with medical software regulations, ensuring the tool is not categorized as a regulated medical device.</li>
+</ul>
+<h1 class="sec-title">8. Assumptions and Dependencies</h1>
+<h2 class="subsec-title">8.1 Operating Assumptions and Environmental Dependencies</h2>
+<p>The functional design of LabReportHub is predicated upon specific operational assumptions and dependencies:</p>
+<ul>
+  <li>User Device Hardware: Users are assumed to access the system using a desktop, laptop, tablet, or smartphone equipped with a color display, internet connectivity, and an integrated camera (for mobile document capture).</li>
+</ul>
+<ul>
+  <li>Web Browser Standards: The system depends on standards-compliant browsers (Google Chrome 110+, Safari 16+, Firefox 110+, Edge 110+) supporting modern JavaScript (ES6+), CSS Media Queries Level 4, and HTML5 Canvas.</li>
+</ul>
+<ul>
+  <li>Document Source Authenticity: Users are assumed to upload legitimate diagnostic reports and vaccination records issued by recognized laboratories and healthcare providers. The system does not possess automated fraud detection capabilities.</li>
+</ul>
+<ul>
+  <li>Future Production Dependencies: Transitioning from the current prototype to commercial production depends on: (1) A persistent PostgreSQL relational database, (2) An automated OCR microservice, (3) Cloud blob storage (AWS S3/GCS) for encrypted file preservation, and (4) An SMS/Email gateway service (Twilio/SendGrid).</li>
+</ul>
+<h1 class="sec-title">9. Potential Requirement Conflicts or Ambiguities</h1>
+<h2 class="subsec-title">9.1 Identified Architectural Trade-Offs and Resolutions</h2>
+<p>During requirements analysis, four significant trade-offs and potential ambiguities were identified and systematically resolved:</p>
+<div class="table-caption">Table 9.1: Requirement Trade-Off Analysis and Engineering Resolutions</div>
+<table class="data-table"><thead><tr>
+<th>Conflict / Ambiguity Area</th>
+<th>Conflicting Requirements</th>
+<th>Identified Engineering Risk</th>
+<th>Architectural Resolution</th>
+</tr></thead><tbody>
+<tr>
+<td>Conflict 1: Automated OCR Speed vs. Clinical Data Accuracy</td>
+<td>Fast instant ingestion vs. Zero medical data errors.</td>
+<td>Automated OCR can misread decimals, units (mg vs. ug), or confusing table layouts, corrupting health logs.</td>
+<td>Enforce a mandatory Human-in-the-Loop verification modal (FR-SCAN-02). Extracted values must be reviewed, edited, and confirmed by the user before database persistence.</td>
+</tr>
+<tr>
+<td>Conflict 2: Physician Sharing Ease vs. Patient Confidentiality</td>
+<td>Frictionless doctor access without accounts vs. Preventing unauthorized record exposure.</td>
+<td>Publicly open links risk unauthorized discovery; forcing doctor account registration creates unacceptable clinical friction.</td>
+<td>Implement fine-grained report selection, configurable link expiration (24h/7d/30d), an optional 4-6 digit numeric PIN, and instant manual patient revocation (FR-SHR-03..05).</td>
+</tr>
+<tr>
+<td>Conflict 3: Dense Multi-Report Tables vs. Narrow Smartphone Screens</td>
+<td>Displaying 3 reports with 10+ clinical parameters side-by-side vs. 375px mobile viewport widths.</td>
+<td>Wide multi-column tables cause horizontal clipping, unreadable text, or awkward horizontal scrolling on phones.</td>
+<td>Implement adaptive responsive layouts: tables reflow into stacked parameter cards on mobile, sticky parameter names, and touch-scrollable trend charts (FR-MOB-02, FR-MOB-07).</td>
+</tr>
+<tr>
+<td>Conflict 4: In-App Alerts vs. Real-World Notification Reliability</td>
+<td>In-app notification drawer vs. Ensuring patients do not miss critical repeat tests if offline.</td>
+<td>In-app notifications are only seen when the patient logs in, potentially failing timely reminder delivery.</td>
+<td>In the prototype, provide an interactive dashboard priority queue and in-app alerts. Formally specify production external SMS and email notification channels (FR-NOTIF-05).</td>
+</tr>
+</tbody></table>
+<h1 class="sec-title">10. Requirements Validation and Acceptance Criteria</h1>
+<h2 class="subsec-title">10.1 Verification Methodology</h2>
+<p>Requirements validation verifies that specifications are correct, complete, consistent, and testable. Validation techniques applied include:
+• Formal Requirements Walkthroughs: Tracing use case scenarios against requirement statements to ensure end-to-end completeness.
+• Prototype Empirical Testing: Executing user journeys on the React/Vite implementation across desktop and mobile viewports.
+• Traceability Matrix Auditing: Mapping functional requirement IDs to specific UI components and test verification procedures.</p>
+<h2 class="subsec-title">10.2 Formal Observable Acceptance Criteria</h2>
+<p>Table 10.1 defines the formal observable acceptance criteria that govern system testing and verification.</p>
+<div class="table-caption">Table 10.1: Formal Observable Acceptance Criteria Matrix</div>
+<table class="data-table"><thead><tr>
+<th>Criteria ID</th>
+<th>Target Functional Capability</th>
+<th>Test Condition & Observable Pass Criteria</th>
+<th>Target Viewport</th>
+</tr></thead><tbody>
+<tr>
+<td>AC-01</td>
+<td>Registration & Login</td>
+<td>Submitting valid credentials creates a session and redirects to Dashboard; invalid credentials display inline error messages.</td>
+<td>Desktop & Mobile</td>
+</tr>
+<tr>
+<td>AC-02</td>
+<td>File Upload Boundary</td>
+<td>Uploading PDF, JPG, or PNG <= 10MB succeeds; uploading files > 10MB or unsupported extensions displays immediate rejection banner.</td>
+<td>Desktop & Mobile</td>
+</tr>
+<tr>
+<td>AC-03</td>
+<td>Extraction Verification</td>
+<td>Simulated or automated OCR populates the verification modal; user can edit parameter names, values, units, and ranges before saving.</td>
+<td>Desktop & Mobile</td>
+</tr>
+<tr>
+<td>AC-04</td>
+<td>Catalog Filter & Search</td>
+<td>Typing test names or selecting category tags updates the displayed report list in <= 50ms without full page reload.</td>
+<td>Desktop & Mobile</td>
+</tr>
+<tr>
+<td>AC-05</td>
+<td>Multi-Report Comparison</td>
+<td>Selecting 2-3 reports of identical test type renders side-by-side comparison with calculated deltas and multi-point trendline chart.</td>
+<td>Desktop & Mobile</td>
+</tr>
+<tr>
+<td>AC-06</td>
+<td>Vaccine Card Scanning</td>
+<td>Uploading a vaccine card photo or taking a mobile camera photo extracts dose info and appends entry to chronological vaccine history.</td>
+<td>Desktop & Mobile Camera</td>
+</tr>
+<tr>
+<td>AC-07</td>
+<td>Reminder Scheduling</td>
+<td>Setting a repeat test or booster reminder saves the event and displays the alert in the Dashboard's 'Upcoming Reminders' priority card.</td>
+<td>Desktop & Mobile</td>
+</tr>
+<tr>
+<td>AC-08</td>
+<td>Secure Doctor Sharing</td>
+<td>Generating a share link with 7-day expiration and PIN enables read-only doctor access; invalid PIN blocks access; 'Revoke' immediately disables URL.</td>
+<td>Desktop & Mobile</td>
+</tr>
+<tr>
+<td>AC-09</td>
+<td>Mobile Responsive Flow</td>
+<td>Accessing application at 375px viewport displays mobile drawer navigation, stacked comparison cards, touch targets >= 44x44px, and no horizontal clipping.</td>
+<td>Smartphone (375px)</td>
+</tr>
+<tr>
+<td>AC-10</td>
+<td>Medical Disclaimer Visibility</td>
+<td>All comparison views and dashboard summaries display prominent disclaimers stating that data is historical and not medical advice.</td>
+<td>Desktop & Mobile</td>
+</tr>
+</tbody></table>
+
+</body>
+</html>

@@ -1,0 +1,246 @@
+import React, { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import {
+  Bell,
+  Search,
+  Upload,
+  ChevronRight,
+  ShieldCheck,
+  CheckCircle2,
+  FileText,
+  GitCompare,
+  Share2,
+  Menu
+} from 'lucide-react';
+import { useApp } from '../context/AppContext';
+
+export default function TopNavbar({ onMenuClick = () => {} }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { user, notifications, unreadCount, markAsRead } = useApp();
+  const [showNotifMenu, setShowNotifMenu] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  // Determine breadcrumb
+  const path = location.pathname;
+  let pageTitle = 'Dashboard';
+  let parent = null;
+
+  if (path === '/dashboard') pageTitle = 'Dashboard';
+  else if (path === '/reports') pageTitle = 'My Reports';
+  else if (path === '/vaccines') pageTitle = 'Vaccine Records';
+  else if (path.startsWith('/reports/')) {
+    parent = { title: 'My Reports', path: '/reports' };
+    pageTitle = 'Report Details';
+  }
+  else if (path === '/upload' || path === '/reports/upload') pageTitle = 'Upload Report';
+  else if (path === '/compare') pageTitle = 'Compare Reports';
+  else if (path === '/compare/table') {
+    parent = { title: 'Compare Reports', path: '/compare' };
+    pageTitle = 'Comparison Result (Table)';
+  }
+  else if (path === '/compare/graph') {
+    parent = { title: 'Compare Reports', path: '/compare' };
+    pageTitle = 'Comparison Result (Graph)';
+  }
+  else if (path === '/share' || path === '/sharing') pageTitle = 'Share Report';
+  else if (path === '/profile') pageTitle = 'Profile';
+  else if (path === '/settings') pageTitle = 'Settings';
+  else if (path === '/notifications') pageTitle = 'Notifications';
+  else if (path === '/states') pageTitle = 'System States';
+
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      navigate(`/reports?q=${encodeURIComponent(searchQuery.trim())}`);
+    }
+  };
+
+  return (
+    <header
+      className="top-navbar"
+      style={{
+        height: 'var(--topbar-height)',
+        backgroundColor: 'var(--white)',
+        borderBottom: '1px solid var(--cream-border)',
+        padding: '0 24px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        position: 'sticky',
+        top: 0,
+        zIndex: 90
+      }}
+    >
+      {/* Left side: Hamburger button on mobile + Breadcrumb */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <button
+          className="mobile-menu-btn"
+          onClick={onMenuClick}
+          aria-label="Toggle navigation drawer"
+          style={{
+            background: 'transparent',
+            border: 'none',
+            color: 'var(--black)',
+            cursor: 'pointer',
+            padding: '8px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            minHeight: '44px',
+            minWidth: '44px'
+          }}
+        >
+          <Menu size={22} />
+        </button>
+
+        {/* Breadcrumb / Context */}
+        <div className="breadcrumb">
+          <span style={{ fontWeight: 600, color: 'var(--medium-gray)' }}>LabReportHub</span>
+          <ChevronRight size={14} color="var(--muted-gray)" />
+          {parent && (
+            <>
+              <Link to={parent.path} style={{ color: 'var(--charcoal)', fontWeight: 500 }}>
+                {parent.title}
+              </Link>
+              <ChevronRight size={14} color="var(--muted-gray)" />
+            </>
+          )}
+          <span style={{ fontWeight: 700, color: 'var(--black)' }}>{pageTitle}</span>
+        </div>
+      </div>
+
+      {/* Center/Right Utilities */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        {/* Quick Search */}
+        <form onSubmit={handleSearchSubmit} className="desktop-search" style={{ position: 'relative', width: '240px' }}>
+          <Search
+            size={16}
+            color="var(--muted-gray)"
+            style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }}
+          />
+          <input
+            type="text"
+            placeholder="Search reports or tests..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            style={{
+              width: '100%',
+              padding: '8px 12px 8px 36px',
+              borderRadius: 'var(--radius-full)',
+              border: '1px solid var(--cream-border)',
+              backgroundColor: 'var(--cream)',
+              fontSize: '13px',
+              outline: 'none',
+              transition: 'all 0.15s ease'
+            }}
+          />
+        </form>
+
+        {/* Upload Shortcut CTA: Muted Brand Orange */}
+        {path !== '/upload' && (
+          <Link to="/upload" className="btn btn-brand btn-sm" style={{ gap: '6px' }}>
+            <Upload size={14} strokeWidth={2.4} />
+            <span className="btn-label-desktop">Upload</span>
+          </Link>
+        )}
+
+        {/* Notification Bell with Badge */}
+        <div style={{ position: 'relative' }}>
+          <button
+            onClick={() => setShowNotifMenu(!showNotifMenu)}
+            className="icon-btn"
+            aria-label="View notifications"
+          >
+            <Bell size={18} />
+            {unreadCount > 0 && <span className="notification-indicator" />}
+          </button>
+
+          {/* Quick Notification Dropdown */}
+          {showNotifMenu && (
+            <div
+              className="card"
+              style={{
+                position: 'absolute',
+                right: 0,
+                top: '48px',
+                width: '320px',
+                maxWidth: 'calc(100vw - 32px)',
+                padding: '0',
+                zIndex: 100,
+                boxShadow: 'var(--shadow-floating)',
+                animation: 'fadeIn 0.2s ease'
+              }}
+            >
+              <div
+                style={{
+                  padding: '12px 16px',
+                  borderBottom: '1px solid var(--cream-border)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  backgroundColor: 'var(--cream-light)'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span style={{ fontWeight: 700, fontSize: '13px', color: 'var(--black)' }}>Notifications</span>
+                  {unreadCount > 0 && (
+                    <span className="badge badge-orange" style={{ fontSize: '10px', padding: '1px 6px' }}>
+                      {unreadCount} new
+                    </span>
+                  )}
+                </div>
+                <Link
+                  to="/notifications"
+                  onClick={() => setShowNotifMenu(false)}
+                  style={{ fontSize: '11.5px', color: 'var(--orange)', fontWeight: 600 }}
+                >
+                  View all
+                </Link>
+              </div>
+
+              <div style={{ maxHeight: '280px', overflowY: 'auto' }}>
+                {notifications.slice(0, 4).map((n) => (
+                  <div
+                    key={n.id}
+                    onClick={() => {
+                      markAsRead(n.id);
+                      setShowNotifMenu(false);
+                      navigate('/notifications');
+                    }}
+                    style={{
+                      padding: '10px 14px',
+                      borderBottom: '1px solid var(--cream-border)',
+                      cursor: 'pointer',
+                      backgroundColor: n.read ? 'transparent' : 'rgba(212, 106, 31, 0.04)',
+                      transition: 'background 0.15s ease'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <span style={{ fontSize: '12.5px', fontWeight: n.read ? 600 : 700, color: 'var(--black)' }}>
+                        {n.title}
+                      </span>
+                      <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>{n.timeAgo || 'Recent'}</span>
+                    </div>
+                    <p
+                      style={{
+                        fontSize: '11.5px',
+                        color: 'var(--text-secondary)',
+                        margin: '2px 0 0 0',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap'
+                      }}
+                    >
+                      {n.description}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}

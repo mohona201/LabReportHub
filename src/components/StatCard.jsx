@@ -1,9 +1,49 @@
 import React from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 
-export default function StatCard({ title, value, subtitle, icon: Icon, iconBg = 'var(--soft-cream)', iconColor = 'var(--primary-orange)', badgeText, badgeType = 'normal' }) {
+export default function StatCard({
+  title,
+  value,
+  subtitle,
+  icon: Icon,
+  iconBg = 'var(--soft-cream)',
+  iconColor = 'var(--primary-orange)',
+  badgeText,
+  badgeType = 'normal',
+  isLoading = false
+}) {
+  const shouldReduceMotion = useReducedMotion();
+
+  if (isLoading) {
+    return (
+      <div
+        className="card"
+        style={{
+          padding: '14px 18px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '10px',
+          position: 'relative',
+          overflow: 'hidden'
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div style={{ height: '14px', width: '50%', backgroundColor: '#EFECE6', borderRadius: '4px', animation: 'shimmer 1.5s infinite linear', background: 'linear-gradient(90deg, #EFECE6 25%, #F8F5EF 50%, #EFECE6 75%)', backgroundSize: '200% 100%' }} />
+          <div style={{ width: 34, height: 34, borderRadius: 'var(--radius-md)', backgroundColor: '#EFECE6' }} />
+        </div>
+        <div style={{ height: '26px', width: '35%', backgroundColor: '#EFECE6', borderRadius: '4px', animation: 'shimmer 1.5s infinite linear', background: 'linear-gradient(90deg, #EFECE6 25%, #F8F5EF 50%, #EFECE6 75%)', backgroundSize: '200% 100%' }} />
+        <div style={{ height: '12px', width: '65%', backgroundColor: '#EFECE6', borderRadius: '4px' }} />
+      </div>
+    );
+  }
+
+  const CardComponent = shouldReduceMotion ? 'div' : motion.div;
+
   return (
-    <div
-      className="card"
+    <CardComponent
+      className="card card-hoverable"
+      whileHover={shouldReduceMotion ? undefined : { y: -2.5 }}
+      transition={{ duration: 0.18, ease: 'easeOut' }}
       style={{
         padding: '14px 18px',
         display: 'flex',
@@ -28,7 +68,8 @@ export default function StatCard({ title, value, subtitle, icon: Icon, iconBg = 
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              border: '1px solid var(--cream-dark)'
+              border: '1px solid var(--cream-dark)',
+              flexShrink: 0
             }}
           >
             <Icon size={17} strokeWidth={2.2} />
@@ -60,6 +101,6 @@ export default function StatCard({ title, value, subtitle, icon: Icon, iconBg = 
           {subtitle}
         </span>
       )}
-    </div>
+    </CardComponent>
   );
 }

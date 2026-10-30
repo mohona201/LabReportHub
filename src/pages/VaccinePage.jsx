@@ -19,6 +19,8 @@ import {
 } from 'lucide-react';
 import StatCard from '../components/StatCard';
 import Modal from '../components/Modal';
+import SkeletonLoader from '../components/animations/SkeletonLoader';
+import LoadingSpinner from '../components/animations/LoadingSpinner';
 import { useApp } from '../context/AppContext';
 import { isDateInFuture, isDateAfter, formatDisplayDate, getLocalTodayIso } from '../utils/dateUtils';
 import storageService from '../services/storageService';
@@ -32,7 +34,8 @@ export default function VaccinePage() {
     deleteVaccine,
     reminders,
     addReminder,
-    showToast
+    showToast,
+    isLoadingData
   } = useApp();
 
   // Modals state
@@ -257,6 +260,7 @@ export default function VaccinePage() {
           iconColor="var(--charcoal)"
           badgeText="Vault Active"
           badgeType="neutral"
+          isLoading={isLoadingData}
         />
         <StatCard
           icon={CheckCircle2}
@@ -267,6 +271,7 @@ export default function VaccinePage() {
           iconColor="var(--green)"
           badgeText="Logged"
           badgeType="normal"
+          isLoading={isLoadingData}
         />
         <StatCard
           icon={Clock}
@@ -277,6 +282,7 @@ export default function VaccinePage() {
           iconColor="var(--yellow-dark)"
           badgeText="Follow-up"
           badgeType="attention"
+          isLoading={isLoadingData}
         />
         <StatCard
           icon={Bell}
@@ -287,6 +293,7 @@ export default function VaccinePage() {
           iconColor="var(--orange)"
           badgeText={nextReminder ? 'Scheduled' : 'Clear'}
           badgeType={nextReminder ? 'orange' : 'neutral'}
+          isLoading={isLoadingData}
         />
       </div>
 
@@ -303,7 +310,9 @@ export default function VaccinePage() {
           </div>
         </div>
 
-        {vaccines.length === 0 ? (
+        {isLoadingData ? (
+          <SkeletonLoader type="table" count={4} />
+        ) : vaccines.length === 0 ? (
           <div style={{ padding: '48px 20px', textAlign: 'center' }}>
             <Syringe size={36} color="var(--orange)" style={{ margin: '0 auto 12px auto' }} />
             <h3 style={{ fontSize: '16px', fontWeight: 800, color: 'var(--black)', marginBottom: '6px' }}>
@@ -644,8 +653,16 @@ export default function VaccinePage() {
                 type="submit"
                 disabled={isSubmitting}
                 className="btn btn-brand btn-sm"
+                style={{ gap: '6px' }}
               >
-                {isSubmitting ? 'Saving...' : 'Save Vaccine Record'}
+                {isSubmitting ? (
+                  <>
+                    <LoadingSpinner size="xs" color="#fff" />
+                    <span>Saving...</span>
+                  </>
+                ) : (
+                  <span>Save Vaccine Record</span>
+                )}
               </button>
             </div>
           </div>
@@ -734,8 +751,16 @@ export default function VaccinePage() {
                 type="submit"
                 disabled={isSubmitting}
                 className="btn btn-brand btn-sm"
+                style={{ gap: '6px' }}
               >
-                {isSubmitting ? 'Updating...' : 'Update Details'}
+                {isSubmitting ? (
+                  <>
+                    <LoadingSpinner size="xs" color="#fff" />
+                    <span>Updating...</span>
+                  </>
+                ) : (
+                  <span>Update Details</span>
+                )}
               </button>
             </div>
           </div>

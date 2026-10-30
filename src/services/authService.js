@@ -1,4 +1,4 @@
-import { getSupabase } from './supabaseClient';
+import { getSupabase } from './supabaseClient.js';
 
 export const authService = {
   /**
@@ -76,6 +76,29 @@ export const authService = {
 
     const { data, error } = await supabase.auth.updateUser({
       password: newPassword
+    });
+
+    if (error) throw error;
+    return data;
+  },
+
+  /**
+   * Resend confirmation email for unconfirmed accounts.
+   */
+  async resendConfirmation(email) {
+    const supabase = getSupabase();
+    if (!supabase) throw new Error('Supabase client is not configured.');
+
+    const redirectTo = typeof window !== 'undefined'
+      ? `${window.location.origin}/dashboard`
+      : undefined;
+
+    const { data, error } = await supabase.auth.resend({
+      type: 'signup',
+      email: email.trim(),
+      options: {
+        emailRedirectTo: redirectTo
+      }
     });
 
     if (error) throw error;

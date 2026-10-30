@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   Bell,
   Search,
@@ -13,6 +14,7 @@ import {
   Menu
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { dropdownVariants } from './animations/variants';
 
 export default function TopNavbar({ onMenuClick = () => {} }) {
   const location = useLocation();
@@ -157,21 +159,25 @@ export default function TopNavbar({ onMenuClick = () => {} }) {
           </button>
 
           {/* Quick Notification Dropdown */}
-          {showNotifMenu && (
-            <div
-              className="card"
-              style={{
-                position: 'absolute',
-                right: 0,
-                top: '48px',
-                width: '320px',
-                maxWidth: 'calc(100vw - 32px)',
-                padding: '0',
-                zIndex: 100,
-                boxShadow: 'var(--shadow-floating)',
-                animation: 'fadeIn 0.2s ease'
-              }}
-            >
+          <AnimatePresence>
+            {showNotifMenu && (
+              <motion.div
+                initial="hidden"
+                animate="visible"
+                exit="exit"
+                variants={dropdownVariants}
+                className="card"
+                style={{
+                  position: 'absolute',
+                  right: 0,
+                  top: '48px',
+                  width: '320px',
+                  maxWidth: 'calc(100vw - 32px)',
+                  padding: '0',
+                  zIndex: 100,
+                  boxShadow: 'var(--shadow-floating)'
+                }}
+              >
               <div
                 style={{
                   padding: '12px 16px',
@@ -237,8 +243,9 @@ export default function TopNavbar({ onMenuClick = () => {} }) {
                   </div>
                 ))}
               </div>
-            </div>
+            </motion.div>
           )}
+        </AnimatePresence>
         </div>
       </div>
     </header>

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import StatusBadge from '../components/StatusBadge';
 import Modal from '../components/Modal';
+import SkeletonLoader from '../components/animations/SkeletonLoader';
 import { useApp } from '../context/AppContext';
 import storageService from '../services/storageService';
 
@@ -26,7 +27,7 @@ export default function ReportsPage() {
   const [searchParams] = useSearchParams();
   const initialQuery = searchParams.get('q') || '';
 
-  const { reports, deleteReport, showToast } = useApp();
+  const { reports, deleteReport, showToast, isLoadingData } = useApp();
 
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [selectedType, setSelectedType] = useState('ALL');
@@ -270,8 +271,14 @@ export default function ReportsPage() {
 
           {/* Reports Table & Mobile Cards View */}
           <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-            {/* Desktop Table Presentation (>= 769px) */}
-            <div className="desktop-table-view table-responsive">
+            {isLoadingData ? (
+              <div style={{ padding: '16px' }}>
+                <SkeletonLoader type="table" count={5} />
+              </div>
+            ) : (
+              <>
+                {/* Desktop Table Presentation (>= 769px) */}
+                <div className="desktop-table-view table-responsive">
               <table className="table-custom">
                 <thead>
                   <tr>
@@ -540,9 +547,11 @@ export default function ReportsPage() {
                 </div>
               </div>
             )}
-          </div>
-        </>
-      )}
+          </>
+        )}
+      </div>
+    </>
+  )}
 
       {/* Delete Confirmation Modal */}
       <Modal

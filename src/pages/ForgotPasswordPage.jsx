@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Mail, ArrowLeft, CheckCircle2, ShieldCheck, AlertCircle } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo';
+import LoadingSpinner from '../components/animations/LoadingSpinner';
 import { useApp } from '../context/AppContext';
 import authService from '../services/authService';
 
@@ -153,9 +154,16 @@ export default function ForgotPasswordPage() {
               type="submit"
               disabled={isSubmitting}
               className="btn btn-brand"
-              style={{ width: '100%', marginTop: '8px', padding: '11px' }}
+              style={{ width: '100%', marginTop: '8px', padding: '11px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
             >
-              {isSubmitting ? 'Sending Link...' : 'Send Recovery Link'}
+              {isSubmitting ? (
+                <>
+                  <LoadingSpinner size="xs" color="#fff" />
+                  <span>Sending Link...</span>
+                </>
+              ) : (
+                <span>Send Recovery Link</span>
+              )}
             </button>
 
             <div style={{ textAlign: 'center', marginTop: '20px' }}>

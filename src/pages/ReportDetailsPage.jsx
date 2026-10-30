@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import StatusBadge from '../components/StatusBadge';
 import Modal from '../components/Modal';
+import SkeletonLoader from '../components/animations/SkeletonLoader';
 import { useApp } from '../context/AppContext';
 import storageService from '../services/storageService';
 import { formatDisplayDate } from '../utils/dateUtils';
@@ -28,7 +29,7 @@ import { formatDisplayDate } from '../utils/dateUtils';
 export default function ReportDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { reports, deleteReport, reminders, addReminder, removeReminder, showToast, user } = useApp();
+  const { reports, deleteReport, reminders, addReminder, removeReminder, showToast, user, isLoadingData } = useApp();
 
   // Find report strictly by id
   const report = reports.find(r => r.id === id);
@@ -49,6 +50,15 @@ export default function ReportDetailsPage() {
     reminderBefore: existingReminder ? existingReminder.reminderBefore : '1 week before',
     reminderTime: existingReminder ? existingReminder.reminderTime : '09:00 AM'
   });
+
+  if (!report && isLoadingData) {
+    return (
+      <div style={{ maxWidth: '960px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        <SkeletonLoader type="card" count={2} />
+        <SkeletonLoader type="table" count={5} />
+      </div>
+    );
+  }
 
   if (!report) {
     return (

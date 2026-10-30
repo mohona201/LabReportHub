@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import config from '../config/env';
+import config from '../config/env.js';
 
 let supabase = null;
 

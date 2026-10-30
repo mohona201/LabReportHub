@@ -21,12 +21,14 @@ import {
   AlertCircle,
   Plus
 } from 'lucide-react';
+import { motion } from 'framer-motion';
 import StatCard from '../components/StatCard';
 import StatusBadge from '../components/StatusBadge';
+import SkeletonLoader from '../components/animations/SkeletonLoader';
 import { useApp } from '../context/AppContext';
 
 export default function DashboardPage() {
-  const { user, reports, vaccines, reminders } = useApp();
+  const { user, reports, vaccines, reminders, isLoadingData } = useApp();
   const navigate = useNavigate();
 
   // Distinct categories count
@@ -97,6 +99,7 @@ export default function DashboardPage() {
           iconColor="var(--charcoal)"
           badgeText="Vault Active"
           badgeType="neutral"
+          isLoading={isLoadingData}
         />
         <StatCard
           title="Test Categories"
@@ -107,6 +110,7 @@ export default function DashboardPage() {
           iconColor="var(--orange)"
           badgeText="Categorized"
           badgeType="orange"
+          isLoading={isLoadingData}
         />
         <StatCard
           title="Upcoming Reminders"
@@ -117,6 +121,7 @@ export default function DashboardPage() {
           iconColor="var(--yellow-dark)"
           badgeText={reminders.length > 0 ? "Scheduled" : "Clear"}
           badgeType="attention"
+          isLoading={isLoadingData}
         />
         <StatCard
           title="Completed Vaccines"
@@ -127,6 +132,7 @@ export default function DashboardPage() {
           iconColor="var(--green)"
           badgeText="Immunized"
           badgeType="normal"
+          isLoading={isLoadingData}
         />
       </div>
 
@@ -174,7 +180,9 @@ export default function DashboardPage() {
         </div>
 
         {/* Reminder Items List */}
-        {reminders.length > 0 ? (
+        {isLoadingData ? (
+          <SkeletonLoader type="list" count={2} />
+        ) : reminders.length > 0 ? (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }} className="grid-3-col-responsive">
             {reminders.slice(0, 4).map((rem) => (
               <div
@@ -271,7 +279,9 @@ export default function DashboardPage() {
             </Link>
           </div>
           <div className="card-body" style={{ padding: '12px 16px' }}>
-            {trackedParameters.length > 0 ? (
+            {isLoadingData ? (
+              <SkeletonLoader type="text" count={3} height="16px" />
+            ) : trackedParameters.length > 0 ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 {trackedParameters.map((p, idx) => (
                   <div key={idx} style={{ paddingBottom: '8px', borderBottom: idx < trackedParameters.length - 1 ? '1px solid var(--cream)' : 'none' }}>
@@ -386,7 +396,11 @@ export default function DashboardPage() {
           </Link>
         </div>
 
-        {recentReports.length > 0 ? (
+        {isLoadingData ? (
+          <div style={{ padding: '16px' }}>
+            <SkeletonLoader type="table" count={3} />
+          </div>
+        ) : recentReports.length > 0 ? (
           <>
             {/* Desktop Table (>= 769px) */}
             <div className="desktop-table-view table-responsive">

@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import Modal from '../components/Modal';
+import LoadingSpinner from '../components/animations/LoadingSpinner';
 import {
   processDocumentFile,
   isOcrSupported,
@@ -1411,7 +1412,7 @@ export default function UploadPage() {
                 className="btn btn-brand btn-sm"
                 style={{ gap: '6px' }}
               >
-                <FileCheck size={14} />
+                {isSaving ? <LoadingSpinner size="xs" color="#fff" /> : <FileCheck size={14} />}
                 <span>{isSaving ? 'Archiving to Vault...' : 'Confirm & Save to Health Vault'}</span>
               </button>
             </div>

@@ -15,6 +15,7 @@ import {
   Info
 } from 'lucide-react';
 import Modal from '../components/Modal';
+import LoadingSpinner from '../components/animations/LoadingSpinner';
 import { useApp } from '../context/AppContext';
 import authService from '../services/authService';
 import { exportUserDataToJson, exportUserReportsToCsv } from '../utils/dataExport';
@@ -361,8 +362,16 @@ export default function SettingsPage() {
                 type="submit"
                 disabled={isUpdatingPassword}
                 className="btn btn-brand btn-sm"
+                style={{ gap: '6px' }}
               >
-                {isUpdatingPassword ? 'Updating...' : 'Save Password'}
+                {isUpdatingPassword ? (
+                  <>
+                    <LoadingSpinner size="xs" color="#fff" />
+                    <span>Updating...</span>
+                  </>
+                ) : (
+                  <span>Save Password</span>
+                )}
               </button>
             </div>
           </div>
@@ -413,10 +422,20 @@ export default function SettingsPage() {
                 backgroundColor: deleteConfirmationText === 'DELETE' ? '#B83220' : '#CCCCCC',
                 color: '#FFFFFF',
                 border: 'none',
-                cursor: deleteConfirmationText === 'DELETE' ? 'pointer' : 'not-allowed'
+                cursor: deleteConfirmationText === 'DELETE' ? 'pointer' : 'not-allowed',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px'
               }}
             >
-              {isDeletingAccount ? 'Erasing Data...' : 'Permanently Delete Account'}
+              {isDeletingAccount ? (
+                <>
+                  <LoadingSpinner size="xs" color="#fff" />
+                  <span>Erasing Data...</span>
+                </>
+              ) : (
+                <span>Permanently Delete Account</span>
+              )}
             </button>
           </div>
         </div>

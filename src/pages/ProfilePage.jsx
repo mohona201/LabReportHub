@@ -16,6 +16,7 @@ import {
   Globe
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import LoadingSpinner from '../components/animations/LoadingSpinner';
 
 const VALID_BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
@@ -23,6 +24,7 @@ export default function ProfilePage() {
   const { user, updateUserProfile, showToast } = useApp();
 
   const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [formData, setFormData] = useState({
     name: user?.name || '',
     email: user?.email || '',
@@ -94,6 +96,7 @@ export default function ProfilePage() {
       return;
     }
 
+    setIsSaving(true);
     try {
       await updateUserProfile({
         name: formData.name.trim(),
@@ -110,6 +113,8 @@ export default function ProfilePage() {
       setIsEditing(false);
     } catch (err) {
       // toast already shown in context
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -343,11 +348,21 @@ export default function ProfilePage() {
               </button>
               <button
                 type="submit"
+                disabled={isSaving}
                 className="btn btn-brand btn-sm"
                 style={{ gap: '6px' }}
               >
-                <Save size={14} />
-                <span>Save Profile Changes</span>
+                {isSaving ? (
+                  <>
+                    <LoadingSpinner size="xs" color="#fff" />
+                    <span>Saving Changes...</span>
+                  </>
+                ) : (
+                  <>
+                    <Save size={14} />
+                    <span>Save Profile Changes</span>
+                  </>
+                )}
               </button>
             </div>
           )}

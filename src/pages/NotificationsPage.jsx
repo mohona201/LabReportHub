@@ -15,6 +15,7 @@ import {
   FileText
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import SkeletonLoader from '../components/animations/SkeletonLoader';
 
 export default function NotificationsPage() {
   const navigate = useNavigate();
@@ -23,7 +24,8 @@ export default function NotificationsPage() {
     markAsRead,
     markAllNotificationsAsRead,
     unreadCount,
-    showToast
+    showToast,
+    isLoadingData
   } = useApp();
 
   const [activeFilter, setActiveFilter] = useState('ALL');
@@ -137,7 +139,11 @@ export default function NotificationsPage() {
 
       {/* Notifications List Card */}
       <div className="card" style={{ overflow: 'hidden' }}>
-        {filteredNotifs.length > 0 ? (
+        {isLoadingData ? (
+          <div style={{ padding: '16px' }}>
+            <SkeletonLoader type="list" count={4} />
+          </div>
+        ) : filteredNotifs.length > 0 ? (
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             {filteredNotifs.map((item) => {
               const cat = getCategoryDetails(item.category);

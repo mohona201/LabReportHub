@@ -14,6 +14,7 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo';
+import LoadingSpinner from '../components/animations/LoadingSpinner';
 import { formatDisplayDate } from '../utils/dateUtils';
 import { useApp } from '../context/AppContext';
 
@@ -93,9 +94,7 @@ export default function PublicSharePage() {
   if (loading) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--warm-white)' }}>
-        <div style={{ textAlign: 'center', color: 'var(--text-secondary)' }}>
-          <p style={{ fontSize: '14px', fontWeight: 600 }}>Verifying secure medical share link...</p>
-        </div>
+        <LoadingSpinner size="lg" message="Verifying secure medical share link..." />
       </div>
     );
   }
@@ -214,9 +213,16 @@ export default function PublicSharePage() {
                 type="submit"
                 disabled={isVerifying}
                 className="btn btn-brand"
-                style={{ width: '100%', padding: '11px' }}
+                style={{ width: '100%', padding: '11px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
               >
-                {isVerifying ? 'Verifying PIN...' : 'Unlock Patient Records'}
+                {isVerifying ? (
+                  <>
+                    <LoadingSpinner size="xs" color="#fff" />
+                    <span>Verifying PIN...</span>
+                  </>
+                ) : (
+                  <span>Unlock Patient Records</span>
+                )}
               </button>
             </form>
           </div>

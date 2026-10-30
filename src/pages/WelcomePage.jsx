@@ -23,7 +23,9 @@ import {
   Eye,
   Calendar
 } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import BrandLogo from '../components/BrandLogo';
+import AnimatedSection from '../components/animations/AnimatedSection';
 
 export default function WelcomePage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -1259,19 +1261,29 @@ export default function WelcomePage() {
                   />
                 </button>
 
-                {isOpen && (
-                  <div
-                    style={{
-                      padding: '0 20px 20px 20px',
-                      fontSize: '13.5px',
-                      color: 'var(--graphite)',
-                      lineHeight: 1.6,
-                      borderTop: '1px solid var(--cream)'
-                    }}
-                  >
-                    {faq.a}
-                  </div>
-                )}
+                <AnimatePresence initial={false}>
+                  {isOpen && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                      style={{ overflow: 'hidden' }}
+                    >
+                      <div
+                        style={{
+                          padding: '0 20px 20px 20px',
+                          fontSize: '13.5px',
+                          color: 'var(--graphite)',
+                          lineHeight: 1.6,
+                          borderTop: '1px solid var(--cream)'
+                        }}
+                      >
+                        {faq.a}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             );
           })}

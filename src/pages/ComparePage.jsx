@@ -15,6 +15,7 @@ import {
   Plus
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import SkeletonLoader from '../components/animations/SkeletonLoader';
 
 export default function ComparePage() {
   const navigate = useNavigate();
@@ -24,7 +25,8 @@ export default function ComparePage() {
     toggleComparisonReport,
     selectedTestType,
     setSelectedTestType,
-    showToast
+    showToast,
+    isLoadingData
   } = useApp();
 
   // Dynamically compute available categories / test types from user's actual reports
@@ -74,7 +76,11 @@ export default function ComparePage() {
         </span>
       </div>
 
-      {reports.length < 2 ? (
+      {isLoadingData ? (
+        <div className="card" style={{ padding: '24px' }}>
+          <SkeletonLoader type="card" count={3} />
+        </div>
+      ) : reports.length < 2 ? (
         <div className="card" style={{ padding: '48px 24px', textAlign: 'center' }}>
           <AlertCircle size={36} color="var(--orange)" style={{ margin: '0 auto 12px auto' }} />
           <h2 style={{ fontSize: '18px', fontWeight: 800, color: 'var(--black)', marginBottom: '8px' }}>

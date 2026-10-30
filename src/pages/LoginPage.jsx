@@ -1,7 +1,20 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Eye, EyeOff, ShieldCheck, FileText, ArrowRight, CheckCircle2, AlertCircle, AlertTriangle } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Eye,
+  EyeOff,
+  ShieldCheck,
+  FileText,
+  ArrowRight,
+  CheckCircle2,
+  AlertCircle,
+  AlertTriangle,
+  Mail,
+  RefreshCw
+} from 'lucide-react';
 import BrandLogo from '../components/BrandLogo';
+import LoadingSpinner from '../components/animations/LoadingSpinner';
 import { useApp } from '../context/AppContext';
 import authService from '../services/authService';
 
@@ -16,6 +29,25 @@ export default function LoginPage() {
   const [rememberMe, setRememberMe] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
+  const [isResending, setIsResending] = useState(false);
+
+  const isEmailUnconfirmed = errorMessage && errorMessage.toLowerCase().includes('email not confirmed');
+
+  const handleResendConfirmation = async () => {
+    if (!email.trim()) {
+      showToast('Please enter your registered email address first.', 'warning');
+      return;
+    }
+    setIsResending(true);
+    try {
+      await authService.resendConfirmation(email.trim());
+      showToast('Verification email resent. Please check your inbox.', 'success');
+    } catch (err) {
+      showToast(err.message || 'Failed to resend confirmation email.', 'error');
+    } finally {
+      setIsResending(false);
+    }
+  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -26,7 +58,7 @@ export default function LoginPage() {
 
     if (!isSupabaseConfigured) {
       setErrorMessage(
-        'Supabase cloud backend is not yet configured. Real authentication requires connecting your Supabase project credentials (VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY).'
+        'Supabase cloud backend is not yet configured. Connecting your Supabase project credentials is required to authenticate live accounts.'
       );
       showToast('Supabase backend configuration required.', 'warning');
       return;
@@ -63,7 +95,10 @@ export default function LoginPage() {
         boxSizing: 'border-box'
       }}
     >
-      <div
+      <motion.div
+        initial={{ opacity: 0, y: 14, scale: 0.99 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
         className="card auth-split-card"
         style={{
           maxWidth: '1080px',
@@ -77,7 +112,18 @@ export default function LoginPage() {
               <BrandLogo size="large" theme="dark" />
             </div>
 
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px', backgroundColor: 'rgba(212, 106, 31, 0.15)', borderRadius: 'var(--radius-full)', border: '1px solid rgba(212, 106, 31, 0.35)', marginBottom: '18px' }}>
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '4px 10px',
+                backgroundColor: 'rgba(212, 106, 31, 0.15)',
+                borderRadius: 'var(--radius-full)',
+                border: '1px solid rgba(212, 106, 31, 0.35)',
+                marginBottom: '18px'
+              }}
+            >
               <ShieldCheck size={14} color="var(--orange)" />
               <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#F6E5D5', letterSpacing: '0.03em' }}>
                 PATIENT RECORDS VAULT
@@ -181,30 +227,61 @@ export default function LoginPage() {
             >
               <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
               <div>
-                <strong>Backend Setup Pending:</strong> Supabase cloud authentication credentials have not been configured yet. Supply <code style={{ backgroundColor: 'rgba(0,0,0,0.06)', padding: '1px 4px', borderRadius: '3px' }}>VITE_SUPABASE_URL</code> and <code style={{ backgroundColor: 'rgba(0,0,0,0.06)', padding: '1px 4px', borderRadius: '3px' }}>VITE_SUPABASE_ANON_KEY</code> to enable live account sign in.
+                <strong>Backend Setup Pending:</strong> Supabase cloud authentication credentials have not been configured yet. Supply credentials to enable live account sign in.
               </div>
             </div>
           )}
 
-          {errorMessage && (
-            <div
-              style={{
-                padding: '10px 14px',
-                backgroundColor: '#FDECE8',
-                border: '1px solid #E8B4A6',
-                borderRadius: 'var(--radius-md)',
-                color: '#8A2A1A',
-                fontSize: '12.5px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                marginBottom: '18px'
-              }}
-            >
-              <AlertCircle size={16} style={{ flexShrink: 0 }} />
-              <span>{errorMessage}</span>
-            </div>
-          )}
+          <AnimatePresence>
+            {errorMessage && (
+              <motion.div
+                initial={{ opacity: 0, y: -6, height: 0 }}
+                animate={{ opacity: 1, y: 0, height: 'auto' }}
+                exit={{ opacity: 0, y: -6, height: 0 }}
+                transition={{ duration: 0.2 }}
+                style={{
+                  padding: '12px 14px',
+                  backgroundColor: '#FDECE8',
+                  border: '1px solid #E8B4A6',
+                  borderRadius: 'var(--radius-md)',
+                  color: '#8A2A1A',
+                  fontSize: '12.5px',
+                  marginBottom: '18px'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <AlertCircle size={16} style={{ flexShrink: 0 }} />
+                  <span>{errorMessage}</span>
+                </div>
+                {isEmailUnconfirmed && (
+                  <div style={{ marginTop: '10px', paddingTop: '8px', borderTop: '1px solid rgba(138, 42, 26, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span style={{ fontSize: '11.5px', color: '#8A2A1A' }}>
+                      Didn't receive the verification email?
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleResendConfirmation}
+                      disabled={isResending}
+                      className="btn btn-sm"
+                      style={{
+                        backgroundColor: '#8A2A1A',
+                        color: '#FFFFFF',
+                        border: 'none',
+                        fontSize: '11px',
+                        padding: '4px 10px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '4px'
+                      }}
+                    >
+                      <RefreshCw size={12} className={isResending ? 'spin' : ''} />
+                      <span>{isResending ? 'Resending...' : 'Resend Email'}</span>
+                    </button>
+                  </div>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           <form onSubmit={handleLogin}>
             {/* Email Field */}
@@ -215,7 +292,7 @@ export default function LoginPage() {
                 type="email"
                 required
                 placeholder="name@example.com"
-                className="input-field"
+                className="input-field form-input"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
@@ -223,7 +300,7 @@ export default function LoginPage() {
 
             {/* Password Field */}
             <div className="input-group">
-              <div className="input-label">
+              <div className="input-label" style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <label htmlFor="login-password">Password</label>
                 <Link
                   to="/forgot-password"
@@ -242,7 +319,7 @@ export default function LoginPage() {
                   type={showPassword ? 'text' : 'password'}
                   required
                   placeholder="Enter your account password"
-                  className="input-field"
+                  className="input-field form-input"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   style={{ paddingRight: '42px' }}
@@ -259,7 +336,8 @@ export default function LoginPage() {
                     background: 'none',
                     border: 'none',
                     cursor: 'pointer',
-                    color: 'var(--text-muted)'
+                    color: 'var(--text-muted)',
+                    padding: '4px'
                   }}
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -297,15 +375,26 @@ export default function LoginPage() {
             </div>
 
             {/* Submit Button */}
-            <button
+            <motion.button
               type="submit"
               disabled={isSubmitting}
+              whileHover={isSubmitting ? {} : { y: -1.5 }}
+              whileTap={isSubmitting ? {} : { scale: 0.98 }}
               className="btn btn-brand btn-lg"
-              style={{ width: '100%', gap: '8px' }}
+              style={{ width: '100%', gap: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
             >
-              <span>{isSubmitting ? 'Authenticating...' : 'Sign In to Records Vault'}</span>
-              <ArrowRight size={16} />
-            </button>
+              {isSubmitting ? (
+                <>
+                  <LoadingSpinner size="sm" color="#FFFFFF" trackColor="rgba(255, 255, 255, 0.25)" />
+                  <span>Authenticating Vault...</span>
+                </>
+              ) : (
+                <>
+                  <span>Sign In to Records Vault</span>
+                  <ArrowRight size={16} />
+                </>
+              )}
+            </motion.button>
           </form>
 
           {/* Sign Up Redirect */}
@@ -325,7 +414,7 @@ export default function LoginPage() {
             </Link>
           </div>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

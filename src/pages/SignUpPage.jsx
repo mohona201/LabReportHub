@@ -1,7 +1,22 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, User, HeartPulse, Lock, ShieldCheck, ArrowRight, CheckCircle2, AlertCircle, AlertTriangle } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Eye,
+  EyeOff,
+  User,
+  HeartPulse,
+  Lock,
+  ShieldCheck,
+  ArrowRight,
+  CheckCircle2,
+  AlertCircle,
+  AlertTriangle,
+  Mail,
+  RefreshCw
+} from 'lucide-react';
 import BrandLogo from '../components/BrandLogo';
+import LoadingSpinner from '../components/animations/LoadingSpinner';
 import { useApp } from '../context/AppContext';
 import authService from '../services/authService';
 import profileService from '../services/profileService';
@@ -10,7 +25,13 @@ const bloodGroupOptions = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
 export default function SignUpPage() {
   const navigate = useNavigate();
-  const { showToast, setIsAuthenticated, isSupabaseConfigured } = useApp();
+  const {
+    showToast,
+    setIsAuthenticated,
+    setSession,
+    loadUserData,
+    isSupabaseConfigured
+  } = useApp();
 
   // Personal Information
   const [fullName, setFullName] = useState('');
@@ -30,8 +51,43 @@ export default function SignUpPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agreeTerms, setAgreeTerms] = useState(false);
 
+  // Status & Feedback
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
+  const [confirmationPending, setConfirmationPending] = useState(false);
+  const [isResending, setIsResending] = useState(false);
+
+  // Password Strength Calculation
+  const passwordStrength = useMemo(() => {
+    if (!password) return { score: 0, label: '', color: '', percent: 0 };
+    let score = 0;
+    if (password.length >= 6) score += 1;
+    if (password.length >= 8) score += 1;
+    if (/[A-Z]/.test(password) && /[a-z]/.test(password)) score += 1;
+    if (/[0-9]/.test(password)) score += 1;
+    if (/[^A-Za-z0-9]/.test(password)) score += 1;
+
+    if (score <= 2) {
+      return { score, label: 'Weak', color: '#EF4444', percent: 33 };
+    }
+    if (score <= 3) {
+      return { score, label: 'Fair', color: '#F59E0B', percent: 66 };
+    }
+    return { score, label: 'Strong', color: '#10B981', percent: 100 };
+  }, [password]);
+
+  const handleResendConfirmation = async () => {
+    if (!email.trim()) return;
+    setIsResending(true);
+    try {
+      await authService.resendConfirmation(email.trim());
+      showToast('Confirmation email resent. Please check your inbox.', 'success');
+    } catch (err) {
+      showToast(err.message || 'Failed to resend confirmation email.', 'error');
+    } finally {
+      setIsResending(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -71,7 +127,7 @@ export default function SignUpPage() {
 
     if (!isSupabaseConfigured) {
       setErrorMessage(
-        'Supabase cloud backend is not yet configured. Connecting your Supabase project credentials (VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY) is required to register a live account.'
+        'Supabase cloud backend is not yet configured. Connecting your Supabase project credentials is required to register a live account.'
       );
       showToast('Supabase backend configuration required.', 'warning');
       return;
@@ -86,6 +142,7 @@ export default function SignUpPage() {
         fullName: fullName.trim()
       });
 
+      // Update patient profile if user object exists
       if (authData.user) {
         try {
           await profileService.updateProfile(authData.user.id, {
@@ -104,10 +161,23 @@ export default function SignUpPage() {
         }
       }
 
-      showToast('Account registered! Please sign in with your credentials.', 'success');
-      navigate('/login');
+      // Check if session was automatically established (mailer_autoconfirm)
+      if (authData.session) {
+        setSession(authData.session);
+        setIsAuthenticated(true);
+        if (loadUserData) {
+          await loadUserData(authData.user.id, authData.user.email, { full_name: fullName.trim() });
+        }
+        showToast(`Welcome to LabReportHub, ${fullName.trim()}! Your vault is ready.`, 'success');
+        navigate('/dashboard');
+        return;
+      }
+
+      // If session is null, email confirmation is active on the Supabase project
+      setConfirmationPending(true);
+      showToast('Account registered! Confirmation email sent.', 'info', 5000);
     } catch (err) {
-      setErrorMessage(err.message || 'Registration failed. Please try again.');
+      setErrorMessage(err.message || 'Registration failed. Please check your credentials.');
       showToast(err.message || 'Registration error', 'error');
     } finally {
       setIsSubmitting(false);
@@ -127,7 +197,10 @@ export default function SignUpPage() {
         boxSizing: 'border-box'
       }}
     >
-      <div
+      <motion.div
+        initial={{ opacity: 0, y: 14, scale: 0.99 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
         className="card auth-split-card"
         style={{
           maxWidth: '1120px',
@@ -141,7 +214,18 @@ export default function SignUpPage() {
               <BrandLogo size="large" theme="dark" />
             </div>
 
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px', backgroundColor: 'rgba(212, 106, 31, 0.15)', borderRadius: 'var(--radius-full)', border: '1px solid rgba(212, 106, 31, 0.35)', marginBottom: '16px' }}>
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '4px 10px',
+                backgroundColor: 'rgba(212, 106, 31, 0.15)',
+                borderRadius: 'var(--radius-full)',
+                border: '1px solid rgba(212, 106, 31, 0.35)',
+                marginBottom: '16px'
+              }}
+            >
               <ShieldCheck size={14} color="var(--orange)" />
               <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#F6E5D5', letterSpacing: '0.03em' }}>
                 PATIENT-OWNED RECORDS
@@ -163,7 +247,7 @@ export default function SignUpPage() {
             </h2>
 
             <p style={{ fontSize: '13.5px', color: '#B3B3B3', lineHeight: 1.55 }}>
-              Create your personal account to organize laboratory reports, track vital blood markers over time, maintain immunization logs, and share records with clinicians.
+              Create your personal account to organize laboratory reports, track vital blood markers over time, maintain immunization logs, and share records securely with clinicians.
             </p>
 
             <div style={{ marginTop: '28px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -251,35 +335,93 @@ export default function SignUpPage() {
             >
               <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
               <div>
-                <strong>Backend Setup Pending:</strong> Supabase cloud authentication credentials are not yet configured. Connect <code style={{ backgroundColor: 'rgba(0,0,0,0.06)', padding: '1px 4px', borderRadius: '3px' }}>VITE_SUPABASE_URL</code> and <code style={{ backgroundColor: 'rgba(0,0,0,0.06)', padding: '1px 4px', borderRadius: '3px' }}>VITE_SUPABASE_ANON_KEY</code> to create and authenticate live accounts.
+                <strong>Backend Setup Pending:</strong> Supabase cloud authentication credentials are not yet configured. Connect credentials to create and authenticate live accounts.
               </div>
             </div>
           )}
 
-          {errorMessage && (
-            <div
-              style={{
-                padding: '10px 14px',
-                backgroundColor: '#FDECE8',
-                border: '1px solid #E8B4A6',
-                borderRadius: 'var(--radius-md)',
-                color: '#8A2A1A',
-                fontSize: '12.5px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                marginBottom: '18px'
-              }}
-            >
-              <AlertCircle size={16} style={{ flexShrink: 0 }} />
-              <span>{errorMessage}</span>
-            </div>
-          )}
+          <AnimatePresence>
+            {errorMessage && (
+              <motion.div
+                initial={{ opacity: 0, y: -6, height: 0 }}
+                animate={{ opacity: 1, y: 0, height: 'auto' }}
+                exit={{ opacity: 0, y: -6, height: 0 }}
+                transition={{ duration: 0.2 }}
+                style={{
+                  padding: '12px 14px',
+                  backgroundColor: '#FDECE8',
+                  border: '1px solid #E8B4A6',
+                  borderRadius: 'var(--radius-md)',
+                  color: '#8A2A1A',
+                  fontSize: '12.5px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  marginBottom: '18px'
+                }}
+              >
+                <AlertCircle size={16} style={{ flexShrink: 0 }} />
+                <span>{errorMessage}</span>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Email Confirmation Required Card */}
+          <AnimatePresence>
+            {confirmationPending && (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.98 }}
+                animate={{ opacity: 1, scale: 1 }}
+                style={{
+                  padding: '16px',
+                  backgroundColor: 'var(--cream-light)',
+                  border: '1px solid var(--orange)',
+                  borderRadius: 'var(--radius-md)',
+                  marginBottom: '20px'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                  <Mail size={18} color="var(--orange)" />
+                  <span style={{ fontWeight: 700, fontSize: '13.5px', color: 'var(--dark-black)' }}>
+                    Email Confirmation Sent
+                  </span>
+                </div>
+                <p style={{ fontSize: '12.5px', color: 'var(--graphite)', lineHeight: 1.5, margin: '0 0 12px 0' }}>
+                  A confirmation link has been sent to <strong>{email}</strong>. Please check your inbox or spam folder, click the verification link, and then sign in.
+                </p>
+                <div style={{ display: 'flex', gap: '10px' }}>
+                  <button
+                    type="button"
+                    onClick={handleResendConfirmation}
+                    disabled={isResending}
+                    className="btn btn-secondary btn-sm"
+                    style={{ gap: '6px', fontSize: '12px' }}
+                  >
+                    <RefreshCw size={13} className={isResending ? 'spin' : ''} />
+                    <span>{isResending ? 'Resending...' : 'Resend Email'}</span>
+                  </button>
+                  <Link to="/login" className="btn btn-brand btn-sm" style={{ fontSize: '12px' }}>
+                    Go to Login
+                  </Link>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           <form onSubmit={handleSubmit}>
             {/* Step 1: Account Credentials */}
             <div style={{ marginBottom: '18px' }}>
-              <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--black)', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <div
+                style={{
+                  fontSize: '13.5px',
+                  fontWeight: 700,
+                  color: 'var(--black)',
+                  marginBottom: '12px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px'
+                }}
+              >
                 <Lock size={15} color="var(--orange)" />
                 <span>Account Credentials</span>
               </div>
@@ -292,7 +434,7 @@ export default function SignUpPage() {
                     type="text"
                     required
                     placeholder="e.g. Jane Doe"
-                    className="input-field"
+                    className="input-field form-input"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                   />
@@ -305,7 +447,7 @@ export default function SignUpPage() {
                     type="email"
                     required
                     placeholder="name@example.com"
-                    className="input-field"
+                    className="input-field form-input"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                   />
@@ -314,14 +456,21 @@ export default function SignUpPage() {
 
               <div className="grid-2-col-responsive" style={{ gap: '12px' }}>
                 <div className="input-group" style={{ marginBottom: 0 }}>
-                  <label className="input-label" htmlFor="signup-password">Password (Min 6 chars) *</label>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <label className="input-label" htmlFor="signup-password">Password *</label>
+                    {password && (
+                      <span style={{ fontSize: '11px', fontWeight: 700, color: passwordStrength.color }}>
+                        {passwordStrength.label}
+                      </span>
+                    )}
+                  </div>
                   <div style={{ position: 'relative' }}>
                     <input
                       id="signup-password"
                       type={showPassword ? 'text' : 'password'}
                       required
                       placeholder="At least 6 characters"
-                      className="input-field"
+                      className="input-field form-input"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       style={{ paddingRight: '38px' }}
@@ -330,11 +479,32 @@ export default function SignUpPage() {
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
                       aria-label="Toggle password visibility"
-                      style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
+                      style={{
+                        position: 'absolute',
+                        right: '10px',
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        background: 'none',
+                        border: 'none',
+                        cursor: 'pointer',
+                        color: 'var(--text-muted)',
+                        padding: '4px'
+                      }}
                     >
                       {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                     </button>
                   </div>
+                  {/* Dynamic Password Strength Bar */}
+                  {password && (
+                    <div style={{ height: '3px', width: '100%', backgroundColor: '#EFECE6', borderRadius: '2px', marginTop: '6px', overflow: 'hidden' }}>
+                      <motion.div
+                        initial={{ width: 0 }}
+                        animate={{ width: `${passwordStrength.percent}%`, backgroundColor: passwordStrength.color }}
+                        transition={{ duration: 0.25 }}
+                        style={{ height: '100%', borderRadius: '2px' }}
+                      />
+                    </div>
+                  )}
                 </div>
 
                 <div className="input-group" style={{ marginBottom: 0 }}>
@@ -345,7 +515,7 @@ export default function SignUpPage() {
                       type={showConfirmPassword ? 'text' : 'password'}
                       required
                       placeholder="Re-enter password"
-                      className="input-field"
+                      className="input-field form-input"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       style={{ paddingRight: '38px' }}
@@ -354,7 +524,17 @@ export default function SignUpPage() {
                       type="button"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                       aria-label="Toggle password visibility"
-                      style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
+                      style={{
+                        position: 'absolute',
+                        right: '10px',
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        background: 'none',
+                        border: 'none',
+                        cursor: 'pointer',
+                        color: 'var(--text-muted)',
+                        padding: '4px'
+                      }}
                     >
                       {showConfirmPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                     </button>
@@ -365,7 +545,17 @@ export default function SignUpPage() {
 
             {/* Step 2: Health Profile Details */}
             <div style={{ marginBottom: '18px', borderTop: '1px solid var(--cream-border)', paddingTop: '16px' }}>
-              <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--black)', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <div
+                style={{
+                  fontSize: '13.5px',
+                  fontWeight: 700,
+                  color: 'var(--black)',
+                  marginBottom: '12px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px'
+                }}
+              >
                 <HeartPulse size={15} color="var(--orange)" />
                 <span>Patient Vitals (Optional)</span>
               </div>
@@ -375,7 +565,7 @@ export default function SignUpPage() {
                   <label className="input-label" htmlFor="blood-group">Blood Group</label>
                   <select
                     id="blood-group"
-                    className="select-field"
+                    className="select-field form-select"
                     value={bloodGroup}
                     onChange={(e) => setBloodGroup(e.target.value)}
                   >
@@ -393,7 +583,7 @@ export default function SignUpPage() {
                     min="30"
                     max="260"
                     placeholder="165"
-                    className="input-field"
+                    className="input-field form-input"
                     value={height}
                     onChange={(e) => setHeight(e.target.value)}
                   />
@@ -407,7 +597,7 @@ export default function SignUpPage() {
                     min="2"
                     max="400"
                     placeholder="60"
-                    className="input-field"
+                    className="input-field form-input"
                     value={weight}
                     onChange={(e) => setWeight(e.target.value)}
                   />
@@ -421,7 +611,7 @@ export default function SignUpPage() {
                     id="phone-num"
                     type="tel"
                     placeholder="+1 555-0100"
-                    className="input-field"
+                    className="input-field form-input"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                   />
@@ -433,7 +623,7 @@ export default function SignUpPage() {
                     id="address-txt"
                     type="text"
                     placeholder="City, Country"
-                    className="input-field"
+                    className="input-field form-input"
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
                   />
@@ -458,15 +648,26 @@ export default function SignUpPage() {
             </div>
 
             {/* Submit */}
-            <button
+            <motion.button
               type="submit"
               disabled={isSubmitting}
+              whileHover={isSubmitting ? {} : { y: -1.5 }}
+              whileTap={isSubmitting ? {} : { scale: 0.98 }}
               className="btn btn-brand btn-lg"
-              style={{ width: '100%', gap: '8px' }}
+              style={{ width: '100%', gap: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
             >
-              <span>{isSubmitting ? 'Creating Vault Account...' : 'Complete Registration'}</span>
-              <ArrowRight size={16} />
-            </button>
+              {isSubmitting ? (
+                <>
+                  <LoadingSpinner size="sm" color="#FFFFFF" trackColor="rgba(255, 255, 255, 0.25)" />
+                  <span>Creating Vault Account...</span>
+                </>
+              ) : (
+                <>
+                  <span>Complete Registration</span>
+                  <ArrowRight size={16} />
+                </>
+              )}
+            </motion.button>
           </form>
 
           <div style={{ textAlign: 'center', marginTop: '20px' }}>
@@ -481,7 +682,7 @@ export default function SignUpPage() {
             </Link>
           </div>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

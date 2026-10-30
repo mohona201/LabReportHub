@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import Modal from '../components/Modal';
+import LoadingSpinner from '../components/animations/LoadingSpinner';
 import shareService from '../services/shareService';
 import { formatDisplayDate } from '../utils/dateUtils';
 
@@ -298,8 +299,17 @@ export default function SharePage() {
                 className="btn btn-brand btn-lg"
                 style={{ width: '100%', gap: '8px' }}
               >
-                <span>{isSubmitting ? 'Generating Secure Token...' : 'Create Secure Doctor Link'}</span>
-                <ArrowRight size={16} />
+                {isSubmitting ? (
+                  <>
+                    <LoadingSpinner size="sm" color="#fff" />
+                    <span>Generating Secure Token...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Create Secure Doctor Link</span>
+                    <ArrowRight size={16} />
+                  </>
+                )}
               </button>
             </div>
           </div>

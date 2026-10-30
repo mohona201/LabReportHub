@@ -124,8 +124,8 @@ test('E2E: Responsive Mobile-First Viewport & Layout Audit', async (t) => {
 
   await t.test('5. Mobile Drawer Interactions at 375px: Open, Lock Scroll, Backdrop Click & Escape', async () => {
     await page.setViewport({ width: 375, height: 667 });
-    await page.goto(`${BASE_URL}/dashboard`, { waitUntil: 'domcontentloaded' });
-    await new Promise(r => setTimeout(r, 100));
+    await page.goto(`${BASE_URL}/dashboard`, { waitUntil: 'networkidle0' });
+    await page.waitForSelector('.app-sidebar', { timeout: 10000 });
 
     // Verify drawer is initially closed
     let isOpen = await page.evaluate(() => document.querySelector('.app-sidebar')?.classList.contains('sidebar-open'));
@@ -225,8 +225,8 @@ test('E2E: Responsive Mobile-First Viewport & Layout Audit', async (t) => {
 
   await t.test('7. Mobile Candidate Parameter Cards on /upload at 375px Viewport', async () => {
     await page.setViewport({ width: 375, height: 667 });
-    await page.goto(`${BASE_URL}/upload`, { waitUntil: 'domcontentloaded' });
-    await new Promise(r => setTimeout(r, 150));
+    await page.goto(`${BASE_URL}/upload`, { waitUntil: 'networkidle0' });
+    await page.waitForSelector('.desktop-table-view', { timeout: 10000 });
 
     // Assert .mobile-cards-view is visible and .desktop-table-view is hidden
     const displayStates = await page.evaluate(() => {
@@ -259,8 +259,8 @@ test('E2E: Responsive Mobile-First Viewport & Layout Audit', async (t) => {
 
   await t.test('8. Desktop Viewport at 1440px displays Desktop Table Presentation', async () => {
     await page.setViewport({ width: 1440, height: 900 });
-    await page.goto(`${BASE_URL}/upload`, { waitUntil: 'domcontentloaded' });
-    await new Promise(r => setTimeout(r, 150));
+    await page.goto(`${BASE_URL}/upload`, { waitUntil: 'networkidle0' });
+    await page.waitForSelector('.desktop-table-view', { timeout: 10000 });
 
     const displayStates = await page.evaluate(() => {
       const mobileCards = document.querySelector('.mobile-cards-view');

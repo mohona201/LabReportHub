@@ -33,7 +33,17 @@ const ROUTES_TO_AUDIT = [
   '/share',
   '/profile',
   '/settings',
-  '/notifications'
+  '/notifications',
+  '/doctors',
+  '/prescriptions',
+  '/referrals',
+  '/doctor/dashboard',
+  '/doctor/patients',
+  '/doctor/connections',
+  '/doctor/prescriptions',
+  '/doctor/referrals',
+  '/doctor/profile',
+  '/admin/doctors'
 ];
 
 test('E2E: Responsive Mobile-First Viewport & Layout Audit', async (t) => {
@@ -58,19 +68,26 @@ test('E2E: Responsive Mobile-First Viewport & Layout Audit', async (t) => {
     window.__E2E_TEST__ = true;
   });
 
-  // Helper to assert zero horizontal page overflow
+  // Helper to assert zero horizontal page overflow and non-blank React render
   const checkHorizontalOverflow = async (url, vp) => {
     await page.goto(`${BASE_URL}${url}`, { waitUntil: 'domcontentloaded' });
-    await new Promise(r => setTimeout(r, 80));
+    await new Promise(r => setTimeout(r, 90));
 
     const metrics = await page.evaluate(() => {
       const docEl = document.documentElement;
       const body = document.body;
+      const rootText = document.getElementById('root')?.innerText?.trim() || '';
       const scrollWidth = Math.max(docEl.scrollWidth, body.scrollWidth);
       const innerWidth = window.innerWidth;
       const hasHorizontalScrollbar = scrollWidth > innerWidth + 1; // 1px threshold for fractional subpixels
-      return { scrollWidth, innerWidth, hasHorizontalScrollbar };
+      return { scrollWidth, innerWidth, hasHorizontalScrollbar, hasContent: rootText.length > 0 };
     });
+
+    assert.strictEqual(
+      metrics.hasContent,
+      true,
+      `Route ${url} rendered empty content or crashed at ${vp.width}x${vp.height}`
+    );
 
     assert.strictEqual(
       metrics.hasHorizontalScrollbar,
@@ -79,40 +96,40 @@ test('E2E: Responsive Mobile-First Viewport & Layout Audit', async (t) => {
     );
   };
 
-  await t.test('1. Zero Horizontal Overflow across All Core Routes at 320px (iPhone SE 1st Gen)', async () => {
+  await t.test('1. Zero Horizontal Overflow across All Core & Doctor-Patient Routes at 320px (iPhone SE 1st Gen)', async () => {
     await page.setViewport({ width: 320, height: 568 });
     for (const route of ROUTES_TO_AUDIT) {
       await checkHorizontalOverflow(route, { width: 320, height: 568 });
     }
-    console.log('✓ All 15 routes verified: 0 horizontal overflow at 320px.');
+    console.log(`✓ All ${ROUTES_TO_AUDIT.length} routes verified: 0 horizontal overflow at 320px.`);
   });
 
-  await t.test('2. Zero Horizontal Overflow across All Core Routes at 375px (iPhone Standard)', async () => {
+  await t.test('2. Zero Horizontal Overflow across All Core & Doctor-Patient Routes at 375px (iPhone Standard)', async () => {
     await page.setViewport({ width: 375, height: 667 });
     for (const route of ROUTES_TO_AUDIT) {
       await checkHorizontalOverflow(route, { width: 375, height: 667 });
     }
-    console.log('✓ All 15 routes verified: 0 horizontal overflow at 375px.');
+    console.log(`✓ All ${ROUTES_TO_AUDIT.length} routes verified: 0 horizontal overflow at 375px.`);
   });
 
-  await t.test('3. Zero Horizontal Overflow across All Core Routes at 768px (Tablet)', async () => {
+  await t.test('3. Zero Horizontal Overflow across All Core & Doctor-Patient Routes at 768px (Tablet)', async () => {
     await page.setViewport({ width: 768, height: 1024 });
     for (const route of ROUTES_TO_AUDIT) {
       await checkHorizontalOverflow(route, { width: 768, height: 1024 });
     }
-    console.log('✓ All 15 routes verified: 0 horizontal overflow at 768px.');
+    console.log(`✓ All ${ROUTES_TO_AUDIT.length} routes verified: 0 horizontal overflow at 768px.`);
   });
 
-  await t.test('4. Zero Horizontal Overflow across All Core Routes at 1440px (Desktop)', async () => {
+  await t.test('4. Zero Horizontal Overflow across All Core & Doctor-Patient Routes at 1440px (Desktop)', async () => {
     await page.setViewport({ width: 1440, height: 900 });
     for (const route of ROUTES_TO_AUDIT) {
       await checkHorizontalOverflow(route, { width: 1440, height: 900 });
     }
-    console.log('✓ All 15 routes verified: 0 horizontal overflow at 1440px.');
+    console.log(`✓ All ${ROUTES_TO_AUDIT.length} routes verified: 0 horizontal overflow at 1440px.`);
   });
 
   await t.test('4b. Zero Horizontal Overflow across All 11 SRS Viewports (320, 360, 375, 390, 414, 430, 768, 1024, 1280, 1440, 1920px)', async () => {
-    const keyRoutes = ['/', '/dashboard', '/reports', '/upload', '/compare'];
+    const keyRoutes = ['/', '/dashboard', '/reports', '/upload', '/compare', '/doctors', '/doctor/dashboard', '/admin/doctors'];
     for (const vp of VIEWPORTS) {
       await page.setViewport({ width: vp.width, height: vp.height });
       for (const route of keyRoutes) {
@@ -133,7 +150,7 @@ test('E2E: Responsive Mobile-First Viewport & Layout Audit', async (t) => {
 
     // Click hamburger button to open drawer
     await page.click('.mobile-menu-btn');
-    await new Promise(r => setTimeout(r, 150));
+    await new Promise(r => setTimeout(r, 280));
 
     isOpen = await page.evaluate(() => document.querySelector('.app-sidebar')?.classList.contains('sidebar-open'));
     assert.strictEqual(isOpen, true, 'Sidebar should open after clicking hamburger');
@@ -142,9 +159,14 @@ test('E2E: Responsive Mobile-First Viewport & Layout Audit', async (t) => {
     let bodyOverflow = await page.evaluate(() => document.body.style.overflow);
     assert.strictEqual(bodyOverflow, 'hidden', 'Body scroll should be locked (hidden) when mobile drawer is open');
 
-    // Click mobile backdrop overlay to close drawer
-    await page.click('.sidebar-backdrop');
-    await new Promise(r => setTimeout(r, 150));
+    // Click exposed area of mobile backdrop overlay (right of the 260px drawer) to close drawer
+    const hitBackdrop = await page.evaluate(() => {
+      const el = document.elementFromPoint(340, 300);
+      return Boolean(el && el.classList.contains('sidebar-backdrop'));
+    });
+    assert.strictEqual(hitBackdrop, true, 'Exposed area at x=340 should target .sidebar-backdrop');
+    await page.mouse.click(340, 300);
+    await new Promise(r => setTimeout(r, 280));
 
     isOpen = await page.evaluate(() => document.querySelector('.app-sidebar')?.classList.contains('sidebar-open'));
     assert.strictEqual(isOpen, false, 'Sidebar should close after clicking backdrop');

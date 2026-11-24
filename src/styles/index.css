@@ -842,3 +842,24 @@ textarea:focus-visible {
   }
 }
 
+/* Doctor & Patient Care Tabs and Responsive Helpers */
+.tab-strip-scroll {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 768px) {
+  .tab-strip-scroll {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+  }
+}
+
+.min-w-0 {
+  min-width: 0;
+}
+
+

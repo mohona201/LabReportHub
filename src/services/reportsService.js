@@ -1,6 +1,33 @@
 import { getSupabase } from './supabaseClient';
 import { storageService } from './storageService';
 import { isDateInFuture } from '../utils/dateUtils';
+import { validateDocumentFile } from './ocr/imagePreprocessor';
+
+function normalizeOcrStatus(status) {
+  if (!status) return 'verified';
+  const s = String(status).toLowerCase();
+  if (s === 'ocr_verified') return 'verified';
+  if (s === 'manual_entry') return 'manual';
+  if (['pending', 'extracted', 'verified', 'manual'].includes(s)) return s;
+  return 'verified';
+}
+
+function normalizeCategory(category) {
+  const map = {
+    'Lipid Profile': 'Lipid',
+    'Renal Function': 'Renal',
+    'Thyroid Profile': 'Thyroid',
+    'General': 'Other',
+    'Biochemistry': 'Other',
+    'Liver Function': 'Other',
+    'Immunology': 'Other'
+  };
+  if (!category) return 'Hematology';
+  if (['Hematology', 'Diabetes', 'Lipid', 'Renal', 'Thyroid', 'Other'].includes(category)) {
+    return category;
+  }
+  return map[category] || 'Other';
+}
 
 export const reportsService = {
   /**
@@ -61,9 +88,10 @@ export const reportsService = {
       fileType: reportData.file_type || 'PDF'
     };
 
-    // 2. Upload original file if provided
+    // 2. Validate & upload original file if provided
     const tempRecordId = `rep_${Date.now()}`;
     if (file) {
+      await validateDocumentFile(file);
       try {
         const uploadResult = await storageService.uploadReportFile(userId, tempRecordId, file);
         storagePath = uploadResult.filePath;
@@ -82,7 +110,7 @@ export const reportsService = {
         user_id: userId,
         test_name: reportData.test_name,
         short_name: reportData.short_name || reportData.test_name.split(' ')[0],
-        category: reportData.category || 'Hematology',
+        category: normalizeCategory(reportData.category),
         test_date: reportData.test_date,
         diagnostic_center: reportData.diagnostic_center,
         doctor: reportData.doctor || null,
@@ -90,7 +118,7 @@ export const reportsService = {
         file_path: storagePath,
         file_type: fileMeta.fileType,
         file_size: fileMeta.fileSize,
-        ocr_status: reportData.ocr_status || 'verified'
+        ocr_status: normalizeOcrStatus(reportData.ocr_status)
       };
 
       const { data: newReport, error: reportError } = await supabase

@@ -1,4 +1,5 @@
 import { getSupabase } from './supabaseClient';
+import apiRequest from './apiClient';
 
 const BUCKET_NAME = 'medical-reports';
 
@@ -54,6 +55,22 @@ export const storageService = {
   },
 
   /**
+   * Server-verified short-lived signed URL endpoint for reports, prescriptions, and doctor avatars.
+   */
+  async getAuthorizedSignedUrl(filePath, { kind = 'report', downloadFileName = null } = {}) {
+    if (!filePath) return null;
+    const data = await apiRequest('/api/files/signed-url', {
+      method: 'POST',
+      body: {
+        filePath,
+        kind,
+        downloadFileName
+      }
+    });
+    return data?.signedUrl || null;
+  },
+
+  /**
    * Delete a file from private storage.
    */
   async deleteReportFile(filePath) {
@@ -71,4 +88,3 @@ export const storageService = {
 };
 
 export default storageService;
-

@@ -6,11 +6,7 @@ import {
   Search,
   Upload,
   ChevronRight,
-  ShieldCheck,
-  CheckCircle2,
-  FileText,
-  GitCompare,
-  Share2,
+  UserPlus,
   Menu
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -19,11 +15,13 @@ import { dropdownVariants } from './animations/variants';
 export default function TopNavbar({ onMenuClick = () => {} }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, notifications, unreadCount, markAsRead } = useApp();
+  const { user, doctorProfile, notifications, unreadCount, markAsRead } = useApp();
   const [showNotifMenu, setShowNotifMenu] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Determine breadcrumb
+  const role = user?.role || 'patient';
+  const isApprovedDoctor = role === 'doctor' && doctorProfile?.verification_status === 'approved';
+
   const path = location.pathname;
   let pageTitle = 'Dashboard';
   let parent = null;
@@ -46,6 +44,20 @@ export default function TopNavbar({ onMenuClick = () => {} }) {
     pageTitle = 'Comparison Result (Graph)';
   }
   else if (path === '/share' || path === '/sharing') pageTitle = 'Share Report';
+  else if (path === '/doctors') pageTitle = 'My Doctors';
+  else if (path === '/prescriptions') pageTitle = 'Prescriptions';
+  else if (path === '/referrals') pageTitle = 'Requested Tests';
+  else if (path === '/doctor/dashboard') pageTitle = 'Doctor Overview';
+  else if (path === '/doctor/patients') pageTitle = 'My Patients';
+  else if (path.startsWith('/doctor/patients/')) {
+    parent = { title: 'My Patients', path: '/doctor/patients' };
+    pageTitle = 'Patient Medical Profile';
+  }
+  else if (path === '/doctor/connections') pageTitle = 'Connection Requests';
+  else if (path === '/doctor/prescriptions') pageTitle = 'Doctor Prescriptions';
+  else if (path === '/doctor/referrals') pageTitle = 'Test Referrals';
+  else if (path === '/doctor/profile') pageTitle = 'Professional Profile';
+  else if (path === '/admin/doctors') pageTitle = 'Doctor Verification';
   else if (path === '/profile') pageTitle = 'Profile';
   else if (path === '/settings') pageTitle = 'Settings';
   else if (path === '/notifications') pageTitle = 'Notifications';
@@ -53,7 +65,10 @@ export default function TopNavbar({ onMenuClick = () => {} }) {
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    if (searchQuery.trim()) {
+    if (!searchQuery.trim()) return;
+    if (role === 'doctor' && isApprovedDoctor) {
+      navigate(`/doctor/patients?q=${encodeURIComponent(searchQuery.trim())}`);
+    } else if (role === 'patient') {
       navigate(`/reports?q=${encodeURIComponent(searchQuery.trim())}`);
     }
   };
@@ -96,7 +111,6 @@ export default function TopNavbar({ onMenuClick = () => {} }) {
           <Menu size={22} />
         </button>
 
-        {/* Breadcrumb / Context */}
         <div className="breadcrumb">
           <span style={{ fontWeight: 600, color: 'var(--medium-gray)' }}>LabReportHub</span>
           <ChevronRight size={14} color="var(--muted-gray)" />
@@ -114,36 +128,43 @@ export default function TopNavbar({ onMenuClick = () => {} }) {
 
       {/* Center/Right Utilities */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-        {/* Quick Search */}
-        <form onSubmit={handleSearchSubmit} className="desktop-search" style={{ position: 'relative', width: '240px' }}>
-          <Search
-            size={16}
-            color="var(--muted-gray)"
-            style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }}
-          />
-          <input
-            type="text"
-            placeholder="Search reports or tests..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            style={{
-              width: '100%',
-              padding: '8px 12px 8px 36px',
-              borderRadius: 'var(--radius-full)',
-              border: '1px solid var(--cream-border)',
-              backgroundColor: 'var(--cream)',
-              fontSize: '13px',
-              outline: 'none',
-              transition: 'all 0.15s ease'
-            }}
-          />
-        </form>
+        {(role === 'patient' || isApprovedDoctor) && (
+          <form onSubmit={handleSearchSubmit} className="desktop-search" style={{ position: 'relative', width: '240px' }}>
+            <Search
+              size={16}
+              color="var(--muted-gray)"
+              style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }}
+            />
+            <input
+              type="text"
+              placeholder={role === 'doctor' ? 'Search connected patients...' : 'Search reports or tests...'}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '8px 12px 8px 36px',
+                borderRadius: 'var(--radius-full)',
+                border: '1px solid var(--cream-border)',
+                backgroundColor: 'var(--cream)',
+                fontSize: '13px',
+                outline: 'none',
+                transition: 'all 0.15s ease'
+              }}
+            />
+          </form>
+        )}
 
-        {/* Upload Shortcut CTA: Muted Brand Orange */}
-        {path !== '/upload' && (
+        {role === 'patient' && path !== '/upload' && (
           <Link to="/upload" className="btn btn-brand btn-sm" style={{ gap: '6px' }}>
             <Upload size={14} strokeWidth={2.4} />
             <span className="btn-label-desktop">Upload</span>
+          </Link>
+        )}
+
+        {isApprovedDoctor && path !== '/doctor/connections' && (
+          <Link to="/doctor/connections" className="btn btn-brand btn-sm" style={{ gap: '6px' }}>
+            <UserPlus size={14} strokeWidth={2.4} />
+            <span className="btn-label-desktop">Connect Patient</span>
           </Link>
         )}
 
@@ -158,7 +179,6 @@ export default function TopNavbar({ onMenuClick = () => {} }) {
             {unreadCount > 0 && <span className="notification-indicator" />}
           </button>
 
-          {/* Quick Notification Dropdown */}
           <AnimatePresence>
             {showNotifMenu && (
               <motion.div
@@ -178,74 +198,80 @@ export default function TopNavbar({ onMenuClick = () => {} }) {
                   boxShadow: 'var(--shadow-floating)'
                 }}
               >
-              <div
-                style={{
-                  padding: '12px 16px',
-                  borderBottom: '1px solid var(--cream-border)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  backgroundColor: 'var(--cream-light)'
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ fontWeight: 700, fontSize: '13px', color: 'var(--black)' }}>Notifications</span>
-                  {unreadCount > 0 && (
-                    <span className="badge badge-orange" style={{ fontSize: '10px', padding: '1px 6px' }}>
-                      {unreadCount} new
-                    </span>
+                <div
+                  style={{
+                    padding: '12px 16px',
+                    borderBottom: '1px solid var(--cream-border)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    backgroundColor: 'var(--cream-light)'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span style={{ fontWeight: 700, fontSize: '13px', color: 'var(--black)' }}>Notifications</span>
+                    {unreadCount > 0 && (
+                      <span className="badge badge-orange" style={{ fontSize: '10px', padding: '1px 6px' }}>
+                        {unreadCount} new
+                      </span>
+                    )}
+                  </div>
+                  <Link
+                    to="/notifications"
+                    onClick={() => setShowNotifMenu(false)}
+                    style={{ fontSize: '11.5px', color: 'var(--orange)', fontWeight: 600 }}
+                  >
+                    View all
+                  </Link>
+                </div>
+
+                <div style={{ maxHeight: '280px', overflowY: 'auto' }}>
+                  {notifications.length === 0 ? (
+                    <div style={{ padding: '18px', textAlign: 'center', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                      No notifications yet.
+                    </div>
+                  ) : (
+                    notifications.slice(0, 5).map((n) => (
+                      <div
+                        key={n.id}
+                        onClick={() => {
+                          markAsRead(n.id);
+                          setShowNotifMenu(false);
+                          navigate(n.actionUrl || '/notifications');
+                        }}
+                        style={{
+                          padding: '10px 14px',
+                          borderBottom: '1px solid var(--cream-border)',
+                          cursor: 'pointer',
+                          backgroundColor: n.read ? 'transparent' : 'rgba(212, 106, 31, 0.04)',
+                          transition: 'background 0.15s ease'
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                          <span style={{ fontSize: '12.5px', fontWeight: n.read ? 600 : 700, color: 'var(--black)' }}>
+                            {n.title}
+                          </span>
+                          <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>{n.timeAgo || 'Recent'}</span>
+                        </div>
+                        <p
+                          style={{
+                            fontSize: '11.5px',
+                            color: 'var(--text-secondary)',
+                            margin: '2px 0 0 0',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap'
+                          }}
+                        >
+                          {n.description}
+                        </p>
+                      </div>
+                    ))
                   )}
                 </div>
-                <Link
-                  to="/notifications"
-                  onClick={() => setShowNotifMenu(false)}
-                  style={{ fontSize: '11.5px', color: 'var(--orange)', fontWeight: 600 }}
-                >
-                  View all
-                </Link>
-              </div>
-
-              <div style={{ maxHeight: '280px', overflowY: 'auto' }}>
-                {notifications.slice(0, 4).map((n) => (
-                  <div
-                    key={n.id}
-                    onClick={() => {
-                      markAsRead(n.id);
-                      setShowNotifMenu(false);
-                      navigate('/notifications');
-                    }}
-                    style={{
-                      padding: '10px 14px',
-                      borderBottom: '1px solid var(--cream-border)',
-                      cursor: 'pointer',
-                      backgroundColor: n.read ? 'transparent' : 'rgba(212, 106, 31, 0.04)',
-                      transition: 'background 0.15s ease'
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <span style={{ fontSize: '12.5px', fontWeight: n.read ? 600 : 700, color: 'var(--black)' }}>
-                        {n.title}
-                      </span>
-                      <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>{n.timeAgo || 'Recent'}</span>
-                    </div>
-                    <p
-                      style={{
-                        fontSize: '11.5px',
-                        color: 'var(--text-secondary)',
-                        margin: '2px 0 0 0',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap'
-                      }}
-                    >
-                      {n.description}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
     </header>

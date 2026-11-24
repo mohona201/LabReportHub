@@ -1,21 +1,53 @@
 import React from 'react';
-import { CheckCircle2, AlertCircle, Clock, Check, FileText } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Clock, FileText, XCircle, ShieldAlert } from 'lucide-react';
 
 export default function StatusBadge({ status = 'Normal', size = 'sm' }) {
   const norm = String(status).toLowerCase();
+  const displayLabel = String(status)
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, c => c.toUpperCase());
 
   let type = 'normal';
   let Icon = CheckCircle2;
 
-  if (norm.includes('normal') || norm.includes('available') || norm.includes('verified') || norm.includes('success')) {
+  if (
+    norm === 'normal' ||
+    norm === 'available' ||
+    norm === 'verified' ||
+    norm === 'success' ||
+    norm === 'approved' ||
+    norm === 'active' ||
+    norm === 'completed'
+  ) {
     type = 'normal';
     Icon = CheckCircle2;
-  } else if (norm.includes('borderline') || norm.includes('insufficient') || norm.includes('attention') || norm.includes('low') || norm.includes('pending')) {
+  } else if (
+    norm.includes('borderline') ||
+    norm.includes('insufficient') ||
+    norm.includes('attention') ||
+    norm.includes('low') ||
+    norm.includes('pending')
+  ) {
     type = 'attention';
-    Icon = AlertCircle;
-  } else if (norm.includes('high') || norm.includes('critical') || norm.includes('failed') || norm.includes('error')) {
+    Icon = Clock;
+  } else if (norm === 'result_uploaded' || norm === 'result uploaded') {
     type = 'orange';
-    Icon = AlertCircle;
+    Icon = FileText;
+  } else if (
+    norm.includes('high') ||
+    norm.includes('critical') ||
+    norm.includes('failed') ||
+    norm.includes('error') ||
+    norm === 'rejected' ||
+    norm === 'suspended' ||
+    norm === 'revoked' ||
+    norm === 'cancelled'
+  ) {
+    type = 'orange';
+    Icon = norm === 'suspended' ? ShieldAlert : norm === 'rejected' || norm === 'revoked' || norm === 'cancelled' ? XCircle : AlertCircle;
+  } else if (norm === 'expired') {
+    type = 'neutral';
+    Icon = Clock;
   } else {
     type = 'neutral';
     Icon = FileText;
@@ -30,11 +62,12 @@ export default function StatusBadge({ status = 'Normal', size = 'sm' }) {
         padding: isSmall ? '3px 8px' : '5px 12px',
         fontSize: isSmall ? '12px' : '13px',
         fontWeight: 600,
-        gap: '5px'
+        gap: '5px',
+        whiteSpace: 'nowrap'
       }}
     >
       <Icon size={isSmall ? 12 : 14} strokeWidth={2.3} />
-      <span>{status}</span>
+      <span>{displayLabel}</span>
     </span>
   );
 }

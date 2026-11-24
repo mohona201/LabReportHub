@@ -17,6 +17,7 @@ import BrandLogo from '../components/BrandLogo';
 import LoadingSpinner from '../components/animations/LoadingSpinner';
 import { useApp } from '../context/AppContext';
 import authService from '../services/authService';
+import profileService from '../services/profileService';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -68,12 +69,28 @@ export default function LoginPage() {
     setErrorMessage(null);
 
     try {
-      await authService.signIn({ email: email.trim(), password });
+      const authResult = await authService.signIn({ email: email.trim(), password });
       setIsAuthenticated(true);
       showToast('Signed in successfully to LabReportHub.', 'success');
 
-      const redirectPath = location.state?.from?.pathname || '/dashboard';
-      navigate(redirectPath);
+      let role = 'patient';
+      if (authResult?.user?.id) {
+        const prof = await profileService.getProfile(authResult.user.id).catch(() => null);
+        role = prof?.role || 'patient';
+      }
+
+      const requestedPath = location.state?.from?.pathname;
+      if (role === 'doctor') {
+        const safeDocRedirect = requestedPath && requestedPath.startsWith('/doctor') ? requestedPath : '/doctor/dashboard';
+        navigate(safeDocRedirect);
+      } else if (role === 'admin') {
+        navigate('/admin/doctors');
+      } else {
+        const safePatientRedirect = requestedPath && !requestedPath.startsWith('/doctor') && !requestedPath.startsWith('/admin')
+          ? requestedPath
+          : '/dashboard';
+        navigate(safePatientRedirect);
+      }
     } catch (err) {
       setErrorMessage(err.message || 'Authentication failed. Please check your email and password.');
       showToast(err.message || 'Login failed', 'error');

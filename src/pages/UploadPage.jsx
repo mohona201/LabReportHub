@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   UploadCloud,
   FileText,
@@ -26,7 +26,8 @@ import {
   FileCode,
   ChevronDown,
   ChevronUp,
-  Download
+  Download,
+  ClipboardList
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import Modal from '../components/Modal';
@@ -40,6 +41,7 @@ import {
 import { loadPdfDocument } from '../services/ocr/pdfInputService';
 import { isDateInFuture, getLocalTodayIso, SRS_LEAD_TIME_OPTIONS, formatDisplayDate } from '../utils/dateUtils';
 import { exportUserDataToJson } from '../utils/dataExport';
+import referralsService from '../services/referralsService';
 
 const ALLOWED_MIME_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/jpg'];
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
@@ -58,7 +60,12 @@ const STANDARD_CATEGORIES = [
 
 export default function UploadPage() {
   const navigate = useNavigate();
-  const { addReport, addReminder, showToast, isSupabaseConfigured, user } = useApp();
+  const [searchParams] = useSearchParams();
+  const referralIdParam = searchParams.get('referralId');
+  const { addReport, addReminder, referrals, refreshCareData, showToast, isSupabaseConfigured, user } = useApp();
+  const targetReferral = referralIdParam ? (referrals || []).find(r => r.id === referralIdParam) : null;
+  const [referralSubmissionNote, setReferralSubmissionNote] = useState('');
+  const [referralLinked, setReferralLinked] = useState(false);
   
   const fileInputRef = useRef(null);
   const cameraInputRef = useRef(null);
@@ -123,6 +130,23 @@ export default function UploadPage() {
       cancelCurrentOcr();
     };
   }, [filePreviewUrl]);
+
+  // Pre-fill referral context when uploading directly for a doctor test referral
+  useEffect(() => {
+    if (!targetReferral) return;
+    if (!testType && targetReferral.test_name) {
+      setTestType(targetReferral.test_name);
+    }
+    if (!diagnosticCenter && targetReferral.diagnostic_center) {
+      setDiagnosticCenter(targetReferral.diagnostic_center);
+    }
+    if (!doctorName && targetReferral.doctor) {
+      setDoctorName(`${targetReferral.doctor.professionalTitle || ''} ${targetReferral.doctor.fullName || ''}`.trim());
+    }
+    if (targetReferral.test_category && STANDARD_CATEGORIES.includes(targetReferral.test_category)) {
+      setCategory(targetReferral.test_category);
+    }
+  }, [targetReferral]);
 
   // Handle incoming file
   const processSelectedFile = async (file) => {
@@ -401,11 +425,27 @@ export default function UploadPage() {
         }))
       };
 
-      await addReport(reportPayload, rawFile);
+      const createdReport = await addReport(reportPayload, rawFile);
+
+      if (targetReferral && createdReport?.id) {
+        try {
+          await referralsService.attachReport({
+            referralId: targetReferral.id,
+            medicalReportId: createdReport.id,
+            patientNote: referralSubmissionNote.trim()
+          });
+          await refreshCareData();
+          setReferralLinked(true);
+          showToast(`Report archived and linked to referral "${targetReferral.test_name}". Referring doctor notified.`, 'success', 4500);
+        } catch (linkErr) {
+          showToast(`Report saved, but linking to referral failed: ${linkErr.message}`, 'warning', 5000);
+        }
+      } else {
+        showToast('Report verified and archived in your health vault!', 'success');
+      }
 
       setUploadSuccess(true);
       setShowReminderCard(true);
-      showToast('Report verified and archived in your health vault!', 'success');
 
       // Prep reminder prompt
       const nextDue = new Date(testDate);
@@ -541,6 +581,52 @@ export default function UploadPage() {
         </div>
       )}
 
+      {/* Referral Upload Context Banner */}
+      {targetReferral && (
+        <div
+          className="card"
+          style={{
+            padding: '14px 18px',
+            backgroundColor: 'var(--orange-subtle)',
+            border: '1px solid rgba(212, 106, 31, 0.35)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '8px'
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <ClipboardList size={17} color="var(--orange)" />
+              <span style={{ fontSize: '13.5px', fontWeight: 800, color: 'var(--black)' }}>
+                Submitting Result for Test Referral: {targetReferral.test_name}
+              </span>
+            </div>
+            <span className="badge badge-attention" style={{ fontSize: '11px' }}>
+              Requested by {targetReferral.doctor ? `${targetReferral.doctor.professionalTitle} ${targetReferral.doctor.fullName}` : 'Your Doctor'}
+            </span>
+          </div>
+          {targetReferral.instructions && (
+            <div style={{ fontSize: '12px', color: 'var(--graphite)' }}>
+              <strong>Instructions:</strong> {targetReferral.instructions}
+            </div>
+          )}
+          <div className="input-group" style={{ marginBottom: 0 }}>
+            <label className="input-label" htmlFor="ref-patient-note" style={{ fontSize: '12px' }}>
+              Optional Note for Referring Doctor
+            </label>
+            <input
+              id="ref-patient-note"
+              type="text"
+              className="input-field"
+              placeholder="e.g. Fasting sample taken at 8:00 AM"
+              value={referralSubmissionNote}
+              onChange={(e) => setReferralSubmissionNote(e.target.value)}
+              style={{ padding: '7px 12px', fontSize: '13px' }}
+            />
+          </div>
+        </div>
+      )}
+
       {/* Non-Diagnostic Safety Notice */}
       <div className="disclaimer-banner" style={{ margin: 0 }}>
         <Info size={16} color="var(--orange)" style={{ flexShrink: 0 }} />
@@ -584,16 +670,28 @@ export default function UploadPage() {
                 Report Verified and Saved Successfully
               </h4>
               <p style={{ fontSize: '12.5px', color: 'var(--green-dark)', opacity: 0.9, margin: 0 }}>
-                Document archived in your private health repository. Test parameters indexed for historical comparison.
+                {referralLinked
+                  ? 'Document archived in your repository and attached to your doctor test referral.'
+                  : 'Document archived in your private health repository. Test parameters indexed for historical comparison.'}
               </p>
             </div>
           </div>
-          <button
-            onClick={() => navigate('/reports')}
-            className="btn btn-success btn-sm"
-          >
-            View in My Reports
-          </button>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            {referralLinked && (
+              <button
+                onClick={() => navigate('/referrals')}
+                className="btn btn-brand btn-sm"
+              >
+                Back to Requested Tests
+              </button>
+            )}
+            <button
+              onClick={() => navigate('/reports')}
+              className="btn btn-success btn-sm"
+            >
+              View in My Reports
+            </button>
+          </div>
         </div>
       )}
 

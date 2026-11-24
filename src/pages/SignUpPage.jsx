@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Eye,
@@ -13,18 +13,28 @@ import {
   AlertCircle,
   AlertTriangle,
   Mail,
-  RefreshCw
+  RefreshCw,
+  Stethoscope,
+  Building2,
+  Camera
 } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo';
 import LoadingSpinner from '../components/animations/LoadingSpinner';
 import { useApp } from '../context/AppContext';
 import authService from '../services/authService';
 import profileService from '../services/profileService';
+import doctorService from '../services/doctorService';
+import { getSupabase } from '../services/supabaseClient';
+import { validateDocumentFile } from '../services/ocr/imagePreprocessor';
 
 const bloodGroupOptions = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+const titleOptions = ['Dr.', 'Prof. Dr.', 'Assoc. Prof. Dr.', 'Consultant', 'MD', 'MBBS'];
 
 export default function SignUpPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialRole = searchParams.get('role') === 'doctor' ? 'doctor' : 'patient';
+
   const {
     showToast,
     setIsAuthenticated,
@@ -33,31 +43,42 @@ export default function SignUpPage() {
     isSupabaseConfigured
   } = useApp();
 
-  // Personal Information
+  const [accountRole, setAccountRole] = useState(initialRole);
+
+  // Common Credentials
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [address, setAddress] = useState('');
-
-  // Health Information
-  const [bloodGroup, setBloodGroup] = useState('A+');
-  const [height, setHeight] = useState('165');
-  const [weight, setWeight] = useState('60');
-
-  // Account Information
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agreeTerms, setAgreeTerms] = useState(false);
 
+  // Patient Fields
+  const [phone, setPhone] = useState('');
+  const [address, setAddress] = useState('');
+  const [bloodGroup, setBloodGroup] = useState('A+');
+  const [height, setHeight] = useState('165');
+  const [weight, setWeight] = useState('60');
+
+  // Doctor Fields
+  const [professionalTitle, setProfessionalTitle] = useState('Dr.');
+  const [specialization, setSpecialization] = useState('');
+  const [licenseNumber, setLicenseNumber] = useState('');
+  const [countryOfPractice, setCountryOfPractice] = useState('');
+  const [institution, setInstitution] = useState('');
+  const [professionalContact, setProfessionalContact] = useState('');
+  const [doctorBio, setDoctorBio] = useState('');
+  const [avatarPreview, setAvatarPreview] = useState(null);
+  const [avatarPayload, setAvatarPayload] = useState(null);
+
   // Status & Feedback
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
   const [confirmationPending, setConfirmationPending] = useState(false);
+  const [registeredRole, setRegisteredRole] = useState('patient');
   const [isResending, setIsResending] = useState(false);
 
-  // Password Strength Calculation
   const passwordStrength = useMemo(() => {
     if (!password) return { score: 0, label: '', color: '', percent: 0 };
     let score = 0;
@@ -67,14 +88,38 @@ export default function SignUpPage() {
     if (/[0-9]/.test(password)) score += 1;
     if (/[^A-Za-z0-9]/.test(password)) score += 1;
 
-    if (score <= 2) {
-      return { score, label: 'Weak', color: '#EF4444', percent: 33 };
-    }
-    if (score <= 3) {
-      return { score, label: 'Fair', color: '#F59E0B', percent: 66 };
-    }
+    if (score <= 2) return { score, label: 'Weak', color: '#EF4444', percent: 33 };
+    if (score <= 3) return { score, label: 'Fair', color: '#F59E0B', percent: 66 };
     return { score, label: 'Strong', color: '#10B981', percent: 100 };
   }, [password]);
+
+  const handleAvatarChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const validation = await validateDocumentFile(file);
+      if (validation.fileType !== 'image') {
+        showToast('Profile photograph must be a JPG, JPEG, or PNG image.', 'warning');
+        return;
+      }
+      if (file.size > 2 * 1024 * 1024) {
+        showToast('Profile photograph must be 2 MB or smaller.', 'warning');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        setAvatarPreview(reader.result);
+        setAvatarPayload({
+          avatarBase64: reader.result,
+          avatarFileName: file.name,
+          avatarMimeType: file.type
+        });
+      };
+      reader.readAsDataURL(file);
+    } catch (err) {
+      showToast(err.message || 'Invalid image file.', 'error');
+    }
+  };
 
   const handleResendConfirmation = async () => {
     if (!email.trim()) return;
@@ -108,18 +153,6 @@ export default function SignUpPage() {
       return;
     }
 
-    const heightNum = Number(height);
-    if (!heightNum || heightNum < 30 || heightNum > 260) {
-      showToast('Height must be between 30 cm and 260 cm.', 'warning');
-      return;
-    }
-
-    const weightNum = Number(weight);
-    if (!weightNum || weightNum < 2 || weightNum > 400) {
-      showToast('Weight must be between 2 kg and 400 kg.', 'warning');
-      return;
-    }
-
     if (!agreeTerms) {
       showToast('Please acknowledge the Non-Diagnostic Terms and Privacy Policy.', 'warning');
       return;
@@ -133,6 +166,78 @@ export default function SignUpPage() {
       return;
     }
 
+    if (accountRole === 'doctor') {
+      if (
+        !professionalTitle.trim() ||
+        !specialization.trim() ||
+        !licenseNumber.trim() ||
+        !countryOfPractice.trim() ||
+        !professionalContact.trim()
+      ) {
+        showToast('Please complete all required medical practitioner verification fields.', 'warning');
+        return;
+      }
+
+      setIsSubmitting(true);
+      try {
+        const result = await doctorService.registerDoctor({
+          email: email.trim(),
+          password,
+          fullName: fullName.trim(),
+          professionalTitle: professionalTitle.trim(),
+          specialization: specialization.trim(),
+          licenseNumber: licenseNumber.trim(),
+          countryOfPractice: countryOfPractice.trim(),
+          institution: institution.trim(),
+          professionalContact: professionalContact.trim(),
+          bio: doctorBio.trim(),
+          ...(avatarPayload || {})
+        });
+
+        setRegisteredRole('doctor');
+
+        if (result.session) {
+          const supabase = getSupabase();
+          if (supabase) {
+            await supabase.auth.setSession({
+              access_token: result.session.access_token,
+              refresh_token: result.session.refresh_token
+            });
+          }
+          setSession(result.session);
+          setIsAuthenticated(true);
+          if (loadUserData) {
+            await loadUserData(result.user.id, result.user.email, { full_name: fullName.trim() });
+          }
+          showToast('Doctor application submitted! Your account is pending administrator verification.', 'success', 5000);
+          navigate('/doctor/dashboard');
+          return;
+        }
+
+        setConfirmationPending(true);
+        showToast('Doctor registration received! Confirm your email while your license undergoes verification.', 'info', 5000);
+      } catch (err) {
+        setErrorMessage(err.message || 'Doctor registration failed.');
+        showToast(err.message || 'Doctor registration failed.', 'error');
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
+    }
+
+    // Patient Registration (existing workflow preserved intact)
+    const heightNum = Number(height);
+    if (!heightNum || heightNum < 30 || heightNum > 260) {
+      showToast('Height must be between 30 cm and 260 cm.', 'warning');
+      return;
+    }
+
+    const weightNum = Number(weight);
+    if (!weightNum || weightNum < 2 || weightNum > 400) {
+      showToast('Weight must be between 2 kg and 400 kg.', 'warning');
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -142,7 +247,6 @@ export default function SignUpPage() {
         fullName: fullName.trim()
       });
 
-      // Update patient profile if user object exists
       if (authData.user) {
         try {
           await profileService.updateProfile(authData.user.id, {
@@ -161,7 +265,8 @@ export default function SignUpPage() {
         }
       }
 
-      // Check if session was automatically established (mailer_autoconfirm)
+      setRegisteredRole('patient');
+
       if (authData.session) {
         setSession(authData.session);
         setIsAuthenticated(true);
@@ -173,7 +278,6 @@ export default function SignUpPage() {
         return;
       }
 
-      // If session is null, email confirmation is active on the Supabase project
       setConfirmationPending(true);
       showToast('Account registered! Confirmation email sent.', 'info', 5000);
     } catch (err) {
@@ -183,6 +287,8 @@ export default function SignUpPage() {
       setIsSubmitting(false);
     }
   };
+
+  const isDoctor = accountRole === 'doctor';
 
   return (
     <div
@@ -202,10 +308,7 @@ export default function SignUpPage() {
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
         className="card auth-split-card"
-        style={{
-          maxWidth: '1120px',
-          width: '100%'
-        }}
+        style={{ maxWidth: '1120px', width: '100%' }}
       >
         {/* Left Side Brand Panel */}
         <div className="auth-brand-panel">
@@ -228,7 +331,7 @@ export default function SignUpPage() {
             >
               <ShieldCheck size={14} color="var(--orange)" />
               <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#F6E5D5', letterSpacing: '0.03em' }}>
-                PATIENT-OWNED RECORDS
+                {isDoctor ? 'VERIFIED CLINICIAN PORTAL' : 'PATIENT-OWNED RECORDS'}
               </span>
             </div>
 
@@ -242,33 +345,43 @@ export default function SignUpPage() {
                 marginBottom: '14px'
               }}
             >
-              Start managing your <br />
-              medical reports today.
+              {isDoctor ? (
+                <>
+                  Collaborate securely with <br />
+                  consenting patients.
+                </>
+              ) : (
+                <>
+                  Start managing your <br />
+                  medical reports today.
+                </>
+              )}
             </h2>
 
             <p style={{ fontSize: '13.5px', color: '#B3B3B3', lineHeight: 1.55 }}>
-              Create your personal account to organize laboratory reports, track vital blood markers over time, maintain immunization logs, and share records securely with clinicians.
+              {isDoctor
+                ? 'Apply for a verified LabReportHub Doctor account to review patient-authorized records, issue structured test referrals, upload prescriptions, and track submitted results.'
+                : 'Create your personal account to organize laboratory reports, track vital blood markers over time, maintain immunization logs, and share records securely with clinicians.'}
             </p>
 
             <div style={{ marginTop: '28px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <CheckCircle2 size={16} color="var(--orange)" />
-                <span style={{ fontSize: '12.5px', color: '#ECEAE5' }}>
-                  Secure cloud storage isolated to your user ID
-                </span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <CheckCircle2 size={16} color="var(--orange)" />
-                <span style={{ fontSize: '12.5px', color: '#ECEAE5' }}>
-                  Row-level security protecting every document
-                </span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <CheckCircle2 size={16} color="var(--orange)" />
-                <span style={{ fontSize: '12.5px', color: '#ECEAE5' }}>
-                  Strict non-diagnostic boundaries
-                </span>
-              </div>
+              {(isDoctor
+                ? [
+                    'Administrator license verification before clinical access',
+                    'Explicit patient consent & instant revocation enforced',
+                    'Structured test referrals & prescription management'
+                  ]
+                : [
+                    'Secure cloud storage isolated to your user ID',
+                    'Row-level security protecting every document',
+                    'Strict non-diagnostic boundaries'
+                  ]
+              ).map((bullet, idx) => (
+                <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <CheckCircle2 size={16} color="var(--orange)" />
+                  <span style={{ fontSize: '12.5px', color: '#ECEAE5' }}>{bullet}</span>
+                </div>
+              ))}
             </div>
           </div>
 
@@ -282,7 +395,7 @@ export default function SignUpPage() {
             }}
           >
             <div style={{ fontSize: '11px', color: '#9E9E9E', lineHeight: 1.45 }}>
-              <strong>Safety Boundary:</strong> LabReportHub is a personal record-management tool. It does not provide medical diagnoses or treatment recommendations. Always consult a licensed physician.
+              <strong>Safety Boundary:</strong> LabReportHub is a record-management platform. It does not generate automated medical diagnoses. {isDoctor ? 'License numbers are kept confidential for verification only.' : 'Always consult a licensed physician.'}
             </div>
           </div>
         </div>
@@ -290,17 +403,86 @@ export default function SignUpPage() {
         {/* Right Side Registration Form */}
         <div
           className="auth-form-panel"
-          style={{
-            overflowY: 'auto',
-            maxHeight: '90vh'
-          }}
+          style={{ overflowY: 'auto', maxHeight: '92vh', justifyContent: 'flex-start' }}
         >
-          {/* Mobile Brand Mark */}
           <div style={{ marginBottom: '16px' }} className="mobile-menu-btn">
             <BrandLogo size="medium" />
           </div>
 
-          <div style={{ marginBottom: '22px' }}>
+          {/* Account Role Toggle */}
+          <div
+            role="tablist"
+            aria-label="Account role selection"
+            style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              gap: '6px',
+              padding: '4px',
+              backgroundColor: 'var(--cream)',
+              borderRadius: 'var(--radius-md)',
+              border: '1px solid var(--cream-border)',
+              marginBottom: '20px'
+            }}
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!isDoctor}
+              onClick={() => {
+                setAccountRole('patient');
+                setErrorMessage(null);
+              }}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '7px',
+                padding: '9px 12px',
+                minHeight: '44px',
+                borderRadius: '6px',
+                border: 'none',
+                backgroundColor: !isDoctor ? 'var(--white)' : 'transparent',
+                color: !isDoctor ? 'var(--black)' : 'var(--graphite)',
+                fontWeight: !isDoctor ? 700 : 600,
+                fontSize: '13px',
+                cursor: 'pointer',
+                boxShadow: !isDoctor ? 'var(--shadow-sm)' : 'none'
+              }}
+            >
+              <User size={15} color={!isDoctor ? 'var(--orange)' : 'currentColor'} />
+              <span>Patient Account</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isDoctor}
+              onClick={() => {
+                setAccountRole('doctor');
+                setErrorMessage(null);
+              }}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '7px',
+                padding: '9px 12px',
+                minHeight: '44px',
+                borderRadius: '6px',
+                border: 'none',
+                backgroundColor: isDoctor ? 'var(--white)' : 'transparent',
+                color: isDoctor ? 'var(--black)' : 'var(--graphite)',
+                fontWeight: isDoctor ? 700 : 600,
+                fontSize: '13px',
+                cursor: 'pointer',
+                boxShadow: isDoctor ? 'var(--shadow-sm)' : 'none'
+              }}
+            >
+              <Stethoscope size={15} color={isDoctor ? 'var(--orange)' : 'currentColor'} />
+              <span>Doctor Account</span>
+            </button>
+          </div>
+
+          <div style={{ marginBottom: '18px' }}>
             <h1
               style={{
                 fontSize: '23px',
@@ -310,10 +492,12 @@ export default function SignUpPage() {
                 margin: 0
               }}
             >
-              Create Patient Account
+              {isDoctor ? 'Apply for Doctor Account' : 'Create Patient Account'}
             </h1>
             <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px' }}>
-              Fill in your details to establish your encrypted health repository.
+              {isDoctor
+                ? 'Submit your medical credentials for verification. Patient features unlock once approved.'
+                : 'Fill in your details to establish your encrypted health repository.'}
             </p>
           </div>
 
@@ -366,7 +550,6 @@ export default function SignUpPage() {
             )}
           </AnimatePresence>
 
-          {/* Email Confirmation Required Card */}
           <AnimatePresence>
             {confirmationPending && (
               <motion.div
@@ -383,13 +566,14 @@ export default function SignUpPage() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
                   <Mail size={18} color="var(--orange)" />
                   <span style={{ fontWeight: 700, fontSize: '13.5px', color: 'var(--dark-black)' }}>
-                    Email Confirmation Sent
+                    {registeredRole === 'doctor' ? 'Email Confirmation & Verification Pending' : 'Email Confirmation Sent'}
                   </span>
                 </div>
                 <p style={{ fontSize: '12.5px', color: 'var(--graphite)', lineHeight: 1.5, margin: '0 0 12px 0' }}>
-                  A confirmation link has been sent to <strong>{email}</strong>. Please check your inbox or spam folder, click the verification link, and then sign in.
+                  A confirmation link has been sent to <strong>{email}</strong>. Please verify your email and sign in.
+                  {registeredRole === 'doctor' && ' Your doctor account will enter pending_verification until approved by an administrator.'}
                 </p>
-                <div style={{ display: 'flex', gap: '10px' }}>
+                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                   <button
                     type="button"
                     onClick={handleResendConfirmation}
@@ -433,7 +617,7 @@ export default function SignUpPage() {
                     id="full-name"
                     type="text"
                     required
-                    placeholder="e.g. Jane Doe"
+                    placeholder={isDoctor ? 'e.g. Dr. Clara Adams' : 'e.g. Jane Doe'}
                     className="input-field form-input"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
@@ -494,7 +678,6 @@ export default function SignUpPage() {
                       {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                     </button>
                   </div>
-                  {/* Dynamic Password Strength Bar */}
                   {password && (
                     <div style={{ height: '3px', width: '100%', backgroundColor: '#EFECE6', borderRadius: '2px', marginTop: '6px', overflow: 'hidden' }}>
                       <motion.div
@@ -543,93 +726,239 @@ export default function SignUpPage() {
               </div>
             </div>
 
-            {/* Step 2: Health Profile Details */}
-            <div style={{ marginBottom: '18px', borderTop: '1px solid var(--cream-border)', paddingTop: '16px' }}>
-              <div
-                style={{
-                  fontSize: '13.5px',
-                  fontWeight: 700,
-                  color: 'var(--black)',
-                  marginBottom: '12px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px'
-                }}
-              >
-                <HeartPulse size={15} color="var(--orange)" />
-                <span>Patient Vitals (Optional)</span>
+            {isDoctor ? (
+              /* Doctor Professional Information */
+              <div style={{ marginBottom: '18px', borderTop: '1px solid var(--cream-border)', paddingTop: '16px' }}>
+                <div
+                  style={{
+                    fontSize: '13.5px',
+                    fontWeight: 700,
+                    color: 'var(--black)',
+                    marginBottom: '12px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px'
+                  }}
+                >
+                  <Building2 size={15} color="var(--orange)" />
+                  <span>Medical Practitioner Credentials</span>
+                </div>
+
+                <div className="grid-2-col-responsive" style={{ gap: '12px' }}>
+                  <div className="input-group" style={{ marginBottom: '12px' }}>
+                    <label className="input-label" htmlFor="doc-title">Professional Title *</label>
+                    <select
+                      id="doc-title"
+                      className="select-field form-select"
+                      value={professionalTitle}
+                      onChange={(e) => setProfessionalTitle(e.target.value)}
+                    >
+                      {titleOptions.map(t => (
+                        <option key={t} value={t}>{t}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="input-group" style={{ marginBottom: '12px' }}>
+                    <label className="input-label" htmlFor="doc-spec">Medical Specialization *</label>
+                    <input
+                      id="doc-spec"
+                      type="text"
+                      required
+                      placeholder="e.g. Internal Medicine, Cardiology"
+                      className="input-field form-input"
+                      value={specialization}
+                      onChange={(e) => setSpecialization(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid-2-col-responsive" style={{ gap: '12px' }}>
+                  <div className="input-group" style={{ marginBottom: '12px' }}>
+                    <label className="input-label" htmlFor="doc-license">
+                      <span>Medical License / Reg. Number *</span>
+                    </label>
+                    <input
+                      id="doc-license"
+                      type="text"
+                      required
+                      placeholder="Private; verified by admin only"
+                      className="input-field form-input"
+                      value={licenseNumber}
+                      onChange={(e) => setLicenseNumber(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="input-group" style={{ marginBottom: '12px' }}>
+                    <label className="input-label" htmlFor="doc-country">Country of Practice *</label>
+                    <input
+                      id="doc-country"
+                      type="text"
+                      required
+                      placeholder="e.g. Bangladesh, United States"
+                      className="input-field form-input"
+                      value={countryOfPractice}
+                      onChange={(e) => setCountryOfPractice(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid-2-col-responsive" style={{ gap: '12px' }}>
+                  <div className="input-group" style={{ marginBottom: '12px' }}>
+                    <label className="input-label" htmlFor="doc-institution">Hospital / Clinic (Optional)</label>
+                    <input
+                      id="doc-institution"
+                      type="text"
+                      placeholder="e.g. Evercare Hospital"
+                      className="input-field form-input"
+                      value={institution}
+                      onChange={(e) => setInstitution(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="input-group" style={{ marginBottom: '12px' }}>
+                    <label className="input-label" htmlFor="doc-contact">Professional Contact *</label>
+                    <input
+                      id="doc-contact"
+                      type="text"
+                      required
+                      placeholder="Clinic phone or work contact"
+                      className="input-field form-input"
+                      value={professionalContact}
+                      onChange={(e) => setProfessionalContact(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid-2-col-responsive" style={{ gap: '12px' }}>
+                  <div className="input-group" style={{ marginBottom: 0 }}>
+                    <label className="input-label" htmlFor="doc-photo">Profile Photograph (Optional)</label>
+                    <label
+                      htmlFor="doc-photo"
+                      className="btn btn-secondary btn-sm"
+                      style={{ justifyContent: 'flex-start', gap: '8px', minHeight: '42px', cursor: 'pointer' }}
+                    >
+                      <Camera size={15} />
+                      <span>{avatarPayload ? avatarPayload.avatarFileName : 'Select JPG / PNG (<= 2 MB)'}</span>
+                    </label>
+                    <input
+                      id="doc-photo"
+                      type="file"
+                      accept="image/jpeg,image/png,.jpg,.jpeg,.png"
+                      onChange={handleAvatarChange}
+                      style={{ display: 'none' }}
+                    />
+                    {avatarPreview && (
+                      <img
+                        src={avatarPreview}
+                        alt="Doctor preview"
+                        style={{ width: 48, height: 48, borderRadius: '50%', objectFit: 'cover', marginTop: '8px', border: '1px solid var(--cream-border)' }}
+                      />
+                    )}
+                  </div>
+
+                  <div className="input-group" style={{ marginBottom: 0 }}>
+                    <label className="input-label" htmlFor="doc-bio">Practice Summary (Optional)</label>
+                    <input
+                      id="doc-bio"
+                      type="text"
+                      placeholder="Short clinical focus note"
+                      className="input-field form-input"
+                      value={doctorBio}
+                      onChange={(e) => setDoctorBio(e.target.value)}
+                    />
+                  </div>
+                </div>
               </div>
-
-              <div className="grid-3-col-responsive" style={{ gap: '12px' }}>
-                <div className="input-group" style={{ marginBottom: '12px' }}>
-                  <label className="input-label" htmlFor="blood-group">Blood Group</label>
-                  <select
-                    id="blood-group"
-                    className="select-field form-select"
-                    value={bloodGroup}
-                    onChange={(e) => setBloodGroup(e.target.value)}
-                  >
-                    {bloodGroupOptions.map(bg => (
-                      <option key={bg} value={bg}>{bg}</option>
-                    ))}
-                  </select>
+            ) : (
+              /* Patient Vitals (existing workflow preserved intact) */
+              <div style={{ marginBottom: '18px', borderTop: '1px solid var(--cream-border)', paddingTop: '16px' }}>
+                <div
+                  style={{
+                    fontSize: '13.5px',
+                    fontWeight: 700,
+                    color: 'var(--black)',
+                    marginBottom: '12px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px'
+                  }}
+                >
+                  <HeartPulse size={15} color="var(--orange)" />
+                  <span>Patient Vitals (Optional)</span>
                 </div>
 
-                <div className="input-group" style={{ marginBottom: '12px' }}>
-                  <label className="input-label" htmlFor="height-cm">Height (cm)</label>
-                  <input
-                    id="height-cm"
-                    type="number"
-                    min="30"
-                    max="260"
-                    placeholder="165"
-                    className="input-field form-input"
-                    value={height}
-                    onChange={(e) => setHeight(e.target.value)}
-                  />
+                <div className="grid-3-col-responsive" style={{ gap: '12px' }}>
+                  <div className="input-group" style={{ marginBottom: '12px' }}>
+                    <label className="input-label" htmlFor="blood-group">Blood Group</label>
+                    <select
+                      id="blood-group"
+                      className="select-field form-select"
+                      value={bloodGroup}
+                      onChange={(e) => setBloodGroup(e.target.value)}
+                    >
+                      {bloodGroupOptions.map(bg => (
+                        <option key={bg} value={bg}>{bg}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="input-group" style={{ marginBottom: '12px' }}>
+                    <label className="input-label" htmlFor="height-cm">Height (cm)</label>
+                    <input
+                      id="height-cm"
+                      type="number"
+                      min="30"
+                      max="260"
+                      placeholder="165"
+                      className="input-field form-input"
+                      value={height}
+                      onChange={(e) => setHeight(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="input-group" style={{ marginBottom: '12px' }}>
+                    <label className="input-label" htmlFor="weight-kg">Weight (kg)</label>
+                    <input
+                      id="weight-kg"
+                      type="number"
+                      min="2"
+                      max="400"
+                      placeholder="60"
+                      className="input-field form-input"
+                      value={weight}
+                      onChange={(e) => setWeight(e.target.value)}
+                    />
+                  </div>
                 </div>
 
-                <div className="input-group" style={{ marginBottom: '12px' }}>
-                  <label className="input-label" htmlFor="weight-kg">Weight (kg)</label>
-                  <input
-                    id="weight-kg"
-                    type="number"
-                    min="2"
-                    max="400"
-                    placeholder="60"
-                    className="input-field form-input"
-                    value={weight}
-                    onChange={(e) => setWeight(e.target.value)}
-                  />
+                <div className="grid-2-col-responsive" style={{ gap: '12px' }}>
+                  <div className="input-group" style={{ marginBottom: 0 }}>
+                    <label className="input-label" htmlFor="phone-num">Phone Number</label>
+                    <input
+                      id="phone-num"
+                      type="tel"
+                      placeholder="+1 555-0100"
+                      className="input-field form-input"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="input-group" style={{ marginBottom: 0 }}>
+                    <label className="input-label" htmlFor="address-txt">City / Region</label>
+                    <input
+                      id="address-txt"
+                      type="text"
+                      placeholder="City, Country"
+                      className="input-field form-input"
+                      value={address}
+                      onChange={(e) => setAddress(e.target.value)}
+                    />
+                  </div>
                 </div>
               </div>
-
-              <div className="grid-2-col-responsive" style={{ gap: '12px' }}>
-                <div className="input-group" style={{ marginBottom: 0 }}>
-                  <label className="input-label" htmlFor="phone-num">Phone Number</label>
-                  <input
-                    id="phone-num"
-                    type="tel"
-                    placeholder="+1 555-0100"
-                    className="input-field form-input"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                  />
-                </div>
-
-                <div className="input-group" style={{ marginBottom: 0 }}>
-                  <label className="input-label" htmlFor="address-txt">City / Region</label>
-                  <input
-                    id="address-txt"
-                    type="text"
-                    placeholder="City, Country"
-                    className="input-field form-input"
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                  />
-                </div>
-              </div>
-            </div>
+            )}
 
             {/* Terms & Disclaimers */}
             <div style={{ marginBottom: '20px', borderTop: '1px solid var(--cream-border)', paddingTop: '16px' }}>
@@ -642,7 +971,7 @@ export default function SignUpPage() {
                   style={{ width: '17px', height: '17px', accentColor: 'var(--orange)', cursor: 'pointer', marginTop: '2px' }}
                 />
                 <label htmlFor="agree-terms" style={{ fontSize: '12px', color: 'var(--graphite)', cursor: 'pointer', lineHeight: 1.5 }}>
-                  I acknowledge that <strong>LabReportHub is an organizational record tool and not a medical diagnostic service</strong>. I agree to the <Link to="/" style={{ color: 'var(--orange)', textDecoration: 'underline' }}>Terms of Use and Privacy Policy</Link>.
+                  I acknowledge that <strong>LabReportHub is an organizational record tool and not a medical diagnostic service</strong>. {isDoctor && 'I confirm my medical registration details are accurate and understand my account requires administrator approval.'} I agree to the <Link to="/" style={{ color: 'var(--orange)', textDecoration: 'underline' }}>Terms of Use and Privacy Policy</Link>.
                 </label>
               </div>
             </div>
@@ -659,11 +988,11 @@ export default function SignUpPage() {
               {isSubmitting ? (
                 <>
                   <LoadingSpinner size="sm" color="#FFFFFF" trackColor="rgba(255, 255, 255, 0.25)" />
-                  <span>Creating Vault Account...</span>
+                  <span>{isDoctor ? 'Submitting Doctor Application...' : 'Creating Vault Account...'}</span>
                 </>
               ) : (
                 <>
-                  <span>Complete Registration</span>
+                  <span>{isDoctor ? 'Submit Doctor Application' : 'Complete Registration'}</span>
                   <ArrowRight size={16} />
                 </>
               )}
@@ -674,10 +1003,7 @@ export default function SignUpPage() {
             <span style={{ fontSize: '13px', color: 'var(--dark-muted)' }}>
               Already registered?{' '}
             </span>
-            <Link
-              to="/login"
-              style={{ fontSize: '13px', fontWeight: 700, color: 'var(--orange)' }}
-            >
+            <Link to="/login" style={{ fontSize: '13px', fontWeight: 700, color: 'var(--orange)' }}>
               Sign In
             </Link>
           </div>

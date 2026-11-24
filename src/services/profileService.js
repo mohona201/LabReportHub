@@ -1,4 +1,4 @@
-import { getSupabase } from './supabaseClient';
+import { getSupabase } from './supabaseClient.js';
 
 const VALID_BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
@@ -6,8 +6,8 @@ export const profileService = {
   /**
    * Fetch patient profile by user ID.
    */
-  async getProfile(userId) {
-    const supabase = getSupabase();
+  async getProfile(userId, clientOverride = null) {
+    const supabase = clientOverride || getSupabase();
     if (!supabase) throw new Error('Supabase client is not configured.');
 
     const { data, error } = await supabase
@@ -20,6 +20,55 @@ export const profileService = {
       throw error;
     }
     return data;
+  },
+
+  /**
+   * Idempotently recover a missing profile strictly for the currently authenticated user.
+   * Never overwrites existing profile values and never supplies elevated role fields.
+   */
+  async ensureProfileExists(userId, metadata = {}, clientOverride = null) {
+    const supabase = clientOverride || getSupabase();
+    if (!supabase) throw new Error('Supabase client is not configured.');
+    if (!userId) throw new Error('Authenticated user ID is required.');
+
+    const { data: authData, error: authErr } = await supabase.auth.getUser();
+    if (authErr || !authData?.user?.id) {
+      throw new Error('Authentication session required before recovering profile.');
+    }
+    if (authData.user.id !== userId) {
+      throw new Error('Unauthorized: cannot create or access another user profile.');
+    }
+
+    const existing = await this.getProfile(userId, supabase);
+    if (existing) {
+      return existing;
+    }
+
+    const email = authData.user.email || metadata.email || '';
+    const derivedFullName = String(
+      metadata.full_name || authData.user.user_metadata?.full_name || ''
+    ).trim() || (email ? email.split('@')[0] : 'Patient');
+    const derivedUsername = String(
+      metadata.username || authData.user.user_metadata?.username || (email ? email.split('@')[0] : '')
+    ).trim() || null;
+
+    // Insert only when absent; database DEFAULT 'patient' + trigger enforce least-privilege role.
+    const { error: upsertErr } = await supabase
+      .from('profiles')
+      .upsert(
+        {
+          id: userId,
+          full_name: derivedFullName,
+          username: derivedUsername
+        },
+        { onConflict: 'id', ignoreDuplicates: true }
+      );
+
+    if (upsertErr) {
+      throw upsertErr;
+    }
+
+    return this.getProfile(userId, supabase);
   },
 
   /**

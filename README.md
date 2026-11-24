@@ -2,22 +2,22 @@
 
 [![Node.js](https://img.shields.io/badge/Node.js-v24+-339933?logo=node.js)](https://nodejs.org/)
 [![React](https://img.shields.io/badge/React-18.3-61DAFB?logo=react)](https://react.dev/)
-[![Vite](https://img.shields.io/badge/Vite-6.0-646CFF?logo=vite)](https://vitejs.dev/)
+[![Vite](https://img.shields.io/badge/Vite-6.4-646CFF?logo=vite)](https://vitejs.dev/)
 [![Supabase](https://img.shields.io/badge/Supabase-Ready-3ECF8E?logo=supabase)](https://supabase.com/)
 [![Vercel](https://img.shields.io/badge/Deploy-Vercel-black?logo=vercel)](https://vercel.com/)
-[![Tests](https://img.shields.io/badge/Unit%20Tests-23%2F23%20Passing-brightgreen)]()
+[![Tests](https://img.shields.io/badge/Tests-Unit%20%2B%20RLS%20%2B%20E2E-brightgreen)]()
 
-> **Authoritative Specification:** Guided by `LabReportHub_Consolidated_SRS.pdf` and principles of ISO/IEC/IEEE 29148:2018.
+> **Authoritative Specification:** Guided by `LabReportHub_Consolidated_SRS.pdf`, [`docs/DOCTOR_PATIENT_WORKFLOW.md`](file:///f:/Code/LabReportHub/docs/DOCTOR_PATIENT_WORKFLOW.md), and principles of ISO/IEC/IEEE 29148:2018.
 
 ---
 
 ## 1. Project Purpose & Clinical Boundary Notice
 
-**LabReportHub** is a patient-centered medical record management, longitudinal tracking, and doctor sharing system. It enables patients to securely store, organize, verify, compare, and share laboratory test reports and vaccination records from disparate diagnostic centers and hospitals.
+**LabReportHub** is a patient-centered medical record management, longitudinal tracking, and authorized doctor-patient collaboration system. It enables patients to securely store, OCR-verify, compare, and share laboratory test reports and vaccination records, while allowing verified physicians to manage explicit patient connections, review authorized medical history, upload prescriptions, and order/review diagnostic test referrals.
 
 > [!IMPORTANT]
 > **Strict Non-Diagnostic System Boundary:**  
-> LabReportHub is a personal medical record management and historical comparison tool. **It is NOT a medical diagnostic system.** The application assists patients and doctors in understanding report history and longitudinal variance over time without generating automated diagnoses, clinical predictions, or treatment recommendations.
+> LabReportHub is a personal medical record management and clinical collaboration tool. **It is NOT a medical diagnostic system.** The application assists patients and doctors in organizing report history, test referrals, and longitudinal variance over time without generating automated diagnoses, clinical predictions, or treatment recommendations.
 
 ---
 
@@ -25,28 +25,34 @@
 
 ```
 [ Client Browser (React 18 + Vite SPA) ]
-   ├── Responsive Viewport: Desktop Sidebar / Mobile Drawer (down to 360px)
-   ├── Non-Diagnostic Safety Guardrails (Global + View-level)
-   ├── Provider-Independent OCR Abstraction (Demo Provider + Manual Entry)
+   ├── Role-Aware Portals: Patient Workspace, Doctor Workspace (/doctor/*), Admin Verification (/admin/doctors)
+   ├── Responsive Viewport: Desktop Sidebar / Mobile Drawer (320px–1920px audited)
+   ├── Client-Side Private OCR: Tesseract.js WebAssembly + Mozilla PDF.js (0 external API uploads)
    ├── Supabase Client SDK (Row Level Security enforced)
-   └── Graceful No-Credentials / Explicit Demo Mode Handling
+   └── Strict Anti-Mock Policy (zero mock doctors, fake patients, or demo fallbacks)
          │
          ├── REST / Auth / Storage (Supabase Public Gateway)
-         │     ├── Supabase Auth (JWT, Password Reset, Session Restore)
-         │     ├── PostgreSQL 15+ (10 patient-scoped tables with RLS)
-         │     └── Private Storage Bucket ('medical-reports' with signed URLs)
+         │     ├── Supabase Auth (JWT, Password Reset, Email Verification, Session Restore)
+         │     ├── PostgreSQL 15+ (17 tables across patient records + doctor-patient workflow with RLS & Triggers)
+         │     └── Private Storage Bucket ('medical-reports' with server-authorized signed URLs)
          │
          └── Privileged Server Operations (Vercel Serverless Functions /api/*)
+               ├── /api/doctor (Practitioner registration, overview, scoped chart view, profile updates)
+               ├── /api/admin/doctors (Operator secret / Admin approval, rejection, suspension + audit logs)
+               ├── /api/connections (Method A anti-enumeration invite, Method B DR-code lookup, consent, revoke)
+               ├── /api/prescriptions (Active-connection verified immutable prescription uploads & listings)
+               ├── /api/referrals (Single/grouped referrals, attaching new/existing reports, review completion)
+               ├── /api/files/signed-url (180s authorized signed URLs for reports, prescriptions, vaccines, avatars)
                ├── /api/share/verify (Token SHA-256 + PIN check + Persistent Rate Limiting)
-               ├── /api/user/delete-account (Cascade wipe of rows + storage objects)
+               ├── /api/user/delete-account (Cascade wipe of rows + recursive storage folders)
                └── /api/cron/reminders (Idempotent reminder processing with CRON_SECRET)
 ```
 
-- **Frontend:** React 18, Vite 6, React Router v6, Lucide Icons.
+- **Frontend:** React 18, Vite 6, React Router v6, Framer Motion, Lucide Icons, Tesseract.js, PDF.js.
 - **Backend / Database:** Supabase (Auth, PostgreSQL 15+, Private Object Storage).
-- **Serverless API:** Vercel Node Serverless Functions (`/api/*`).
-- **Styling:** Design token architecture (`--black`, `--charcoal`, `--warm-white`, `--orange`, `--green`).
-- **Testing:** Node.js native test runner (`node --test`).
+- **Serverless API:** Vercel Node Serverless Functions (`/api/*`, mirrored locally in `vite dev`).
+- **Styling:** Design token architecture (`--black`, `--charcoal`, `--warm-white`, `--accent-warm`, `--cream`).
+- **Testing:** Node.js native test runner (`node --test`), `@electric-sql/pglite` real PostgreSQL RLS runner, and Puppeteer Chromium E2E suites.
 
 ---
 
@@ -73,8 +79,14 @@ npm run dev
 
 ### Running Automated Tests
 ```bash
-# Runs 23 comprehensive unit tests across math, dates, crypto, and OCR abstractions
+# Ensure Vite dev server is running on port 5188 for E2E suites, then run:
 npm test
+```
+
+### Operator Doctor Verification CLI
+```bash
+node scripts/verify-doctor.js --list pending_verification
+node scripts/verify-doctor.js --approve <doctor-user-uuid> --notes "Credentials verified"
 ```
 
 ### Production Build
@@ -103,33 +115,28 @@ cp .env.example .env.local
 | `VITE_SUPABASE_URL` | Frontend (`VITE_*`) | Supabase Project URL (`https://xyz.supabase.co`). |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Frontend (`VITE_*`) | Supabase Publishable / Anon Key (safe for browser with RLS). |
 | `VITE_SUPABASE_ANON_KEY` | Frontend (`VITE_*`) | Optional alias for Supabase Anon Key. |
-| `VITE_DEMO_MODE` | Frontend (`VITE_*`) | `false` by default. When `true` and credentials missing, enables demo vault. |
 | `SUPABASE_URL` | Server-Only (`/api/*`) | Supabase Project URL for Vercel Serverless Functions. |
+| `SUPABASE_ANON_KEY` | Server-Only (`/api/*`) | Supabase Anon/Publishable Key for server-mediated Auth signups. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-Only (`/api/*`) | **Privileged Secret** (bypasses RLS). **NEVER expose to browser**. |
+| `ADMIN_VERIFICATION_SECRET` | Server-Only (`/api/*`) | Operator secret authorizing `/api/admin/doctors` verification actions. |
 | `APP_URL` | Server-Only (`/api/*`) | Base domain URL (e.g. `https://labreporthub.vercel.app`). |
 | `CRON_SECRET` | Server-Only (`/api/*`) | Bearer secret protecting `/api/cron/reminders`. |
-
-> [!NOTE]
-> **No-Credentials Safe Startup:** If Supabase credentials are not supplied, the application loads safely without throwing runtime crashes, offering a clear configuration guide and an interactive Demo Mode with synthetic test data.
 
 ---
 
 ## 5. Supabase Database & Private Storage Setup
 
-### Step 1: Execute Database Migration
-1. Navigate to your **Supabase Dashboard** -> **SQL Editor**.
-2. Run the migration file:
-   [`supabase/migrations/20261030000000_create_labreporthub_schema.sql`](file:///f:/Code/LabReportHub/supabase/migrations/20261030000000_create_labreporthub_schema.sql)
-3. This creates:
-   - 10 structured tables (`profiles`, `medical_reports`, `test_parameters`, `test_results`, `vaccine_records`, `reminders`, `notifications`, `share_links`, `share_link_reports`, `share_access_attempts`).
-   - Row Level Security (RLS) policies on all tables.
-   - User signup trigger creating initial profile rows automatically.
-   - Private storage bucket `medical-reports` (max 10 MB, allowed types: PDF, JPG, PNG) and object access policies.
+### Step 1: Execute Database Migrations
+1. Navigate to your **Supabase Dashboard** -> **SQL Editor** (or use `supabase db push`).
+2. Run both migration files in order:
+   1. [`supabase/migrations/20261030000000_create_labreporthub_schema.sql`](file:///f:/Code/LabReportHub/supabase/migrations/20261030000000_create_labreporthub_schema.sql) — 10 base patient tables, triggers, RLS policies, and `medical-reports` private bucket.
+   2. [`supabase/migrations/20261122000000_doctor_patient_workflow.sql`](file:///f:/Code/LabReportHub/supabase/migrations/20261122000000_doctor_patient_workflow.sql) — Role governance, doctor verification, patient-authorized connections, prescriptions, test referrals, review notes, audit logs, and storage hardening.
+3. For full role workflows and verification procedures, see [`docs/DOCTOR_PATIENT_WORKFLOW.md`](file:///f:/Code/LabReportHub/docs/DOCTOR_PATIENT_WORKFLOW.md).
 
 ### Step 2: Storage Bucket Verification
 - Verify `medical-reports` is **Private** (`public = false`).
-- Folders are scoped per authenticated user: `{user_id}/{record_id}/{filename}`.
-- Documents are viewed and downloaded strictly via short-lived signed URLs (`getSignedUrl`).
+- Folders are strictly scoped per owner (`{user_id}/{record_id}/{filename}`, `{patient_id}/prescriptions/{doctor_id}/{rx_id}/{filename}`, `{doctor_id}/profile/{filename}`).
+- Documents are viewed and downloaded strictly via short-lived signed URLs issued by server-verified handlers (`/api/files/signed-url`, `/api/share/verify`).
 
 ---
 
@@ -140,28 +147,26 @@ cp .env.example .env.local
 2. **Framework Preset:** Vite
 3. **Build Command:** `npm run build`
 4. **Output Directory:** `dist`
-5. Configure Environment Variables in the Vercel Project Settings:
-   - For **Production** and **Preview** environments:
-     - `VITE_SUPABASE_URL`
-     - `VITE_SUPABASE_PUBLISHABLE_KEY`
-     - `SUPABASE_URL`
-     - `SUPABASE_SERVICE_ROLE_KEY`
-     - `APP_URL` (e.g. `https://your-deployment.vercel.app`)
-     - `CRON_SECRET`
-6. `vercel.json` automatically routes client SPA requests to `/index.html` and serverless API endpoints to `/api/*`.
+5. Configure Environment Variables in Vercel Project Settings (**Production** & **Preview**):
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_PUBLISHABLE_KEY`
+   - `SUPABASE_URL`
+   - `SUPABASE_ANON_KEY`
+   - `SUPABASE_SERVICE_ROLE_KEY`
+   - `ADMIN_VERIFICATION_SECRET`
+   - `APP_URL` (e.g. `https://your-deployment.vercel.app`)
+   - `CRON_SECRET`
+6. `vercel.json` routes SPA pages to `/index.html` and Vercel serverless functions to `/api/*`.
 
 ---
 
-## 7. Automated Test Suite Summary
+## 7. Automated Test Suites
 
-Run `npm test` to verify:
+Run `npm test` (with local Vite dev server on port `5188` for browser E2E suites) to execute all suites in `tests/`:
 
-| Suite | Tests | Status | Key Verifications |
-| :--- | :---: | :---: | :--- |
-| `mathUtils.test.js` | 7 | PASS | Zero baseline safety (no division by zero), percentage shifts, unit compatibility checks, non-numeric parsing. |
-| `dateUtils.test.js` | 6 | PASS | Date-only parsing (no UTC shift), non-future check, next due date ordering, SRS lead times ('Same day', '1 day', '3 days', '1 week', '1 month'). |
-| `cryptoUtils.test.js` | 3 | PASS | 24-byte cryptographic token entropy, standard 64-char SHA-256 hex digest, PIN hashing. |
-| `shareSecurity.test.js`| 3 | PASS | Token hashing uniqueness, PIN hash verification, link expiration boundaries. |
-| `ocrProvider.test.js` | 4 | PASS | Provider abstraction contract, deterministic CBC and Lipid extraction, explicit simulated flag. |
-| **Total** | **23** | **PASS** | **All 23 tests pass cleanly.** |
+- `rlsSecurity.test.js` — Real PostgreSQL (`@electric-sql/pglite`) migration idempotency, anti-escalation triggers, anonymous isolation, patient isolation, pending/suspended doctor denial, anti-enumeration RPC restrictions, connection workflow, storage isolation, and immediate revocation.
+- `doctorWorkflow.test.js` — Doctor code generation, public doctor sanitization (no `license_number` exposure), timing-safe secret comparison, file extension/MIME/magic-byte validation, and API fail-closed auth/method guards.
+- `responsiveViewports.e2e.test.js` — Headless Chromium audit of all 25 patient, doctor-care, doctor workspace, and admin routes across 320px–1920px viewports.
+- `ocrBrowser.e2e.test.js`, `ocrValidation.test.js`, `medicalReportParser.test.js` — Real in-browser WebAssembly OCR (`tesseract.js` + `pdfjs-dist`) and candidate parsing verification with zero external uploads.
+- `noDemoReferences.test.js`, `authWorkflow.test.js`, `configValidation.test.js`, `cryptoUtils.test.js`, `csvExport.test.js`, `dataExport.test.js`, `dateUtils.test.js`, `mathUtils.test.js`, `shareSecurity.test.js`.
 

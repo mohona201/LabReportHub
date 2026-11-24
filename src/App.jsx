@@ -24,6 +24,25 @@ import SettingsPage from './pages/SettingsPage';
 import NotificationsPage from './pages/NotificationsPage';
 import EmptyStatesPage from './pages/EmptyStatesPage';
 import DesignPdfPage from './pages/DesignPdfPage';
+import PatientDoctorsPage from './pages/PatientDoctorsPage';
+import PatientPrescriptionsPage from './pages/PatientPrescriptionsPage';
+import PatientReferralsPage from './pages/PatientReferralsPage';
+import DoctorDashboardPage from './pages/DoctorDashboardPage';
+import DoctorConnectionsPage from './pages/DoctorConnectionsPage';
+import DoctorPatientsPage from './pages/DoctorPatientsPage';
+import DoctorPatientDetailPage from './pages/DoctorPatientDetailPage';
+import DoctorPrescriptionsPage from './pages/DoctorPrescriptionsPage';
+import DoctorReferralsPage from './pages/DoctorReferralsPage';
+import DoctorProfilePage from './pages/DoctorProfilePage';
+import AdminDoctorsPage from './pages/AdminDoctorsPage';
+
+function isE2EBypassActive() {
+  return (
+    import.meta.env.DEV &&
+    typeof window !== 'undefined' &&
+    (localStorage.getItem('e2e_auth') === 'true' || Boolean(window.__E2E_TEST__))
+  );
+}
 
 function ProtectedRoute({ children }) {
   const { isAuthenticated, isLoadingSession, isSupabaseConfigured } = useApp();
@@ -38,13 +57,42 @@ function ProtectedRoute({ children }) {
   }
 
   // If Supabase backend credentials are not yet configured, or running under dev automated tests, allow in-browser access
-  const isE2EBypass = import.meta.env.DEV && typeof window !== 'undefined' && (localStorage.getItem('e2e_auth') === 'true' || window.__E2E_TEST__);
-  if (!isSupabaseConfigured || isE2EBypass) {
+  if (!isSupabaseConfigured || isE2EBypassActive()) {
     return children;
   }
 
   if (!isAuthenticated) {
     return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  return children;
+}
+
+function RoleRoute({ allowedRoles, requireApprovedDoctor = false, children }) {
+  const { user, doctorProfile, isSupabaseConfigured, isLoadingData } = useApp();
+
+  if (!isSupabaseConfigured || isE2EBypassActive()) {
+    return children;
+  }
+
+  if (isLoadingData && !user) {
+    return (
+      <div style={{ minHeight: '40vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <p style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>Loading workspace...</p>
+      </div>
+    );
+  }
+
+  const role = user?.role || 'patient';
+
+  if (!allowedRoles.includes(role)) {
+    if (role === 'doctor') return <Navigate to="/doctor/dashboard" replace />;
+    if (role === 'admin') return <Navigate to="/admin/doctors" replace />;
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  if (requireApprovedDoctor && role === 'doctor' && doctorProfile?.verification_status !== 'approved') {
+    return <Navigate to="/doctor/dashboard" replace />;
   }
 
   return children;
@@ -71,21 +119,41 @@ export default function App() {
             </ProtectedRoute>
           }
         >
-          <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/upload" element={<UploadPage />} />
-          <Route path="/reports/upload" element={<UploadPage />} />
-          <Route path="/reports" element={<ReportsPage />} />
-          <Route path="/reports/:id" element={<ReportDetailsPage />} />
-          <Route path="/vaccines" element={<VaccinePage />} />
-          <Route path="/compare" element={<ComparePage />} />
-          <Route path="/compare/table" element={<CompareTableView />} />
-          <Route path="/compare/graph" element={<CompareGraphView />} />
-          <Route path="/share" element={<SharePage />} />
-          <Route path="/sharing" element={<SharePage />} />
-          <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/notifications" element={<NotificationsPage />} />
-          <Route path="/states" element={<EmptyStatesPage />} />
+          {/* Patient Core & Doctor-Care Routes */}
+          <Route path="/dashboard" element={<RoleRoute allowedRoles={['patient']}><DashboardPage /></RoleRoute>} />
+          <Route path="/upload" element={<RoleRoute allowedRoles={['patient']}><UploadPage /></RoleRoute>} />
+          <Route path="/reports/upload" element={<RoleRoute allowedRoles={['patient']}><UploadPage /></RoleRoute>} />
+          <Route path="/reports" element={<RoleRoute allowedRoles={['patient']}><ReportsPage /></RoleRoute>} />
+          <Route path="/reports/:id" element={<RoleRoute allowedRoles={['patient']}><ReportDetailsPage /></RoleRoute>} />
+          <Route path="/vaccines" element={<RoleRoute allowedRoles={['patient']}><VaccinePage /></RoleRoute>} />
+          <Route path="/compare" element={<RoleRoute allowedRoles={['patient']}><ComparePage /></RoleRoute>} />
+          <Route path="/compare/table" element={<RoleRoute allowedRoles={['patient']}><CompareTableView /></RoleRoute>} />
+          <Route path="/compare/graph" element={<RoleRoute allowedRoles={['patient']}><CompareGraphView /></RoleRoute>} />
+          <Route path="/share" element={<RoleRoute allowedRoles={['patient']}><SharePage /></RoleRoute>} />
+          <Route path="/sharing" element={<RoleRoute allowedRoles={['patient']}><SharePage /></RoleRoute>} />
+          <Route path="/profile" element={<RoleRoute allowedRoles={['patient']}><ProfilePage /></RoleRoute>} />
+          <Route path="/states" element={<RoleRoute allowedRoles={['patient']}><EmptyStatesPage /></RoleRoute>} />
+          <Route path="/doctors" element={<RoleRoute allowedRoles={['patient']}><PatientDoctorsPage /></RoleRoute>} />
+          <Route path="/prescriptions" element={<RoleRoute allowedRoles={['patient']}><PatientPrescriptionsPage /></RoleRoute>} />
+          <Route path="/referrals" element={<RoleRoute allowedRoles={['patient']}><PatientReferralsPage /></RoleRoute>} />
+
+          {/* Dedicated Doctor Routes */}
+          <Route path="/doctor" element={<Navigate to="/doctor/dashboard" replace />} />
+          <Route path="/doctor/dashboard" element={<RoleRoute allowedRoles={['doctor']}><DoctorDashboardPage /></RoleRoute>} />
+          <Route path="/doctor/profile" element={<RoleRoute allowedRoles={['doctor']}><DoctorProfilePage /></RoleRoute>} />
+          <Route path="/doctor/patients" element={<RoleRoute allowedRoles={['doctor']} requireApprovedDoctor><DoctorPatientsPage /></RoleRoute>} />
+          <Route path="/doctor/patients/:patientId" element={<RoleRoute allowedRoles={['doctor']} requireApprovedDoctor><DoctorPatientDetailPage /></RoleRoute>} />
+          <Route path="/doctor/connections" element={<RoleRoute allowedRoles={['doctor']} requireApprovedDoctor><DoctorConnectionsPage /></RoleRoute>} />
+          <Route path="/doctor/prescriptions" element={<RoleRoute allowedRoles={['doctor']} requireApprovedDoctor><DoctorPrescriptionsPage /></RoleRoute>} />
+          <Route path="/doctor/referrals" element={<RoleRoute allowedRoles={['doctor']} requireApprovedDoctor><DoctorReferralsPage /></RoleRoute>} />
+
+          {/* Administrator Verification Route */}
+          <Route path="/admin" element={<Navigate to="/admin/doctors" replace />} />
+          <Route path="/admin/doctors" element={<RoleRoute allowedRoles={['admin']}><AdminDoctorsPage /></RoleRoute>} />
+
+          {/* Multi-role Shared Routes */}
+          <Route path="/settings" element={<RoleRoute allowedRoles={['patient', 'doctor', 'admin']}><SettingsPage /></RoleRoute>} />
+          <Route path="/notifications" element={<RoleRoute allowedRoles={['patient', 'doctor', 'admin']}><NotificationsPage /></RoleRoute>} />
         </Route>
 
         {/* Dedicated Print-Ready 15-Page PDF Route */}

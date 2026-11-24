@@ -1,5 +1,22 @@
 import { getServiceRoleClient } from '../_lib/supabaseServer.js';
 
+async function collectAllUserStoragePaths(storageBucket, prefix) {
+  const paths = [];
+  const { data: items, error } = await storageBucket.list(prefix, { limit: 1000 });
+  if (error || !items) return paths;
+
+  for (const item of items) {
+    const fullPath = `${prefix}/${item.name}`;
+    if (item.id === null) {
+      const nested = await collectAllUserStoragePaths(storageBucket, fullPath);
+      paths.push(...nested);
+    } else {
+      paths.push(fullPath);
+    }
+  }
+  return paths;
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method Not Allowed' });
@@ -23,16 +40,12 @@ export default async function handler(req, res) {
 
     const userId = user.id;
 
-    // 2. Clean up private storage files belonging to this user
+    // 2. Clean up private storage files belonging to this user recursively
     try {
-      const { data: files } = await supabase.storage
-        .from('medical-reports')
-        .list(userId);
-
-      if (files && files.length > 0) {
-        // Find nested files/directories
-        const pathsToDelete = files.map(f => `${userId}/${f.name}`);
-        await supabase.storage.from('medical-reports').remove(pathsToDelete);
+      const bucket = supabase.storage.from('medical-reports');
+      const pathsToDelete = await collectAllUserStoragePaths(bucket, userId);
+      if (pathsToDelete.length > 0) {
+        await bucket.remove(pathsToDelete);
       }
     } catch (storageErr) {
       console.warn('Storage cleanup warning:', storageErr.message);
@@ -53,4 +66,3 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'Failed to complete account deletion.' });
   }
 }
-

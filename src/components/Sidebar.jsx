@@ -13,16 +13,33 @@ import {
   HelpCircle,
   Printer,
   Syringe,
-  X
+  X,
+  Stethoscope,
+  Users,
+  UserPlus,
+  ClipboardList,
+  FilePlus2,
+  ShieldCheck,
+  Lock
 } from 'lucide-react';
 import BrandLogo from './BrandLogo';
 import { useApp } from '../context/AppContext';
 
 export default function Sidebar({ isOpen = false, onClose = () => {} }) {
-  const { user, unreadCount, logout, showToast } = useApp();
+  const {
+    user,
+    doctorProfile,
+    connections,
+    referrals,
+    unreadCount,
+    logout,
+    showToast
+  } = useApp();
   const navigate = useNavigate();
 
-  // Close sidebar on Escape key when open
+  const role = user?.role || 'patient';
+  const isApprovedDoctor = role === 'doctor' && doctorProfile?.verification_status === 'approved';
+
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e) => {
@@ -43,17 +60,108 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
     showToast('LabReportHub Support: support@labreporthub.edu | Department of CSE Capstone', 'info', 5000);
   };
 
-  const navItems = [
-    { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
-    { label: 'My Reports', path: '/reports', icon: FileText },
-    { label: 'Vaccine Records', path: '/vaccines', icon: Syringe },
-    { label: 'Compare Reports', path: '/compare', icon: GitCompare },
-    { label: 'Share Reports', path: '/share', icon: Share2 },
-    { label: 'Notifications', path: '/notifications', icon: Bell, badge: unreadCount > 0 ? unreadCount : null },
-    { label: 'Profile', path: '/profile', icon: User },
-    { label: 'Settings', path: '/settings', icon: Settings },
-    { label: 'System States', path: '/states', icon: AlertOctagon }
-  ];
+  const pendingPatientInvites = (connections || []).filter(
+    c => c.status === 'pending' && c.requestedBy === 'doctor'
+  ).length;
+  const pendingPatientReferrals = (referrals || []).filter(r => r.status === 'pending').length;
+
+  const pendingDoctorRequests = (connections || []).filter(
+    c => c.status === 'pending' && c.requestedBy === 'patient'
+  ).length;
+  const uploadedDoctorReferrals = (referrals || []).filter(r => r.status === 'result_uploaded').length;
+
+  let navSections = [];
+
+  if (role === 'doctor') {
+    navSections = [
+      {
+        heading: 'Clinical Workspace',
+        items: [
+          { label: 'Overview', path: '/doctor/dashboard', icon: LayoutDashboard },
+          { label: 'My Patients', path: '/doctor/patients', icon: Users, locked: !isApprovedDoctor },
+          {
+            label: 'Connection Requests',
+            path: '/doctor/connections',
+            icon: UserPlus,
+            badge: isApprovedDoctor && pendingDoctorRequests > 0 ? pendingDoctorRequests : null,
+            locked: !isApprovedDoctor
+          },
+          { label: 'Prescriptions', path: '/doctor/prescriptions', icon: FilePlus2, locked: !isApprovedDoctor },
+          {
+            label: 'Test Referrals',
+            path: '/doctor/referrals',
+            icon: ClipboardList,
+            badge: isApprovedDoctor && uploadedDoctorReferrals > 0 ? uploadedDoctorReferrals : null,
+            locked: !isApprovedDoctor
+          }
+        ]
+      },
+      {
+        heading: 'Account',
+        items: [
+          { label: 'Notifications', path: '/notifications', icon: Bell, badge: unreadCount > 0 ? unreadCount : null },
+          { label: 'Professional Profile', path: '/doctor/profile', icon: Stethoscope },
+          { label: 'Settings', path: '/settings', icon: Settings }
+        ]
+      }
+    ];
+  } else if (role === 'admin') {
+    navSections = [
+      {
+        heading: 'Administration',
+        items: [
+          { label: 'Doctor Verification', path: '/admin/doctors', icon: ShieldCheck }
+        ]
+      },
+      {
+        heading: 'Account',
+        items: [
+          { label: 'Notifications', path: '/notifications', icon: Bell, badge: unreadCount > 0 ? unreadCount : null },
+          { label: 'Settings', path: '/settings', icon: Settings }
+        ]
+      }
+    ];
+  } else {
+    navSections = [
+      {
+        heading: 'Health Records',
+        items: [
+          { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
+          { label: 'My Reports', path: '/reports', icon: FileText },
+          { label: 'Compare Reports', path: '/compare', icon: GitCompare },
+          { label: 'Vaccine Records', path: '/vaccines', icon: Syringe }
+        ]
+      },
+      {
+        heading: 'Doctor Care',
+        items: [
+          {
+            label: 'My Doctors',
+            path: '/doctors',
+            icon: Stethoscope,
+            badge: pendingPatientInvites > 0 ? pendingPatientInvites : null
+          },
+          { label: 'Prescriptions', path: '/prescriptions', icon: FilePlus2 },
+          {
+            label: 'Requested Tests',
+            path: '/referrals',
+            icon: ClipboardList,
+            badge: pendingPatientReferrals > 0 ? pendingPatientReferrals : null
+          }
+        ]
+      },
+      {
+        heading: 'Account',
+        items: [
+          { label: 'Notifications', path: '/notifications', icon: Bell, badge: unreadCount > 0 ? unreadCount : null },
+          { label: 'Share Reports', path: '/share', icon: Share2 },
+          { label: 'Profile', path: '/profile', icon: User },
+          { label: 'Settings', path: '/settings', icon: Settings },
+          { label: 'System States', path: '/states', icon: AlertOctagon }
+        ]
+      }
+    ];
+  }
 
   return (
     <aside
@@ -89,7 +197,6 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
         }}
       >
         <BrandLogo size="medium" theme="dark" />
-        {/* Mobile close button with 44px tap target */}
         <button
           className="mobile-close-btn"
           onClick={onClose}
@@ -115,100 +222,107 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
       <nav
         style={{
           flex: 1,
-          padding: '16px 12px',
+          padding: '12px 12px',
           display: 'flex',
           flexDirection: 'column',
-          gap: '4px'
+          gap: '12px'
         }}
       >
-        <div
-          style={{
-            fontSize: '11px',
-            fontWeight: 700,
-            color: '#6E6E6E',
-            textTransform: 'uppercase',
-            letterSpacing: '0.08em',
-            padding: '4px 12px 8px 12px'
-          }}
-        >
-          Menu
-        </div>
+        {navSections.map((section) => (
+          <div key={section.heading} style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+            <div
+              style={{
+                fontSize: '10.5px',
+                fontWeight: 700,
+                color: '#6E6E6E',
+                textTransform: 'uppercase',
+                letterSpacing: '0.08em',
+                padding: '4px 12px 6px 12px'
+              }}
+            >
+              {section.heading}
+            </div>
 
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          return (
+            {section.items.map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.path}
+                  to={item.locked ? '/doctor/dashboard' : item.path}
+                  onClick={onClose}
+                  style={({ isActive }) => ({
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '9px 14px',
+                    minHeight: '44px',
+                    borderRadius: 'var(--radius-md)',
+                    textDecoration: 'none',
+                    fontSize: '13.5px',
+                    fontWeight: isActive && !item.locked ? 600 : 500,
+                    color: item.locked ? '#666666' : isActive ? '#FFFFFF' : '#A8A8A8',
+                    backgroundColor: isActive && !item.locked ? 'rgba(212, 106, 31, 0.12)' : 'transparent',
+                    borderLeft: isActive && !item.locked ? '3px solid #D46A1F' : '3px solid transparent',
+                    transition: 'all 0.15s ease'
+                  })}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '11px' }}>
+                    <Icon size={17} strokeWidth={2.1} />
+                    <span>{item.label}</span>
+                  </div>
+                  {item.locked ? (
+                    <Lock size={13} color="#666666" />
+                  ) : item.badge ? (
+                    <span
+                      style={{
+                        backgroundColor: '#D46A1F',
+                        color: '#FFFFFF',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        padding: '2px 7px',
+                        borderRadius: 'var(--radius-full)'
+                      }}
+                    >
+                      {item.badge}
+                    </span>
+                  ) : null}
+                </NavLink>
+              );
+            })}
+          </div>
+        ))}
+
+        {role === 'patient' && (
+          <div style={{ marginTop: '8px', paddingTop: '12px', borderTop: '1px solid #222222' }}>
             <NavLink
-              key={item.path}
-              to={item.path}
+              to="/design-pdf"
+              target="_blank"
+              rel="noopener noreferrer"
               onClick={onClose}
-              style={({ isActive }) => ({
+              style={{
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'space-between',
+                gap: '11px',
                 padding: '10px 14px',
                 minHeight: '44px',
                 borderRadius: 'var(--radius-md)',
                 textDecoration: 'none',
-                fontSize: '13.5px',
-                fontWeight: isActive ? 600 : 500,
-                color: isActive ? '#FFFFFF' : '#A8A8A8',
-                backgroundColor: isActive ? 'rgba(212, 106, 31, 0.12)' : 'transparent',
-                borderLeft: isActive ? '3px solid #D46A1F' : '3px solid transparent',
+                fontSize: '13px',
+                fontWeight: 600,
+                color: '#E8F1EB',
+                backgroundColor: 'rgba(57, 115, 90, 0.18)',
+                border: '1px solid rgba(57, 115, 90, 0.4)',
                 transition: 'all 0.15s ease'
-              })}
+              }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '11px' }}>
-                <Icon size={18} strokeWidth={2.1} />
-                <span>{item.label}</span>
+              <Printer size={16} strokeWidth={2.2} color="#5BAA86" />
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                <span style={{ color: '#FFFFFF' }}>15-Page PDF Export</span>
+                <span style={{ fontSize: '10px', color: '#97D5B6', fontWeight: 500 }}>Print / A4 Presentation</span>
               </div>
-              {item.badge && (
-                <span
-                  style={{
-                    backgroundColor: '#D46A1F',
-                    color: '#FFFFFF',
-                    fontSize: '11px',
-                    fontWeight: 700,
-                    padding: '2px 7px',
-                    borderRadius: 'var(--radius-full)'
-                  }}
-                >
-                  {item.badge}
-                </span>
-              )}
             </NavLink>
-          );
-        })}
-
-        {/* Presentation PDF direct link */}
-        <div style={{ marginTop: '16px', paddingTop: '14px', borderTop: '1px solid #222222' }}>
-          <NavLink
-            to="/design-pdf"
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={onClose}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '11px',
-              padding: '10px 14px',
-              minHeight: '44px',
-              borderRadius: 'var(--radius-md)',
-              textDecoration: 'none',
-              fontSize: '13px',
-              fontWeight: 600,
-              color: '#E8F1EB',
-              backgroundColor: 'rgba(57, 115, 90, 0.18)',
-              border: '1px solid rgba(57, 115, 90, 0.4)',
-              transition: 'all 0.15s ease'
-            }}
-          >
-            <Printer size={16} strokeWidth={2.2} color="#5BAA86" />
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <span style={{ color: '#FFFFFF' }}>15-Page PDF Export</span>
-              <span style={{ fontSize: '10px', color: '#97D5B6', fontWeight: 500 }}>Print / A4 Presentation</span>
-            </div>
-          </NavLink>
-        </div>
+          </div>
+        )}
       </nav>
 
       {/* User Section & Bottom Actions */}
@@ -223,7 +337,6 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
           flexShrink: 0
         }}
       >
-        {/* User Mini Profile */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <div
             style={{
@@ -241,7 +354,7 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
               flexShrink: 0
             }}
           >
-            {user?.initials || 'PT'}
+            {user?.initials || (role === 'doctor' ? 'DR' : 'PT')}
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
             <span
@@ -254,7 +367,7 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
                 overflow: 'hidden'
               }}
             >
-              {user?.name || 'Patient'}
+              {user?.name || (role === 'doctor' ? 'Doctor' : 'Patient')}
             </span>
             <span
               style={{
@@ -265,12 +378,15 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
                 overflow: 'hidden'
               }}
             >
-              {user?.email || 'patient@example.com'}
+              {role === 'doctor'
+                ? `${doctorProfile?.doctor_code || 'Doctor Account'}`
+                : role === 'admin'
+                  ? 'Administrator'
+                  : (user?.email || 'patient@example.com')}
             </span>
           </div>
         </div>
 
-        {/* Footer controls: Support & Logout with touch targets */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '2px' }}>
           <button
             onClick={handleSupportClick}

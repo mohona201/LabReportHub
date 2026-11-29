@@ -70,25 +70,53 @@ export default function LoginPage() {
 
     try {
       const authResult = await authService.signIn({ email: email.trim(), password });
-      setIsAuthenticated(true);
-      showToast('Signed in successfully to LabReportHub.', 'success');
 
       let role = 'patient';
+      let mustChangePassword = Boolean(authResult?.user?.app_metadata?.must_change_password);
+      let accountStatus = 'active';
       if (authResult?.user?.id) {
         const prof = await profileService.getProfile(authResult.user.id).catch(() => null);
         role = prof?.role || 'patient';
+        accountStatus = prof?.account_status || 'active';
+        mustChangePassword = mustChangePassword || Boolean(prof?.must_change_password);
       }
+
+      if (accountStatus !== 'active') {
+        await authService.signOut().catch(() => {});
+        setIsAuthenticated(false);
+        setErrorMessage(`Your account is currently ${accountStatus}. Please contact an administrator.`);
+        showToast('Account access restricted.', 'error');
+        return;
+      }
+
+      setIsAuthenticated(true);
+      showToast('Signed in successfully to LabReportHub.', 'success');
 
       const requestedPath = location.state?.from?.pathname;
       if (role === 'doctor') {
         const safeDocRedirect = requestedPath && requestedPath.startsWith('/doctor') ? requestedPath : '/doctor/dashboard';
         navigate(safeDocRedirect);
+      } else if (role === 'diagnostic_center') {
+        const safeDcRedirect = requestedPath && requestedPath.startsWith('/diagnostic-center') ? requestedPath : '/diagnostic-center/dashboard';
+        navigate(safeDcRedirect);
       } else if (role === 'admin') {
-        navigate('/admin/doctors');
+        if (mustChangePassword) {
+          navigate('/admin/change-password');
+        } else {
+          const safeAdminRedirect =
+            requestedPath && requestedPath.startsWith('/admin') && requestedPath !== '/admin/change-password'
+              ? requestedPath
+              : '/admin/dashboard';
+          navigate(safeAdminRedirect);
+        }
       } else {
-        const safePatientRedirect = requestedPath && !requestedPath.startsWith('/doctor') && !requestedPath.startsWith('/admin')
-          ? requestedPath
-          : '/dashboard';
+        const safePatientRedirect =
+          requestedPath &&
+          !requestedPath.startsWith('/doctor') &&
+          !requestedPath.startsWith('/diagnostic-center') &&
+          !requestedPath.startsWith('/admin')
+            ? requestedPath
+            : '/dashboard';
         navigate(safePatientRedirect);
       }
     } catch (err) {

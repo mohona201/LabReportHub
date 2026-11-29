@@ -3,18 +3,24 @@ import assert from 'node:assert/strict';
 
 import {
   ApiError,
+  generateDiagnosticCenterCode,
   generateDoctorCode,
   getBearerToken,
   isValidUuid,
+  requireActiveAdmin,
+  sanitizeDiagnosticCenterPublicInfo,
   sanitizeDoctorPublicInfo,
   timingSafeCompare
 } from '../api/_lib/authHelpers.js';
 import doctorHandler from '../api/doctor/index.js';
+import diagnosticCenterHandler from '../api/diagnostic-center/index.js';
+import diagnosticOrdersHandler from '../api/diagnostic-orders/index.js';
 import connectionsHandler from '../api/connections/index.js';
 import prescriptionsHandler from '../api/prescriptions/index.js';
 import referralsHandler from '../api/referrals/index.js';
 import signedUrlHandler from '../api/files/signed-url.js';
-import adminDoctorsHandler from '../api/admin/doctors.js';
+import adminDoctorsHandler from '../api/_lib/adminDoctorsHandler.js';
+import adminPlatformHandler from '../api/admin/platform.js';
 import { detectSignature, validateDocumentFile } from '../src/services/ocr/imagePreprocessor.js';
 import deleteAccountHandler from '../api/user/delete-account.js';
 import { profileService } from '../src/services/profileService.js';
@@ -315,5 +321,149 @@ test('Missing-Profile Recovery (profileService.ensureProfileExists) Security & I
       /Unauthorized: cannot create or access another user profile/
     );
     assert.equal(stubMismatch.upsertCalls, 0);
+  });
+});
+
+test('Diagnostic Center API Helpers, Role Boundaries & Input Validation', async (t) => {
+  await t.test('1. generateDiagnosticCenterCode generates unique unambiguous DC- codes', () => {
+    const seen = new Set();
+    for (let i = 0; i < 50; i++) {
+      const code = generateDiagnosticCenterCode();
+      assert.match(code, /^DC-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/);
+      assert.ok(!/[01IO]/.test(code.slice(3)), `Code should not contain ambiguous chars: ${code}`);
+      seen.add(code);
+    }
+    assert.equal(seen.size, 50);
+  });
+
+  await t.test('2. sanitizeDiagnosticCenterPublicInfo strips private registration & verification audit metadata', () => {
+    const raw = {
+      user_id: '99999999-9999-4999-8999-999999999999',
+      center_code: 'DC-APEX2345',
+      center_name: 'Apex Clinical Diagnostics',
+      registration_number: 'GOV-SENSITIVE-REG-991',
+      address: '12 Lab Road',
+      city: 'Dhaka',
+      country: 'Bangladesh',
+      phone: '+880-1711-000111',
+      contact_email: 'frontdesk@apex.example',
+      operating_hours: '08:00 - 22:00',
+      accreditation: 'ISO 15189',
+      description: 'Hematology & Biochemistry',
+      verification_status: 'approved',
+      verified_by: '77777777-7777-4777-8777-777777777777',
+      verification_notes: 'Internal admin memo'
+    };
+
+    const sanitized = sanitizeDiagnosticCenterPublicInfo(raw);
+    assert.equal(sanitized.centerCode, 'DC-APEX2345');
+    assert.equal(sanitized.centerName, 'Apex Clinical Diagnostics');
+    assert.equal(sanitized.accreditation, 'ISO 15189');
+    assert.equal('registration_number' in sanitized, false);
+    assert.equal('registrationNumber' in sanitized, false);
+    assert.equal('verified_by' in sanitized, false);
+    assert.equal('verification_notes' in sanitized, false);
+  });
+
+  await t.test('3. Diagnostic center & orders endpoints enforce HTTP methods (405), auth (401), and registration validation (400)', async () => {
+    // Unsupported methods return 405
+    for (const [handler, method] of [
+      [diagnosticCenterHandler, 'DELETE'],
+      [diagnosticOrdersHandler, 'PUT'],
+      [diagnosticOrdersHandler, 'DELETE']
+    ]) {
+      const { req, res } = createMockReqRes({ method });
+      await handler(req, res);
+      assert.equal(res.statusCode, 405);
+    }
+
+    // Protected routes reject unauthenticated callers with 401 fail-closed
+    for (const [handler, method, body] of [
+      [diagnosticCenterHandler, 'GET', null],
+      [diagnosticCenterHandler, 'PATCH', { centerName: 'Hijacked' }],
+      [diagnosticCenterHandler, 'POST', { action: 'create_patient', fullName: 'Walkin' }],
+      [diagnosticOrdersHandler, 'GET', null],
+      [diagnosticOrdersHandler, 'POST', { action: 'record_payment', amount: 100 }]
+    ]) {
+      const { req, res } = createMockReqRes({ method, body });
+      await handler(req, res);
+      assert.equal(res.statusCode, 401);
+      assert.match(res.payload.error, /Authentication required/);
+    }
+
+    // Incomplete facility registration returns 400
+    {
+      const { req, res } = createMockReqRes({
+        method: 'POST',
+        body: {
+          action: 'register',
+          email: 'center@example.com',
+          password: 'password123',
+          centerName: 'Incomplete Center'
+        }
+      });
+      await diagnosticCenterHandler(req, res);
+      assert.equal(res.statusCode, 400);
+      assert.match(res.payload.error, /required diagnostic center registration/i);
+    }
+
+    // Admin entity verification also rejects unauthenticated / wrong secret requests cleanly
+    const prevSecret = process.env.ADMIN_VERIFICATION_SECRET;
+    process.env.ADMIN_VERIFICATION_SECRET = 'configured-test-dc-admin-secret';
+    try {
+      const { req, res } = createMockReqRes({
+        method: 'POST',
+        headers: { 'x-admin-secret': 'wrong-secret' },
+        body: { entityType: 'diagnostic_center', targetUserId: '99999999-9999-4999-8999-999999999999', action: 'approve' }
+      });
+      await adminDoctorsHandler(req, res);
+      assert.equal(res.statusCode, 401);
+    } finally {
+      if (prevSecret === undefined) {
+        delete process.env.ADMIN_VERIFICATION_SECRET;
+      } else {
+        process.env.ADMIN_VERIFICATION_SECRET = prevSecret;
+      }
+    }
+  });
+});
+
+test('Administrator Platform Auth & API Boundary Checks', async (t) => {
+  await t.test('1. Admin platform endpoint enforces allowed HTTP methods (405)', async () => {
+    for (const method of ['PUT', 'PATCH', 'DELETE']) {
+      const { req, res } = createMockReqRes({ method });
+      await adminPlatformHandler(req, res);
+      assert.equal(res.statusCode, 405);
+    }
+  });
+
+  await t.test('2. Admin platform GET/POST and requireActiveAdmin reject unauthenticated callers (401)', async () => {
+    for (const [method, query, body] of [
+      ['GET', { resource: 'dashboard' }, null],
+      ['GET', { resource: 'users' }, null],
+      ['POST', {}, { action: 'create_user', email: 'rogue@example.com' }],
+      ['POST', {}, { action: 'delete_user', userId: '99999999-9999-4999-8999-999999999999' }],
+      ['POST', {}, { action: 'complete_first_password_change', currentPassword: 'a', newPassword: 'Password123' }]
+    ]) {
+      const { req, res } = createMockReqRes({ method, query, body });
+      await adminPlatformHandler(req, res);
+      assert.equal(res.statusCode, 401);
+      assert.match(res.payload.error, /Authentication required/);
+    }
+
+    await assert.rejects(
+      requireActiveAdmin({ headers: {} }),
+      (err) => err instanceof ApiError && err.status === 401
+    );
+  });
+
+  await t.test('3. Consolidated /api/admin/platform?__scope=doctors preserves doctor verification boundaries', async () => {
+    const { req, res } = createMockReqRes({
+      method: 'GET',
+      query: { __scope: 'doctors' },
+      headers: { 'x-admin-secret': 'wrong-secret' }
+    });
+    await adminPlatformHandler(req, res);
+    assert.equal(res.statusCode, 401);
   });
 });

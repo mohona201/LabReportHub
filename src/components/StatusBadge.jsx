@@ -3,9 +3,13 @@ import { CheckCircle2, AlertCircle, Clock, FileText, XCircle, ShieldAlert } from
 
 export default function StatusBadge({ status = 'Normal', size = 'sm' }) {
   const norm = String(status).toLowerCase();
-  const displayLabel = String(status)
+  let displayLabel = String(status)
     .replace(/_/g, ' ')
     .replace(/\b\w/g, c => c.toUpperCase());
+
+  if (norm === 'result_uploaded' || norm === 'result uploaded') {
+    displayLabel = 'Report Uploaded';
+  }
 
   let type = 'normal';
   let Icon = CheckCircle2;
@@ -17,7 +21,9 @@ export default function StatusBadge({ status = 'Normal', size = 'sm' }) {
     norm === 'success' ||
     norm === 'approved' ||
     norm === 'active' ||
-    norm === 'completed'
+    norm === 'completed' ||
+    norm === 'fully_paid' ||
+    norm === 'fully paid'
   ) {
     type = 'normal';
     Icon = CheckCircle2;
@@ -26,11 +32,16 @@ export default function StatusBadge({ status = 'Normal', size = 'sm' }) {
     norm.includes('insufficient') ||
     norm.includes('attention') ||
     norm.includes('low') ||
-    norm.includes('pending')
+    norm.includes('pending') ||
+    norm === 'partially_paid' ||
+    norm === 'partially paid' ||
+    norm === 'accepted' ||
+    norm === 'in_progress' ||
+    norm === 'in progress'
   ) {
     type = 'attention';
     Icon = Clock;
-  } else if (norm === 'result_uploaded' || norm === 'result uploaded') {
+  } else if (norm === 'result_uploaded' || norm === 'result uploaded' || norm === 'report_uploaded' || norm === 'report uploaded') {
     type = 'orange';
     Icon = FileText;
   } else if (
@@ -38,6 +49,7 @@ export default function StatusBadge({ status = 'Normal', size = 'sm' }) {
     norm.includes('critical') ||
     norm.includes('failed') ||
     norm.includes('error') ||
+    norm === 'unpaid' ||
     norm === 'rejected' ||
     norm === 'suspended' ||
     norm === 'revoked' ||

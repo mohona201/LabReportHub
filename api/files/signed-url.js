@@ -2,6 +2,7 @@ import {
   ApiError,
   isValidUuid,
   requireActiveConnection,
+  requireApprovedDiagnosticCenter,
   requireAuthenticatedUser,
   sendJsonError,
   signStoragePath,
@@ -79,7 +80,88 @@ export default async function handler(req, res) {
         return res.status(200).json({ signedUrl, expiresIn: TTL_SECONDS });
       }
 
+      if (profile?.role === 'admin' && !profile?.must_change_password && user?.app_metadata?.must_change_password !== true) {
+        const signedUrl = await signStoragePath(supabase, filePath, TTL_SECONDS, downloadFileName);
+        await writeAuditLog(supabase, {
+          actorId: user.id,
+          actorRole: 'admin',
+          action: 'signed_url_issued',
+          entityType: 'prescription',
+          entityId: rx.id,
+          patientId: rx.patient_id,
+          doctorId: rx.doctor_id
+        });
+        return res.status(200).json({ signedUrl, expiresIn: TTL_SECONDS });
+      }
+
       throw new ApiError(403, 'You are not authorized to access this prescription.');
+    }
+
+    if (kind === 'diagnostic' || subFolder === 'diagnostic') {
+      const centerFolderId = segments[2];
+      const orderFolderId = segments[3];
+      if (!isValidUuid(centerFolderId) || !isValidUuid(orderFolderId)) {
+        throw new ApiError(400, 'Invalid diagnostic file path structure.');
+      }
+
+      const { data: orderRow } = await supabase
+        .from('diagnostic_test_orders')
+        .select('id, center_user_id, patient_id, payment_status')
+        .eq('id', orderFolderId)
+        .maybeSingle();
+
+      if (!orderRow || orderRow.patient_id !== ownerFolder || orderRow.center_user_id !== centerFolderId) {
+        throw new ApiError(404, 'Diagnostic order document not found.');
+      }
+
+      if (orderRow.patient_id === user.id) {
+        const signedUrl = await signStoragePath(supabase, filePath, TTL_SECONDS, downloadFileName);
+        return res.status(200).json({ signedUrl, expiresIn: TTL_SECONDS });
+      }
+
+      if (profile?.role === 'diagnostic_center' && orderRow.center_user_id === user.id) {
+        await requireApprovedDiagnosticCenter(req);
+        const signedUrl = await signStoragePath(supabase, filePath, TTL_SECONDS, downloadFileName);
+        await writeAuditLog(supabase, {
+          actorId: user.id,
+          actorRole: 'diagnostic_center',
+          action: 'signed_url_issued',
+          entityType: 'diagnostic_report',
+          entityId: orderRow.id,
+          patientId: orderRow.patient_id
+        });
+        return res.status(200).json({ signedUrl, expiresIn: TTL_SECONDS });
+      }
+
+      if (profile?.role === 'doctor') {
+        await requireActiveConnection(supabase, user.id, orderRow.patient_id);
+        const signedUrl = await signStoragePath(supabase, filePath, TTL_SECONDS, downloadFileName);
+        await writeAuditLog(supabase, {
+          actorId: user.id,
+          actorRole: 'doctor',
+          action: 'signed_url_issued',
+          entityType: 'diagnostic_report',
+          entityId: orderRow.id,
+          patientId: orderRow.patient_id,
+          doctorId: user.id
+        });
+        return res.status(200).json({ signedUrl, expiresIn: TTL_SECONDS });
+      }
+
+      if (profile?.role === 'admin' && !profile?.must_change_password && user?.app_metadata?.must_change_password !== true) {
+        const signedUrl = await signStoragePath(supabase, filePath, TTL_SECONDS, downloadFileName);
+        await writeAuditLog(supabase, {
+          actorId: user.id,
+          actorRole: 'admin',
+          action: 'signed_url_issued',
+          entityType: 'diagnostic_report',
+          entityId: orderRow.id,
+          patientId: orderRow.patient_id
+        });
+        return res.status(200).json({ signedUrl, expiresIn: TTL_SECONDS });
+      }
+
+      throw new ApiError(403, 'Not authorized to access this diagnostic report.');
     }
 
     // Patient medical report or vaccine attachment
@@ -98,6 +180,18 @@ export default async function handler(req, res) {
         entityType: 'medical_document',
         patientId: ownerFolder,
         doctorId: user.id
+      });
+      return res.status(200).json({ signedUrl, expiresIn: TTL_SECONDS });
+    }
+
+    if (profile?.role === 'admin' && !profile?.must_change_password && user?.app_metadata?.must_change_password !== true) {
+      const signedUrl = await signStoragePath(supabase, filePath, TTL_SECONDS, downloadFileName);
+      await writeAuditLog(supabase, {
+        actorId: user.id,
+        actorRole: 'admin',
+        action: 'signed_url_issued',
+        entityType: 'medical_document',
+        patientId: ownerFolder
       });
       return res.status(200).json({ signedUrl, expiresIn: TTL_SECONDS });
     }

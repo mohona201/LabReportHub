@@ -28,8 +28,17 @@ import SkeletonLoader from '../components/animations/SkeletonLoader';
 import { useApp } from '../context/AppContext';
 
 export default function DashboardPage() {
-  const { user, reports, vaccines, reminders, isLoadingData } = useApp();
+  const { user, reports, vaccines, reminders, referrals, diagnosticOrders, isLoadingData } = useApp();
   const navigate = useNavigate();
+
+  const openReferralsCount = (referrals || []).filter(r => !['completed', 'cancelled'].includes(r.status)).length;
+  const awaitingCenterCount = (referrals || []).filter(
+    r => ['pending', 'accepted'].includes(r.status) && !r.diagnostic_center_id
+  ).length;
+  const pendingOrders = (diagnosticOrders || []).filter(
+    o => o.order_status !== 'cancelled' && Number(o.due_amount) > 0
+  );
+  const outstandingDueTotal = pendingOrders.reduce((sum, o) => sum + Number(o.due_amount || 0), 0);
 
   // Distinct categories count
   const testCategories = Array.from(new Set(reports.map(r => r.category || r.shortName).filter(Boolean)));
@@ -135,6 +144,44 @@ export default function DashboardPage() {
           isLoading={isLoadingData}
         />
       </div>
+
+      {/* Active Doctor Referrals & Diagnostic Billing Banner */}
+      {(openReferralsCount > 0 || pendingOrders.length > 0) && (
+        <div
+          className="card"
+          style={{
+            padding: '12px 16px',
+            backgroundColor: 'var(--cream-light)',
+            border: '1px solid var(--cream-border)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '10px'
+          }}
+        >
+          <div style={{ fontSize: '13px', color: 'var(--charcoal)' }}>
+            <strong>Diagnostic Referrals &amp; Billing:</strong>{' '}
+            {openReferralsCount > 0 && (
+              <span>
+                {openReferralsCount} active test referral{openReferralsCount > 1 ? 's' : ''}
+                {awaitingCenterCount > 0 ? ` (${awaitingCenterCount} awaiting Diagnostic Center selection)` : ''}
+              </span>
+            )}
+            {openReferralsCount > 0 && pendingOrders.length > 0 && ' • '}
+            {pendingOrders.length > 0 && (
+              <span>
+                {pendingOrders.length} active diagnostic order{pendingOrders.length > 1 ? 's' : ''} (Due:{' '}
+                <strong>{outstandingDueTotal.toFixed(2)}</strong>)
+              </span>
+            )}
+          </div>
+          <Link to="/referrals" className="btn btn-brand btn-sm" style={{ gap: '6px' }}>
+            <span>Open Test Referrals</span>
+            <ArrowRight size={13} />
+          </Link>
+        </div>
+      )}
 
       {/* UPCOMING HEALTH REMINDERS SECTION */}
       <div

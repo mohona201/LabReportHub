@@ -7,7 +7,7 @@
 [![Vercel](https://img.shields.io/badge/Deploy-Vercel-black?logo=vercel)](https://vercel.com/)
 [![Tests](https://img.shields.io/badge/Tests-Unit%20%2B%20RLS%20%2B%20E2E-brightgreen)]()
 
-> **Authoritative Specification:** Guided by `LabReportHub_Consolidated_SRS.pdf`, [`docs/DOCTOR_PATIENT_WORKFLOW.md`](file:///f:/Code/LabReportHub/docs/DOCTOR_PATIENT_WORKFLOW.md), and principles of ISO/IEC/IEEE 29148:2018.
+> **Authoritative Specification:** Guided by `LabReportHub_Consolidated_SRS.pdf`, [`docs/DOCTOR_PATIENT_WORKFLOW.md`](file:///f:/Code/LabReportHub/docs/DOCTOR_PATIENT_WORKFLOW.md), [`docs/DIAGNOSTIC_CENTER_WORKFLOW.md`](file:///f:/Code/LabReportHub/docs/DIAGNOSTIC_CENTER_WORKFLOW.md), and principles of ISO/IEC/IEEE 29148:2018.
 
 ---
 
@@ -25,24 +25,26 @@
 
 ```
 [ Client Browser (React 18 + Vite SPA) ]
-   ├── Role-Aware Portals: Patient Workspace, Doctor Workspace (/doctor/*), Admin Verification (/admin/doctors)
+   ├── Role-Aware Portals: Patient Workspace, Doctor Workspace (/doctor/*), Diagnostic Center Workspace (/diagnostic-center/*), Admin Portal (/admin/*)
    ├── Responsive Viewport: Desktop Sidebar / Mobile Drawer (320px–1920px audited)
    ├── Client-Side Private OCR: Tesseract.js WebAssembly + Mozilla PDF.js (0 external API uploads)
    ├── Supabase Client SDK (Row Level Security enforced)
-   └── Strict Anti-Mock Policy (zero mock doctors, fake patients, or demo fallbacks)
+   └── Strict Anti-Mock Policy (zero mock doctors, fake centers/patients, or demo fallbacks)
          │
          ├── REST / Auth / Storage (Supabase Public Gateway)
-         │     ├── Supabase Auth (JWT, Password Reset, Email Verification, Session Restore)
-         │     ├── PostgreSQL 15+ (17 tables across patient records + doctor-patient workflow with RLS & Triggers)
+         │     ├── Supabase Auth (JWT, Password Reset, Email Verification, Forced Admin Password Change, Session Restore)
+         │     ├── PostgreSQL 15+ (22 tables across patient records, doctor-patient, diagnostic center & admin workflows with RLS & Triggers)
          │     └── Private Storage Bucket ('medical-reports' with server-authorized signed URLs)
          │
-         └── Privileged Server Operations (Vercel Serverless Functions /api/*)
+         └── Privileged Server Operations (Vercel Serverless Functions /api/* — 11 Functions)
                ├── /api/doctor (Practitioner registration, overview, scoped chart view, profile updates)
-               ├── /api/admin/doctors (Operator secret / Admin approval, rejection, suspension + audit logs)
+               ├── /api/diagnostic-center (Diagnostic center registration, directory, walk-in patients, catalog)
+               ├── /api/diagnostic-orders (Referrals acceptance, billing orders, atomic payments, verified report publishing)
+               ├── /api/admin/platform (Admin dashboard, user CRUD/roles/status/delete, password change, payment adjustments, & rewritten /api/admin/doctors verification)
                ├── /api/connections (Method A anti-enumeration invite, Method B DR-code lookup, consent, revoke)
                ├── /api/prescriptions (Active-connection verified immutable prescription uploads & listings)
-               ├── /api/referrals (Single/grouped referrals, attaching new/existing reports, review completion)
-               ├── /api/files/signed-url (180s authorized signed URLs for reports, prescriptions, vaccines, avatars)
+               ├── /api/referrals (Single/grouped referrals, Scenario A/B center selection, attaching reports, review completion)
+               ├── /api/files/signed-url (180s authorized signed URLs for reports, diagnostic reports, prescriptions, vaccines, avatars)
                ├── /api/share/verify (Token SHA-256 + PIN check + Persistent Rate Limiting)
                ├── /api/user/delete-account (Cascade wipe of rows + recursive storage folders)
                └── /api/cron/reminders (Idempotent reminder processing with CRON_SECRET)
@@ -128,14 +130,18 @@ cp .env.example .env.local
 
 ### Step 1: Execute Database Migrations
 1. Navigate to your **Supabase Dashboard** -> **SQL Editor** (or use `supabase db push`).
-2. Run both migration files in order:
+2. Run all migration files in order:
    1. [`supabase/migrations/20261030000000_create_labreporthub_schema.sql`](file:///f:/Code/LabReportHub/supabase/migrations/20261030000000_create_labreporthub_schema.sql) — 10 base patient tables, triggers, RLS policies, and `medical-reports` private bucket.
    2. [`supabase/migrations/20261122000000_doctor_patient_workflow.sql`](file:///f:/Code/LabReportHub/supabase/migrations/20261122000000_doctor_patient_workflow.sql) — Role governance, doctor verification, patient-authorized connections, prescriptions, test referrals, review notes, audit logs, and storage hardening.
-3. For full role workflows and verification procedures, see [`docs/DOCTOR_PATIENT_WORKFLOW.md`](file:///f:/Code/LabReportHub/docs/DOCTOR_PATIENT_WORKFLOW.md).
+   3. [`supabase/migrations/20261129000000_diagnostic_center_workflow.sql`](file:///f:/Code/LabReportHub/supabase/migrations/20261129000000_diagnostic_center_workflow.sql) — Diagnostic center role, verification governance, patient directory/walk-in onboarding, test catalog, billing orders, immutable payment ledger, full-payment report gates, and private diagnostic storage policies.
+   4. [`supabase/migrations/20261130000000_admin_system_and_security.sql`](file:///f:/Code/LabReportHub/supabase/migrations/20261130000000_admin_system_and_security.sql) — Admin system governance (`account_status`, `must_change_password`, last active admin lock), non-recursive admin RLS, immutable payment adjustment/reversal RPC, and `storage.objects` admin access policies.
+3. For initial administrator setup and live verification scripts:
+   - Bootstrap initial admin idempotently: `node scripts/bootstrap-admin.js --email <admin-email>` (requires initial temporary password confirmation / environment variable).
+   - For full role workflows and verification procedures, see [`docs/DOCTOR_PATIENT_WORKFLOW.md`](file:///f:/Code/LabReportHub/docs/DOCTOR_PATIENT_WORKFLOW.md) and [`docs/DIAGNOSTIC_CENTER_WORKFLOW.md`](file:///f:/Code/LabReportHub/docs/DIAGNOSTIC_CENTER_WORKFLOW.md).
 
 ### Step 2: Storage Bucket Verification
 - Verify `medical-reports` is **Private** (`public = false`).
-- Folders are strictly scoped per owner (`{user_id}/{record_id}/{filename}`, `{patient_id}/prescriptions/{doctor_id}/{rx_id}/{filename}`, `{doctor_id}/profile/{filename}`).
+- Folders are strictly scoped per owner (`{user_id}/{record_id}/{filename}`, `{patient_id}/prescriptions/{doctor_id}/{rx_id}/{filename}`, `{patient_id}/diagnostic/{center_id}/{order_id}/{filename}`, `{doctor_id}/profile/{filename}`).
 - Documents are viewed and downloaded strictly via short-lived signed URLs issued by server-verified handlers (`/api/files/signed-url`, `/api/share/verify`).
 
 ---
@@ -164,9 +170,9 @@ cp .env.example .env.local
 
 Run `npm test` (with local Vite dev server on port `5188` for browser E2E suites) to execute all suites in `tests/`:
 
-- `rlsSecurity.test.js` — Real PostgreSQL (`@electric-sql/pglite`) migration idempotency, anti-escalation triggers, anonymous isolation, patient isolation, pending/suspended doctor denial, anti-enumeration RPC restrictions, connection workflow, storage isolation, and immediate revocation.
-- `doctorWorkflow.test.js` — Doctor code generation, public doctor sanitization (no `license_number` exposure), timing-safe secret comparison, file extension/MIME/magic-byte validation, and API fail-closed auth/method guards.
-- `responsiveViewports.e2e.test.js` — Headless Chromium audit of all 25 patient, doctor-care, doctor workspace, and admin routes across 320px–1920px viewports.
+- `rlsSecurity.test.js` — Real PostgreSQL (`@electric-sql/pglite`) migration idempotency, anti-escalation triggers, anonymous isolation, patient isolation, pending/suspended doctor & diagnostic center denial, anti-enumeration RPC restrictions, connection workflow, atomic payment ledger & immutability, full-payment hard-lock enforcement, storage isolation, and immediate revocation.
+- `doctorWorkflow.test.js` — Doctor (`DR-`) and Diagnostic Center (`DC-`) code generation, public info sanitization, timing-safe secret comparison, file extension/MIME/magic-byte validation, and Patient/Doctor/Center/Admin API fail-closed auth/method guards.
+- `responsiveViewports.e2e.test.js` — Headless Chromium audit of all 35 patient, doctor-care, doctor workspace, diagnostic center workspace, and admin routes across 320px–1920px viewports.
 - `ocrBrowser.e2e.test.js`, `ocrValidation.test.js`, `medicalReportParser.test.js` — Real in-browser WebAssembly OCR (`tesseract.js` + `pdfjs-dist`) and candidate parsing verification with zero external uploads.
 - `noDemoReferences.test.js`, `authWorkflow.test.js`, `configValidation.test.js`, `cryptoUtils.test.js`, `csvExport.test.js`, `dataExport.test.js`, `dateUtils.test.js`, `mathUtils.test.js`, `shareSecurity.test.js`.
 

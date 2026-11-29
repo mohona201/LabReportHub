@@ -31,6 +31,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/admin/doctors",
+      "destination": "/api/admin/platform?__scope=doctors"
+    },
+    {
       "source": "/api/:match*",
       "destination": "/api/:match*"
     },

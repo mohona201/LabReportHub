@@ -41,12 +41,19 @@ export async function requireAuthenticatedUser(req) {
 
   const { data: profile, error: profError } = await supabase
     .from('profiles')
-    .select('id, full_name, role, blood_group, height_cm, weight_kg, timezone, phone, address, username')
+    .select('id, full_name, role, account_status, must_change_password, password_changed_at, blood_group, height_cm, weight_kg, timezone, phone, address, username')
     .eq('id', user.id)
     .maybeSingle();
 
   if (profError) {
     throw new ApiError(500, 'Failed to resolve account profile.');
+  }
+
+  if (profile?.account_status && profile.account_status !== 'active') {
+    throw new ApiError(
+      403,
+      `Your account is currently ${profile.account_status}. Please contact an administrator.`
+    );
   }
 
   let doctorProfile = null;
@@ -63,7 +70,38 @@ export async function requireAuthenticatedUser(req) {
     doctorProfile = docProf;
   }
 
-  return { supabase, user, profile, doctorProfile };
+  let diagnosticCenterProfile = null;
+  if (profile?.role === 'diagnostic_center') {
+    const { data: dcProf, error: dcErr } = await supabase
+      .from('diagnostic_centers')
+      .select('*')
+      .eq('user_id', user.id)
+      .maybeSingle();
+
+    if (dcErr) {
+      throw new ApiError(500, 'Failed to resolve diagnostic center profile.');
+    }
+    diagnosticCenterProfile = dcProf;
+  }
+
+  return { supabase, user, profile, doctorProfile, diagnosticCenterProfile };
+}
+
+/**
+ * Ensures the caller is an approved, active diagnostic center.
+ */
+export async function requireApprovedDiagnosticCenter(req) {
+  const ctx = await requireAuthenticatedUser(req);
+  if (ctx.profile?.role !== 'diagnostic_center' || !ctx.diagnosticCenterProfile) {
+    throw new ApiError(403, 'Diagnostic center account required.');
+  }
+  if (ctx.diagnosticCenterProfile.verification_status !== 'approved') {
+    throw new ApiError(
+      403,
+      `Diagnostic center account is currently ${ctx.diagnosticCenterProfile.verification_status.replace(/_/g, ' ')}. Verification approval is required before operating diagnostic workflows.`
+    );
+  }
+  return ctx;
 }
 
 /**
@@ -84,8 +122,28 @@ export async function requireApprovedDoctor(req) {
 }
 
 /**
+ * Enforces an authenticated active administrator who has completed any forced password change.
+ */
+export async function requireActiveAdmin(req) {
+  const ctx = await requireAuthenticatedUser(req);
+  if (ctx.profile?.role !== 'admin') {
+    throw new ApiError(403, 'Administrator privileges required.');
+  }
+  if (ctx.profile?.must_change_password || ctx.user?.app_metadata?.must_change_password === true) {
+    throw new ApiError(403, 'Initial password change required before accessing administrator operations.');
+  }
+  return {
+    supabase: ctx.supabase,
+    user: ctx.user,
+    actorId: ctx.user.id,
+    actorType: 'admin_user',
+    profile: ctx.profile
+  };
+}
+
+/**
  * Authorizes an administrator either via ADMIN_VERIFICATION_SECRET header/Bearer
- * or an authenticated user whose profiles.role === 'admin'.
+ * or an authenticated active user whose profiles.role === 'admin' (and password rotated).
  */
 export async function requireAdminOrSecret(req) {
   const expectedSecret = process.env.ADMIN_VERIFICATION_SECRET;
@@ -97,11 +155,7 @@ export async function requireAdminOrSecret(req) {
     return { supabase, actorId: null, actorType: 'operator_secret' };
   }
 
-  const ctx = await requireAuthenticatedUser(req);
-  if (ctx.profile?.role !== 'admin') {
-    throw new ApiError(403, 'Administrator privileges required.');
-  }
-  return { supabase: ctx.supabase, actorId: ctx.user.id, actorType: 'admin_user', profile: ctx.profile };
+  return await requireActiveAdmin(req);
 }
 
 /**
@@ -140,17 +194,28 @@ export async function requireActiveConnection(supabase, doctorId, patientId) {
   return { connection: conn, doctorProfile: doctorProf };
 }
 
-/**
- * Generates a collision-resistant human-readable doctor identification code.
- */
-export function generateDoctorCode() {
+function generatePrefixedCode(prefix) {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const bytes = crypto.randomBytes(8);
   let suffix = '';
   for (let i = 0; i < 8; i++) {
     suffix += alphabet[bytes[i] % alphabet.length];
   }
-  return `DR-${suffix}`;
+  return `${prefix}-${suffix}`;
+}
+
+/**
+ * Generates a collision-resistant human-readable doctor identification code.
+ */
+export function generateDoctorCode() {
+  return generatePrefixedCode('DR');
+}
+
+/**
+ * Generates a collision-resistant human-readable diagnostic center identification code.
+ */
+export function generateDiagnosticCenterCode() {
+  return generatePrefixedCode('DC');
 }
 
 /**
@@ -170,6 +235,27 @@ export function sanitizeDoctorPublicInfo(doc, avatarUrl = null) {
     bio: doc.bio || '',
     verificationStatus: doc.verification_status,
     avatarUrl: avatarUrl || null
+  };
+}
+
+/**
+ * Strips private registration & admin audit fields before exposing approved Diagnostic Center directory entries.
+ */
+export function sanitizeDiagnosticCenterPublicInfo(center) {
+  if (!center) return null;
+  return {
+    userId: center.user_id,
+    centerCode: center.center_code,
+    centerName: center.center_name,
+    address: center.address || '',
+    city: center.city || '',
+    country: center.country || '',
+    phone: center.phone || '',
+    contactEmail: center.contact_email || '',
+    operatingHours: center.operating_hours || '',
+    accreditation: center.accreditation || '',
+    description: center.description || '',
+    verificationStatus: center.verification_status || 'approved'
   };
 }
 
@@ -262,7 +348,14 @@ export function isValidUuid(value) {
 
 export function sendJsonError(res, err, fallbackMessage = 'Request could not be processed.') {
   const status = err instanceof ApiError ? err.status : 500;
-  const message = err instanceof ApiError ? err.message : fallbackMessage;
+  let message = err instanceof ApiError ? err.message : fallbackMessage;
+  if (!(err instanceof ApiError) && err?.message) {
+    const safeMsg = String(err.message).trim();
+    const looksSensitive = /(key|secret|token|password|postgres:\/\/|supabase_service_role)/i.test(safeMsg);
+    if (!looksSensitive && safeMsg.length > 0 && safeMsg.length <= 260) {
+      message = safeMsg;
+    }
+  }
   if (status >= 500) {
     console.error('Server API error:', err?.message || err);
   }

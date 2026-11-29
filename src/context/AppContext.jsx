@@ -10,6 +10,8 @@ import doctorService from '../services/doctorService';
 import connectionsService from '../services/connectionsService';
 import prescriptionsService from '../services/prescriptionsService';
 import referralsService from '../services/referralsService';
+import diagnosticCenterService from '../services/diagnosticCenterService';
+import diagnosticOrdersService from '../services/diagnosticOrdersService';
 
 const AppContext = createContext();
 
@@ -35,6 +37,16 @@ export function AppProvider({ children }) {
   const [connections, setConnections] = useState([]);
   const [prescriptions, setPrescriptions] = useState([]);
   const [referrals, setReferrals] = useState([]);
+
+  // Diagnostic Center & Order/Payment State
+  const [diagnosticCenterProfile, setDiagnosticCenterProfile] = useState(null);
+  const [diagnosticCenterOverview, setDiagnosticCenterOverview] = useState(null);
+  const [diagnosticCatalog, setDiagnosticCatalog] = useState([]);
+  const [diagnosticOrders, setDiagnosticOrders] = useState([]);
+  const [paymentHistory, setPaymentHistory] = useState([]);
+  const [centerReferrals, setCenterReferrals] = useState([]);
+  const [centerUploadedReports, setCenterUploadedReports] = useState([]);
+  const [diagnosticDirectory, setDiagnosticDirectory] = useState([]);
 
   // Comparison Selection
   const [selectedForComparison, setSelectedForComparison] = useState([]);
@@ -63,38 +75,82 @@ export function AppProvider({ children }) {
     setConnections([]);
     setPrescriptions([]);
     setReferrals([]);
+    setDiagnosticCenterProfile(null);
+    setDiagnosticCenterOverview(null);
+    setDiagnosticCatalog([]);
+    setDiagnosticOrders([]);
+    setPaymentHistory([]);
+    setCenterReferrals([]);
+    setCenterUploadedReports([]);
+    setDiagnosticDirectory([]);
     setSelectedForComparison([]);
   };
 
-  const loadCareData = useCallback(async (role, docVerificationStatus = null) => {
+  const loadCareData = useCallback(async (role, verificationStatus = null) => {
     if (!isSupabaseConfigured) return;
 
     if (role === 'admin') {
       setConnections([]);
       setPrescriptions([]);
       setReferrals([]);
+      setDiagnosticOrders([]);
+      setPaymentHistory([]);
+      setCenterReferrals([]);
+      setCenterUploadedReports([]);
       return;
     }
 
-    if (role === 'doctor' && docVerificationStatus !== 'approved') {
+    if (role === 'diagnostic_center') {
+      if (verificationStatus !== 'approved') {
+        setDiagnosticOrders([]);
+        setPaymentHistory([]);
+        setCenterReferrals([]);
+        setCenterUploadedReports([]);
+        return;
+      }
+      const orderData = await diagnosticOrdersService.listData().catch(() => ({}));
+      setCenterReferrals(orderData.referrals || []);
+      setDiagnosticOrders(orderData.orders || []);
+      setPaymentHistory(orderData.transactions || []);
+      setCenterUploadedReports(orderData.uploadedReports || []);
+      return;
+    }
+
+    if (role === 'doctor' && verificationStatus !== 'approved') {
       setConnections([]);
       setPrescriptions([]);
       setReferrals([]);
+      setDiagnosticDirectory([]);
       return;
     }
 
-    const [connsRes, rxRes, refRes] = await Promise.allSettled([
+    const requests = [
       connectionsService.listConnections(),
       prescriptionsService.listPrescriptions(),
-      referralsService.listReferrals()
-    ]);
+      referralsService.listReferrals(),
+      diagnosticCenterService.listApprovedDirectory()
+    ];
 
-    setConnections(connsRes.status === 'fulfilled' ? (connsRes.value || []) : []);
-    setPrescriptions(rxRes.status === 'fulfilled' ? (rxRes.value || []) : []);
-    setReferrals(refRes.status === 'fulfilled' ? (refRes.value || []) : []);
+    if (role === 'patient') {
+      requests.push(diagnosticOrdersService.listData());
+    }
+
+    const results = await Promise.allSettled(requests);
+
+    setConnections(results[0].status === 'fulfilled' ? (results[0].value || []) : []);
+    setPrescriptions(results[1].status === 'fulfilled' ? (results[1].value || []) : []);
+    setReferrals(results[2].status === 'fulfilled' ? (results[2].value || []) : []);
+    setDiagnosticDirectory(results[3].status === 'fulfilled' ? (results[3].value || []) : []);
+    if (role === 'patient' && results[4]?.status === 'fulfilled') {
+      setDiagnosticOrders(results[4].value?.orders || []);
+      setPaymentHistory(results[4].value?.transactions || []);
+    } else if (role !== 'patient') {
+      setDiagnosticOrders([]);
+      setPaymentHistory([]);
+    }
   }, [isSupabaseConfigured]);
 
-  const loadUserData = async (userId, userEmail, userMeta = {}) => {
+  const loadUserData = async (userId, userEmail, userMeta = {}, appMeta = {}) => {
     if (!isSupabaseConfigured) return;
     setIsLoadingData(true);
 
@@ -115,19 +171,36 @@ export function AppProvider({ children }) {
         }
       }
 
+      const accountStatus = profile?.account_status || 'active';
+      if (accountStatus !== 'active') {
+        await authService.signOut().catch(() => {});
+        setIsAuthenticated(false);
+        setSession(null);
+        resetAllDataState();
+        showToast(`Your account is currently ${accountStatus}. Contact an administrator.`, 'error', 6000);
+        return;
+      }
+
       const role = profile?.role || 'patient';
-      const fullName = profile?.full_name || userMeta.full_name || (role === 'doctor' ? 'Doctor' : 'Patient');
+      const mustChangePassword = Boolean(profile?.must_change_password || appMeta?.must_change_password);
+      const fullName =
+        profile?.full_name ||
+        userMeta.full_name ||
+        (role === 'doctor' ? 'Doctor' : role === 'diagnostic_center' ? 'Diagnostic Center' : role === 'admin' ? 'Administrator' : 'Patient');
       const initials = fullName
         .split(' ')
         .filter(Boolean)
         .map(n => n[0])
         .join('')
         .substring(0, 2)
-        .toUpperCase() || (role === 'doctor' ? 'DR' : 'PT');
+        .toUpperCase() || (role === 'doctor' ? 'DR' : role === 'diagnostic_center' ? 'DC' : role === 'admin' ? 'AD' : 'PT');
 
       setUser({
         id: userId,
         role,
+        accountStatus,
+        mustChangePassword,
+        passwordChangedAt: profile?.password_changed_at || null,
         name: fullName,
         email: userEmail || '',
         phone: profile?.phone || '',
@@ -140,7 +213,14 @@ export function AppProvider({ children }) {
         weight: profile?.weight_kg ? `${profile.weight_kg} kg` : '',
         weight_kg: profile?.weight_kg || null,
         timezone: profile?.timezone || 'UTC',
-        status: role === 'doctor' ? 'Medical Practitioner' : role === 'admin' ? 'System Administrator' : 'Verified Patient',
+        status:
+          role === 'doctor'
+            ? 'Medical Practitioner'
+            : role === 'diagnostic_center'
+              ? 'Diagnostic Center'
+              : role === 'admin'
+                ? 'System Administrator'
+                : 'Verified Patient',
         memberSince: new Date().getFullYear().toString()
       });
 
@@ -165,6 +245,8 @@ export function AppProvider({ children }) {
         setReports([]);
         setVaccines([]);
         setReminders([]);
+        setDiagnosticCenterProfile(null);
+        setDiagnosticCenterOverview(null);
 
         try {
           const docData = await doctorService.getOverview();
@@ -181,7 +263,7 @@ export function AppProvider({ children }) {
         return;
       }
 
-      if (role === 'admin') {
+      if (role === 'diagnostic_center') {
         setReports([]);
         setVaccines([]);
         setReminders([]);
@@ -190,12 +272,47 @@ export function AppProvider({ children }) {
         setConnections([]);
         setPrescriptions([]);
         setReferrals([]);
+
+        try {
+          const dcData = await diagnosticCenterService.getOverview();
+          setDiagnosticCenterProfile(dcData.centerProfile || null);
+          setDiagnosticCenterOverview(dcData.overview || null);
+          setDiagnosticCatalog(dcData.catalog || []);
+          await loadCareData('diagnostic_center', dcData.centerProfile?.verification_status);
+        } catch (dcErr) {
+          if (import.meta.env.DEV) {
+            console.warn('Diagnostic center overview load notice:', dcErr.message);
+          }
+          setDiagnosticCenterProfile(null);
+          setDiagnosticCenterOverview(null);
+          setDiagnosticCatalog([]);
+        }
+        return;
+      }
+
+      if (role === 'admin') {
+        setReports([]);
+        setVaccines([]);
+        setReminders([]);
+        setDoctorProfile(null);
+        setDoctorOverview(null);
+        setDiagnosticCenterProfile(null);
+        setDiagnosticCenterOverview(null);
+        setDiagnosticCatalog([]);
+        setConnections([]);
+        setPrescriptions([]);
+        setReferrals([]);
+        setDiagnosticOrders([]);
+        setPaymentHistory([]);
         return;
       }
 
       // Patient role: preserve exact existing patient data loading
       setDoctorProfile(null);
       setDoctorOverview(null);
+      setDiagnosticCenterProfile(null);
+      setDiagnosticCenterOverview(null);
+      setDiagnosticCatalog([]);
 
       const liveReports = await reportsService.getReports(userId);
       setReports(
@@ -275,6 +392,12 @@ export function AppProvider({ children }) {
       setDoctorProfile(docData.doctorProfile || null);
       setDoctorOverview(docData.overview || null);
       await loadCareData('doctor', docData.doctorProfile?.verification_status);
+    } else if (role === 'diagnostic_center') {
+      const dcData = await diagnosticCenterService.getOverview();
+      setDiagnosticCenterProfile(dcData.centerProfile || null);
+      setDiagnosticCenterOverview(dcData.overview || null);
+      setDiagnosticCatalog(dcData.catalog || []);
+      await loadCareData('diagnostic_center', dcData.centerProfile?.verification_status);
     } else {
       await loadCareData(role);
     }
@@ -308,7 +431,8 @@ export function AppProvider({ children }) {
             loadUserData(
               activeSession.user.id,
               activeSession.user.email,
-              activeSession.user.user_metadata
+              activeSession.user.user_metadata,
+              activeSession.user.app_metadata
             );
           } else {
             setIsAuthenticated(false);
@@ -330,7 +454,8 @@ export function AppProvider({ children }) {
           loadUserData(
             newSession.user.id,
             newSession.user.email,
-            newSession.user.user_metadata
+            newSession.user.user_metadata,
+            newSession.user.app_metadata
           );
         } else if (event === 'SIGNED_OUT') {
           setIsAuthenticated(false);
@@ -612,6 +737,15 @@ export function AppProvider({ children }) {
         doctorProfile,
         setDoctorProfile,
         doctorOverview,
+        diagnosticCenterProfile,
+        setDiagnosticCenterProfile,
+        diagnosticCenterOverview,
+        diagnosticCatalog,
+        diagnosticOrders,
+        paymentHistory,
+        centerReferrals,
+        centerUploadedReports,
+        diagnosticDirectory,
         connections,
         prescriptions,
         referrals,

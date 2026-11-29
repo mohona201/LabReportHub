@@ -7,10 +7,12 @@ import {
   Calendar,
   Building2,
   Stethoscope,
-  CheckCircle2,
   Eye,
   MessageSquare,
-  FileCheck2
+  FileCheck2,
+  CreditCard,
+  MapPin,
+  Phone
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import referralsService from '../services/referralsService';
@@ -22,20 +24,35 @@ import { formatDisplayDate } from '../utils/dateUtils';
 
 export default function PatientReferralsPage() {
   const navigate = useNavigate();
-  const { referrals, reports, refreshCareData, isLoadingData, showToast } = useApp();
+  const {
+    referrals,
+    reports,
+    diagnosticDirectory,
+    diagnosticOrders,
+    refreshCareData,
+    isLoadingData,
+    showToast
+  } = useApp();
 
-  const [statusFilter, setStatusFilter] = useState('pending');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [selectedReferral, setSelectedReferral] = useState(null);
   const [submitModalReferral, setSubmitModalReferral] = useState(null);
   const [selectedExistingReportId, setSelectedExistingReportId] = useState('');
   const [attachNote, setAttachNote] = useState('');
   const [isAttaching, setIsAttaching] = useState(false);
 
+  // Scenario B: Select Diagnostic Center Modal
+  const [centerModalReferral, setCenterModalReferral] = useState(null);
+  const [chosenCenterId, setChosenCenterId] = useState('');
+  const [isAssigningCenter, setIsAssigningCenter] = useState(false);
+
   const counts = useMemo(() => {
     const list = referrals || [];
     return {
       all: list.length,
       pending: list.filter(r => r.status === 'pending').length,
+      accepted: list.filter(r => r.status === 'accepted').length,
+      in_progress: list.filter(r => r.status === 'in_progress').length,
       result_uploaded: list.filter(r => r.status === 'result_uploaded').length,
       completed: list.filter(r => r.status === 'completed').length,
       cancelled: list.filter(r => r.status === 'cancelled').length
@@ -48,6 +65,10 @@ export default function PatientReferralsPage() {
     return list.filter(r => r.status === statusFilter);
   }, [referrals, statusFilter]);
 
+  const walkInOrders = useMemo(() => {
+    return (diagnosticOrders || []).filter(o => !o.referral_id);
+  }, [diagnosticOrders]);
+
   const availableReportsToAttach = useMemo(() => {
     if (!submitModalReferral) return [];
     const attachedIds = new Set(
@@ -55,6 +76,30 @@ export default function PatientReferralsPage() {
     );
     return (reports || []).filter(rep => !attachedIds.has(rep.id));
   }, [submitModalReferral, reports]);
+
+  const handleSelectCenterSubmit = async (e) => {
+    e.preventDefault();
+    if (!centerModalReferral || !chosenCenterId) {
+      showToast('Please select an accredited diagnostic center.', 'warning');
+      return;
+    }
+
+    setIsAssigningCenter(true);
+    try {
+      await referralsService.selectDiagnosticCenter({
+        referralId: centerModalReferral.id,
+        diagnosticCenterId: chosenCenterId
+      });
+      await refreshCareData();
+      setCenterModalReferral(null);
+      setChosenCenterId('');
+      showToast('Diagnostic center assigned! Your request has been sent to the center.', 'success');
+    } catch (err) {
+      showToast(err.message || 'Could not assign diagnostic center.', 'error');
+    } finally {
+      setIsAssigningCenter(false);
+    }
+  };
 
   const handleAttachExisting = async (e) => {
     e.preventDefault();
@@ -83,24 +128,26 @@ export default function PatientReferralsPage() {
   };
 
   return (
-    <div style={{ maxWidth: '960px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+    <div style={{ maxWidth: '980px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <div>
         <h1 style={{ fontSize: '26px', fontWeight: 800, color: 'var(--black)', letterSpacing: '-0.025em', margin: 0 }}>
-          Requested Medical Tests
+          Requested Medical Tests & Diagnostic Visits
         </h1>
         <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', marginTop: '4px' }}>
-          Review diagnostic tests ordered by your doctors, follow preparation instructions, and upload or link your verified lab reports.
+          Review doctor-ordered tests, choose an accredited Diagnostic Center if unassigned, track billing & payment receipts, and view published reports.
         </p>
       </div>
 
       {/* Filter Tabs */}
       <div className="tab-strip-scroll">
         {[
+          { id: 'all', label: `All (${counts.all})` },
           { id: 'pending', label: `Pending (${counts.pending})` },
-          { id: 'result_uploaded', label: `Results Uploaded (${counts.result_uploaded})` },
+          { id: 'accepted', label: `Accepted (${counts.accepted})` },
+          { id: 'in_progress', label: `In Progress (${counts.in_progress})` },
+          { id: 'result_uploaded', label: `Report Uploaded (${counts.result_uploaded})` },
           { id: 'completed', label: `Completed (${counts.completed})` },
-          { id: 'cancelled', label: `Cancelled (${counts.cancelled})` },
-          { id: 'all', label: `All (${counts.all})` }
+          { id: 'cancelled', label: `Cancelled (${counts.cancelled})` }
         ].map((tab) => (
           <button
             key={tab.id}
@@ -121,9 +168,13 @@ export default function PatientReferralsPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           {filteredReferrals.map((ref) => {
             const isPending = ref.status === 'pending';
-            const canSubmitResult = ref.status === 'pending' || ref.status === 'result_uploaded';
+            const canSelectCenter = isPending && !ref.diagnostic_center_id;
+            const order = ref.diagnosticOrder;
+            const hasUnpaidCenterOrder = Boolean(order && order.payment_status !== 'fully_paid');
+            const canPatientUploadSelf = (ref.status === 'pending' || ref.status === 'result_uploaded') && !hasUnpaidCenterOrder;
             const attached = ref.referral_reports || [];
             const reviewNotes = ref.referral_review_notes || [];
+            const assignedCenterName = ref.diagnosticCenterInfo?.centerName || ref.diagnostic_center;
 
             return (
               <div
@@ -147,6 +198,7 @@ export default function PatientReferralsPage() {
                         <span className="badge badge-neutral" style={{ fontSize: '10.5px' }}>{ref.test_category}</span>
                       )}
                       <StatusBadge status={ref.status} />
+                      {order && <StatusBadge status={order.payment_status} size="sm" />}
                     </div>
 
                     <div style={{ fontSize: '13px', color: 'var(--graphite)', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
@@ -165,12 +217,10 @@ export default function PatientReferralsPage() {
                       {ref.recommended_date && (
                         <span>Recommended by: <strong>{formatDisplayDate(ref.recommended_date)}</strong></span>
                       )}
-                      {ref.diagnostic_center && (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                          <Building2 size={12} />
-                          Preferred Lab: <strong>{ref.diagnostic_center}</strong>
-                        </span>
-                      )}
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                        <Building2 size={12} />
+                        Center: <strong>{assignedCenterName || 'Unassigned — Select a Center'}</strong>
+                      </span>
                     </div>
                   </div>
 
@@ -179,12 +229,28 @@ export default function PatientReferralsPage() {
                       type="button"
                       onClick={() => setSelectedReferral(ref)}
                       className="btn btn-secondary btn-sm"
-                      style={{ gap: '5px', minHeight: '44px' }}
+                      style={{ gap: '5px', minHeight: '42px' }}
                     >
                       <Eye size={14} />
                       <span>Details</span>
                     </button>
-                    {canSubmitResult && (
+
+                    {canSelectCenter && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setChosenCenterId(diagnosticDirectory?.[0]?.userId || '');
+                          setCenterModalReferral(ref);
+                        }}
+                        className="btn btn-primary btn-sm"
+                        style={{ gap: '5px', minHeight: '42px' }}
+                      >
+                        <Building2 size={14} />
+                        <span>Select Diagnostic Center</span>
+                      </button>
+                    )}
+
+                    {canPatientUploadSelf && !ref.diagnostic_center_id && (
                       <button
                         type="button"
                         onClick={() => {
@@ -193,7 +259,7 @@ export default function PatientReferralsPage() {
                           setSubmitModalReferral(ref);
                         }}
                         className="btn btn-brand btn-sm"
-                        style={{ gap: '5px', minHeight: '44px' }}
+                        style={{ gap: '5px', minHeight: '42px' }}
                       >
                         <Upload size={14} />
                         <span>{attached.length > 0 ? 'Add Another Result' : 'Upload Test Result'}</span>
@@ -205,6 +271,46 @@ export default function PatientReferralsPage() {
                 {ref.instructions && (
                   <div style={{ padding: '10px 14px', backgroundColor: 'var(--cream-light)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--cream-border)', fontSize: '12.5px', color: 'var(--black)' }}>
                     <strong>Preparation / Instructions:</strong> {ref.instructions}
+                  </div>
+                )}
+
+                {order && (
+                  <div
+                    style={{
+                      padding: '12px 14px',
+                      backgroundColor: 'var(--warm-white)',
+                      borderRadius: 'var(--radius-sm)',
+                      border: '1px solid var(--cream-border)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '8px'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', fontWeight: 700, color: 'var(--black)' }}>
+                        <CreditCard size={14} color="var(--orange)" />
+                        <span>Diagnostic Billing & Payment Status</span>
+                      </div>
+                      <StatusBadge status={order.payment_status} size="sm" />
+                    </div>
+                    <div style={{ display: 'flex', gap: '18px', flexWrap: 'wrap', fontSize: '12.5px', color: 'var(--graphite)' }}>
+                      <span>Total Price: <strong>{Number(order.total_price).toFixed(2)}</strong></span>
+                      <span>Paid: <strong>{Number(order.paid_amount).toFixed(2)}</strong></span>
+                      <span>Due: <strong style={{ color: Number(order.due_amount) > 0 ? 'var(--orange-deep)' : 'var(--green-dark)' }}>{Number(order.due_amount).toFixed(2)}</strong></span>
+                    </div>
+                    {Number(order.due_amount) > 0 && (
+                      <div style={{ fontSize: '12px', color: 'var(--orange-deep)' }}>
+                        Report publication unlocks automatically once the remaining balance is paid at {assignedCenterName}.
+                      </div>
+                    )}
+                    {order.transactions && order.transactions.length > 0 && (
+                      <div style={{ fontSize: '11.5px', color: 'var(--dark-muted)', borderTop: '1px solid var(--cream-border)', paddingTop: '6px' }}>
+                        <strong>Receipts:</strong>{' '}
+                        {order.transactions
+                          .map(tx => `${tx.receipt_number} (${Number(tx.amount).toFixed(2)} via ${tx.payment_method.replace(/_/g, ' ')} on ${formatDisplayDate(tx.paid_at?.slice(0, 10))})`)
+                          .join(' • ')}
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -254,10 +360,134 @@ export default function PatientReferralsPage() {
             No {statusFilter === 'all' ? '' : statusFilter.replace(/_/g, ' ')} test referrals
           </h2>
           <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', maxWidth: '420px', margin: '0 auto' }}>
-            When a connected doctor requests a blood panel or diagnostic test for you, it will appear here with preparation details and result upload options.
+            When a connected doctor requests a blood panel or diagnostic test for you, it will appear here with diagnostic center selection, billing receipts, and uploaded reports.
           </p>
         </div>
       )}
+
+      {/* Walk-in Diagnostic Center Orders & Receipts (Scenario C) */}
+      {walkInOrders.length > 0 && (
+        <div className="card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <CreditCard size={18} color="var(--orange)" />
+            <h2 style={{ fontSize: '17px', fontWeight: 800, color: 'var(--black)', margin: 0 }}>
+              Direct Diagnostic Center Tests & Billing ({walkInOrders.length})
+            </h2>
+          </div>
+          {walkInOrders.map(ord => (
+            <div
+              key={ord.id}
+              style={{
+                padding: '14px 16px',
+                borderRadius: 'var(--radius-md)',
+                border: '1px solid var(--cream-border)',
+                backgroundColor: 'var(--warm-white)',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '10px'
+              }}
+            >
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <strong style={{ fontSize: '15px', color: 'var(--black)' }}>{ord.test_name}</strong>
+                  <StatusBadge status={ord.order_status} size="sm" />
+                  <StatusBadge status={ord.payment_status} size="sm" />
+                </div>
+                <div style={{ fontSize: '12.5px', color: 'var(--graphite)', marginTop: '4px' }}>
+                  Center: <strong>{ord.center?.centerName || 'Diagnostic Center'}</strong> • Total: <strong>{Number(ord.total_price).toFixed(2)}</strong> • Paid: <strong>{Number(ord.paid_amount).toFixed(2)}</strong> • Due: <strong>{Number(ord.due_amount).toFixed(2)}</strong>
+                </div>
+              </div>
+              {ord.medical_report_id && (
+                <Link to={`/reports/${ord.medical_report_id}`} className="btn btn-brand btn-sm" style={{ gap: '5px' }}>
+                  <FileCheck2 size={14} />
+                  <span>View Report</span>
+                </Link>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Scenario B: Select Diagnostic Center Modal */}
+      <Modal
+        isOpen={Boolean(centerModalReferral)}
+        onClose={() => setCenterModalReferral(null)}
+        title={`Select Diagnostic Center: ${centerModalReferral?.test_name || ''}`}
+        maxWidth="560px"
+      >
+        <form onSubmit={handleSelectCenterSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <p style={{ fontSize: '13px', color: 'var(--graphite)', margin: 0 }}>
+            Choose a verified Diagnostic Center to perform your test. Your request will appear directly in the selected center&apos;s workspace.
+          </p>
+
+          {(diagnosticDirectory || []).length > 0 ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '320px', overflowY: 'auto' }}>
+              {(diagnosticDirectory || []).map(center => {
+                const selected = chosenCenterId === center.userId;
+                return (
+                  <label
+                    key={center.userId}
+                    style={{
+                      padding: '12px 14px',
+                      borderRadius: 'var(--radius-md)',
+                      border: selected ? '2px solid var(--orange)' : '1px solid var(--cream-border)',
+                      backgroundColor: selected ? 'var(--orange-subtle)' : 'var(--warm-white)',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '4px'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <input
+                          type="radio"
+                          name="chosen-dc"
+                          checked={selected}
+                          onChange={() => setChosenCenterId(center.userId)}
+                        />
+                        <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--black)' }}>{center.centerName}</span>
+                      </div>
+                      <span className="badge badge-neutral" style={{ fontFamily: 'var(--font-mono)', fontSize: '11px' }}>
+                        {center.centerCode}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: '12px', color: 'var(--text-secondary)', paddingLeft: '22px', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                        <MapPin size={11} /> {center.address}{center.city ? `, ${center.city}` : ''}
+                      </span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                        <Phone size={11} /> {center.phone}
+                      </span>
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+          ) : (
+            <div style={{ padding: '14px', backgroundColor: 'var(--cream-light)', borderRadius: 'var(--radius-sm)', fontSize: '13px', color: 'var(--text-secondary)' }}>
+              No approved diagnostic centers are currently registered in the directory.
+            </div>
+          )}
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+            <button type="button" onClick={() => setCenterModalReferral(null)} className="btn btn-secondary btn-sm">
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isAssigningCenter || !chosenCenterId}
+              className="btn btn-brand btn-sm"
+              style={{ gap: '6px' }}
+            >
+              {isAssigningCenter ? <LoadingSpinner size="xs" color="#fff" /> : <Building2 size={14} />}
+              <span>{isAssigningCenter ? 'Assigning...' : 'Confirm Diagnostic Center'}</span>
+            </button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Referral Instructions Detail Modal */}
       <Modal
@@ -281,7 +511,7 @@ export default function PatientReferralsPage() {
               <div><strong>Referral Date:</strong> {formatDisplayDate(selectedReferral.referral_date)}</div>
               <div><strong>Recommended By:</strong> {selectedReferral.recommended_date ? formatDisplayDate(selectedReferral.recommended_date) : 'As soon as convenient'}</div>
               <div><strong>Category:</strong> {selectedReferral.test_category || 'General'}</div>
-              <div><strong>Preferred Laboratory:</strong> {selectedReferral.diagnostic_center || 'Any accredited diagnostic lab'}</div>
+              <div><strong>Diagnostic Center:</strong> {selectedReferral.diagnosticCenterInfo?.centerName || selectedReferral.diagnostic_center || 'Unassigned'}</div>
               <div><strong>Instructions:</strong> {selectedReferral.instructions || 'None specified'}</div>
               {selectedReferral.doctor_notes && <div><strong>Doctor Notes:</strong> {selectedReferral.doctor_notes}</div>}
               {selectedReferral.cancellation_reason && <div><strong>Cancellation Reason:</strong> {selectedReferral.cancellation_reason}</div>}
@@ -290,7 +520,7 @@ export default function PatientReferralsPage() {
         )}
       </Modal>
 
-      {/* Upload or Attach Result Modal */}
+      {/* Upload or Attach Result Modal (Non-Center Referrals) */}
       <Modal
         isOpen={Boolean(submitModalReferral)}
         onClose={() => setSubmitModalReferral(null)}
@@ -299,7 +529,6 @@ export default function PatientReferralsPage() {
       >
         {submitModalReferral && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            {/* Option 1: Upload New Report via existing OCR pipeline */}
             <div
               style={{
                 padding: '14px 16px',
@@ -332,7 +561,6 @@ export default function PatientReferralsPage() {
               </button>
             </div>
 
-            {/* Option 2: Attach Existing Report without duplication */}
             <form
               onSubmit={handleAttachExisting}
               style={{

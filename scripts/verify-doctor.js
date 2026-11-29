@@ -67,16 +67,38 @@ function parseArgs(argv) {
   return args;
 }
 
-async function resolveDoctor(identifier) {
+async function resolveEntity(identifier) {
   const clean = String(identifier || '').trim();
   const isUuid = /^[0-9a-f-]{36}$/i.test(clean);
-  const query = supabase.from('doctor_profiles').select('*');
-  const { data, error } = isUuid
-    ? await query.eq('user_id', clean).maybeSingle()
-    : await query.eq('doctor_code', clean.toUpperCase()).maybeSingle();
-  if (error) throw error;
-  if (!data) throw new Error(`Doctor not found for identifier "${clean}".`);
-  return data;
+  if (clean.toUpperCase().startsWith('DC-')) {
+    const { data, error } = await supabase
+      .from('diagnostic_centers')
+      .select('*')
+      .eq('center_code', clean.toUpperCase())
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) throw new Error(`Diagnostic center not found for code "${clean}".`);
+    return { kind: 'diagnostic_center', record: data };
+  }
+
+  const docQuery = supabase.from('doctor_profiles').select('*');
+  const { data: doc, error: docErr } = isUuid
+    ? await docQuery.eq('user_id', clean).maybeSingle()
+    : await docQuery.eq('doctor_code', clean.toUpperCase()).maybeSingle();
+  if (docErr) throw docErr;
+  if (doc) return { kind: 'doctor', record: doc };
+
+  if (isUuid) {
+    const { data: dc, error: dcErr } = await supabase
+      .from('diagnostic_centers')
+      .select('*')
+      .eq('user_id', clean)
+      .maybeSingle();
+    if (dcErr) throw dcErr;
+    if (dc) return { kind: 'diagnostic_center', record: dc };
+  }
+
+  throw new Error(`Doctor or diagnostic center not found for identifier "${clean}".`);
 }
 
 async function main() {
@@ -88,7 +110,17 @@ async function main() {
       .select('user_id, doctor_code, full_name, professional_title, specialization, license_number, country_of_practice, verification_status, created_at, verified_at')
       .order('created_at', { ascending: false });
     if (error) throw error;
+    console.log('--- Doctors ---');
     console.table(data || []);
+
+    const { data: dcs, error: dcErr } = await supabase
+      .from('diagnostic_centers')
+      .select('user_id, center_code, center_name, registration_number, city, country, verification_status, created_at, verified_at')
+      .order('created_at', { ascending: false });
+    if (!dcErr) {
+      console.log('--- Diagnostic Centers ---');
+      console.table(dcs || []);
+    }
     return;
   }
 
@@ -127,10 +159,12 @@ async function main() {
     process.exit(1);
   }
 
-  const doc = await resolveDoctor(identifier);
+  const resolved = await resolveEntity(identifier);
+  const entityKind = resolved.kind;
+  const targetRecord = resolved.record;
   const reason = typeof args.reason === 'string' ? args.reason.trim() : null;
   if ((action === 'reject' || action === 'suspend') && !reason) {
-    throw new Error(`--reason is required when ${action}ing a doctor.`);
+    throw new Error(`--reason is required when ${action}ing an account.`);
   }
 
   const now = new Date().toISOString();
@@ -149,10 +183,48 @@ async function main() {
     updates.suspended_at = now;
   }
 
+  if (entityKind === 'diagnostic_center') {
+    const { data: updated, error: updErr } = await supabase
+      .from('diagnostic_centers')
+      .update(updates)
+      .eq('user_id', targetRecord.user_id)
+      .select()
+      .single();
+    if (updErr) throw updErr;
+
+    await supabase.from('audit_logs').insert({
+      actor_role: 'operator_cli',
+      action: `diagnostic_center_${updated.verification_status}`,
+      entity_type: 'diagnostic_center',
+      entity_id: updated.id,
+      metadata: {
+        centerUserId: targetRecord.user_id,
+        previousStatus: targetRecord.verification_status,
+        newStatus: updated.verification_status,
+        notes: reason
+      }
+    });
+
+    await supabase.from('notifications').insert({
+      user_id: targetRecord.user_id,
+      title: action === 'approve' ? 'Diagnostic Center Verification Approved' : `Diagnostic Center Verification Updated: ${updated.verification_status}`,
+      description: action === 'approve'
+        ? `Your diagnostic center (${updated.center_name}, ${updated.center_code}) is now approved.`
+        : `Verification status changed to ${updated.verification_status}. Reason: ${reason}`,
+      category: 'Diagnostic Center Verification',
+      icon: 'shield',
+      action_url: '/diagnostic-center/dashboard',
+      read: false
+    });
+
+    console.log(`Updated ${updated.center_name} (${updated.center_code}) -> ${updated.verification_status}`);
+    return;
+  }
+
   const { data: updated, error: updErr } = await supabase
     .from('doctor_profiles')
     .update(updates)
-    .eq('user_id', doc.user_id)
+    .eq('user_id', targetRecord.user_id)
     .select()
     .single();
   if (updErr) throw updErr;
@@ -162,12 +234,12 @@ async function main() {
     action: `doctor_${updated.verification_status}`,
     entity_type: 'doctor_profile',
     entity_id: updated.id,
-    doctor_id: doc.user_id,
-    metadata: { previousStatus: doc.verification_status, newStatus: updated.verification_status, notes: reason }
+    doctor_id: targetRecord.user_id,
+    metadata: { previousStatus: targetRecord.verification_status, newStatus: updated.verification_status, notes: reason }
   });
 
   await supabase.from('notifications').insert({
-    user_id: doc.user_id,
+    user_id: targetRecord.user_id,
     title: action === 'approve' ? 'Doctor Verification Approved' : `Doctor Verification Updated: ${updated.verification_status}`,
     description: action === 'approve'
       ? `Your doctor credentials (${updated.doctor_code}) are now approved.`

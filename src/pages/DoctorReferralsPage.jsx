@@ -7,7 +7,8 @@ import {
   CheckCircle2,
   XCircle,
   ArrowRight,
-  Eye
+  Eye,
+  Building2
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import referralsService from '../services/referralsService';
@@ -29,7 +30,7 @@ export default function DoctorReferralsPage() {
     showToast
   } = useApp();
 
-  const [statusFilter, setStatusFilter] = useState('result_uploaded');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [isCreateOpen, setIsCreateOpen] = useState(false);
 
@@ -62,8 +63,10 @@ export default function DoctorReferralsPage() {
     const list = referrals || [];
     return {
       all: list.length,
-      result_uploaded: list.filter(r => r.status === 'result_uploaded').length,
       pending: list.filter(r => r.status === 'pending').length,
+      accepted: list.filter(r => r.status === 'accepted').length,
+      in_progress: list.filter(r => r.status === 'in_progress').length,
+      result_uploaded: list.filter(r => r.status === 'result_uploaded').length,
       completed: list.filter(r => r.status === 'completed').length,
       cancelled: list.filter(r => r.status === 'cancelled').length
     };
@@ -77,6 +80,7 @@ export default function DoctorReferralsPage() {
       return (
         (ref.test_name || '').toLowerCase().includes(q) ||
         (ref.patientName || '').toLowerCase().includes(q) ||
+        (ref.diagnostic_center || '').toLowerCase().includes(q) ||
         (ref.test_category || '').toLowerCase().includes(q)
       );
     });
@@ -156,7 +160,7 @@ export default function DoctorReferralsPage() {
             Medical Test Referrals
           </h1>
           <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', marginTop: '4px' }}>
-            Order structured diagnostic tests, monitor patient submissions, review OCR-verified findings, and mark referrals completed.
+            Order diagnostic tests for connected patients, assign an accredited Diagnostic Center or allow patient choice, and review published reports.
           </p>
         </div>
 
@@ -176,11 +180,13 @@ export default function DoctorReferralsPage() {
       {/* Filter Tabs */}
       <div className="tab-strip-scroll">
         {[
-          { id: 'result_uploaded', label: `Needs Review (${counts.result_uploaded})` },
-          { id: 'pending', label: `Pending Patient Upload (${counts.pending})` },
+          { id: 'all', label: `All (${counts.all})` },
+          { id: 'result_uploaded', label: `Report Uploaded (${counts.result_uploaded})` },
+          { id: 'pending', label: `Pending (${counts.pending})` },
+          { id: 'accepted', label: `Accepted (${counts.accepted})` },
+          { id: 'in_progress', label: `In Progress (${counts.in_progress})` },
           { id: 'completed', label: `Completed (${counts.completed})` },
-          { id: 'cancelled', label: `Cancelled (${counts.cancelled})` },
-          { id: 'all', label: `All (${counts.all})` }
+          { id: 'cancelled', label: `Cancelled (${counts.cancelled})` }
         ].map((tab) => {
           const active = statusFilter === tab.id;
           return (
@@ -224,7 +230,7 @@ export default function DoctorReferralsPage() {
             <input
               type="text"
               className="input"
-              placeholder="Search referrals by test name, patient name, or category..."
+              placeholder="Search referrals by test name, patient, diagnostic center, or category..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{ paddingLeft: '36px' }}
@@ -253,6 +259,8 @@ export default function DoctorReferralsPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           {filteredReferrals.map((ref) => {
             const attached = ref.referral_reports || [];
+            const assignedCenterName = ref.diagnosticCenterInfo?.centerName || ref.diagnostic_center;
+
             return (
               <div
                 key={ref.id}
@@ -286,11 +294,17 @@ export default function DoctorReferralsPage() {
                         {ref.patientName || 'Patient'}
                       </Link>
                     </div>
-                    <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginTop: '5px', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                    <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginTop: '5px', display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
                       <span>Referred: {formatDisplayDate(ref.referral_date)}</span>
                       {ref.recommended_date && <span>• Recommended by: {formatDisplayDate(ref.recommended_date)}</span>}
                       {ref.test_category && <span>• {ref.test_category}</span>}
-                      {ref.diagnostic_center && <span>• Preferred Lab: {ref.diagnostic_center}</span>}
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                        • <Building2 size={12} /> Center:{' '}
+                        <strong>{assignedCenterName || 'Unassigned (Patient chooses)'}</strong>
+                      </span>
+                      {ref.diagnosticOrder?.payment_status && (
+                        <span>• Billing: <StatusBadge status={ref.diagnosticOrder.payment_status} size="sm" /></span>
+                      )}
                     </div>
                   </div>
 
@@ -303,33 +317,34 @@ export default function DoctorReferralsPage() {
                       <span>Open Patient Chart</span>
                       <ArrowRight size={13} />
                     </Link>
-                    {['pending', 'result_uploaded'].includes(ref.status) && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setReviewTarget(ref);
-                            setMarkCompleted(true);
-                            setReviewNote('');
-                          }}
-                          className="btn btn-primary btn-sm"
-                          style={{ minHeight: '40px', gap: '5px' }}
-                        >
-                          <CheckCircle2 size={14} />
-                          <span>Review</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setCancelTarget(ref);
-                            setCancelReason('');
-                          }}
-                          className="btn btn-secondary btn-sm"
-                          style={{ minHeight: '40px', color: '#8A2A1A' }}
-                        >
-                          <XCircle size={14} />
-                        </button>
-                      </>
+                    {ref.status === 'result_uploaded' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReviewTarget(ref);
+                          setMarkCompleted(true);
+                          setReviewNote('');
+                        }}
+                        className="btn btn-primary btn-sm"
+                        style={{ minHeight: '40px', gap: '5px' }}
+                      >
+                        <CheckCircle2 size={14} />
+                        <span>Review</span>
+                      </button>
+                    )}
+                    {['pending', 'accepted', 'in_progress', 'result_uploaded'].includes(ref.status) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCancelTarget(ref);
+                          setCancelReason('');
+                        }}
+                        className="btn btn-secondary btn-sm"
+                        style={{ minHeight: '40px', color: '#8A2A1A' }}
+                        title="Cancel referral"
+                      >
+                        <XCircle size={14} />
+                      </button>
                     )}
                   </div>
                 </div>
@@ -354,6 +369,7 @@ export default function DoctorReferralsPage() {
                         <div style={{ fontSize: '12.5px', color: 'var(--text-primary)' }}>
                           <strong>{att.medical_reports?.test_name || 'Attached Report'}</strong>
                           {att.medical_reports?.test_date ? ` (${formatDisplayDate(att.medical_reports.test_date)})` : ''}
+                          {att.medical_reports?.diagnostic_center ? ` — ${att.medical_reports.diagnostic_center}` : ''}
                           {att.patient_note ? ` — "${att.patient_note}"` : ''}
                         </div>
                         {att.medical_reports?.file_path && (

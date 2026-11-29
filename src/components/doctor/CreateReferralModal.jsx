@@ -3,6 +3,7 @@ import { Plus, Trash2, ClipboardList } from 'lucide-react';
 import Modal from '../Modal';
 import LoadingSpinner from '../animations/LoadingSpinner';
 import referralsService from '../../services/referralsService';
+import diagnosticCenterService from '../../services/diagnosticCenterService';
 
 const TEST_CATEGORIES = [
   'Blood Panel',
@@ -27,6 +28,7 @@ function createEmptyTestRow() {
     testName: '',
     testCategory: 'Blood Panel',
     instructions: '',
+    diagnosticCenterId: '',
     diagnosticCenter: '',
     recommendedDate: '',
     doctorNotes: ''
@@ -44,6 +46,7 @@ export default function CreateReferralModal({
   const [patientId, setPatientId] = useState(fixedPatientId || '');
   const [referralDate, setReferralDate] = useState(getTodayIsoLocal());
   const [tests, setTests] = useState([createEmptyTestRow()]);
+  const [centers, setCenters] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -51,6 +54,10 @@ export default function CreateReferralModal({
       setPatientId(fixedPatientId || (patients[0]?.id || ''));
       setReferralDate(getTodayIsoLocal());
       setTests([createEmptyTestRow()]);
+      diagnosticCenterService
+        .listApprovedDirectory()
+        .then(list => setCenters(list || []))
+        .catch(() => setCenters([]));
     }
   }, [isOpen, fixedPatientId, patients]);
 
@@ -78,15 +85,19 @@ export default function CreateReferralModal({
       return;
     }
 
-    const cleaned = tests.map(t => ({
-      testName: t.testName.trim(),
-      testCategory: t.testCategory,
-      instructions: t.instructions.trim(),
-      diagnosticCenter: t.diagnosticCenter.trim(),
-      referralDate,
-      recommendedDate: t.recommendedDate || null,
-      doctorNotes: t.doctorNotes.trim()
-    }));
+    const cleaned = tests.map(t => {
+      const selectedCenter = centers.find(c => c.userId === t.diagnosticCenterId);
+      return {
+        testName: t.testName.trim(),
+        testCategory: t.testCategory,
+        instructions: t.instructions.trim(),
+        diagnosticCenterId: selectedCenter ? selectedCenter.userId : null,
+        diagnosticCenter: selectedCenter ? selectedCenter.centerName : t.diagnosticCenter.trim(),
+        referralDate,
+        recommendedDate: t.recommendedDate || null,
+        doctorNotes: t.doctorNotes.trim()
+      };
+    });
 
     if (cleaned.some(t => !t.testName)) {
       showToast?.('Please specify a test name for each requested test row.', 'warning');
@@ -226,16 +237,35 @@ export default function CreateReferralModal({
 
                 <div>
                   <label htmlFor={`ref-center-${idx}`} style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>
-                    Preferred Diagnostic Center (Optional)
+                    Assigned Diagnostic Center (Optional)
                   </label>
-                  <input
+                  <select
                     id={`ref-center-${idx}`}
-                    type="text"
                     className="input"
-                    placeholder="Any accredited laboratory"
-                    value={row.diagnosticCenter}
-                    onChange={(e) => updateRow(idx, 'diagnosticCenter', e.target.value)}
-                  />
+                    value={row.diagnosticCenterId || ''}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      const chosen = centers.find(c => c.userId === val);
+                      setTests(prev =>
+                        prev.map((item, i) =>
+                          i === idx
+                            ? {
+                                ...item,
+                                diagnosticCenterId: val,
+                                diagnosticCenter: chosen ? chosen.centerName : ''
+                              }
+                            : item
+                        )
+                      );
+                    }}
+                  >
+                    <option value="">Unassigned — Let Patient Choose Diagnostic Center</option>
+                    {centers.map(c => (
+                      <option key={c.userId} value={c.userId}>
+                        {c.centerName} ({c.centerCode}){c.city ? ` — ${c.city}` : ''}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div>

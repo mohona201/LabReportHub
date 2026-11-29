@@ -15,12 +15,14 @@ import { dropdownVariants } from './animations/variants';
 export default function TopNavbar({ onMenuClick = () => {} }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, doctorProfile, notifications, unreadCount, markAsRead } = useApp();
+  const { user, doctorProfile, diagnosticCenterProfile, notifications, unreadCount, markAsRead } = useApp();
   const [showNotifMenu, setShowNotifMenu] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
   const role = user?.role || 'patient';
   const isApprovedDoctor = role === 'doctor' && doctorProfile?.verification_status === 'approved';
+  const isApprovedCenter = role === 'diagnostic_center' && diagnosticCenterProfile?.verification_status === 'approved';
+  const isUnlockedAdmin = role === 'admin' && !user?.mustChangePassword;
 
   const path = location.pathname;
   let pageTitle = 'Dashboard';
@@ -57,7 +59,17 @@ export default function TopNavbar({ onMenuClick = () => {} }) {
   else if (path === '/doctor/prescriptions') pageTitle = 'Doctor Prescriptions';
   else if (path === '/doctor/referrals') pageTitle = 'Test Referrals';
   else if (path === '/doctor/profile') pageTitle = 'Professional Profile';
-  else if (path === '/admin/doctors') pageTitle = 'Doctor Verification';
+  else if (path === '/diagnostic-center/dashboard') pageTitle = 'Diagnostic Center Overview';
+  else if (path === '/diagnostic-center/patients') pageTitle = 'Center Patients';
+  else if (path === '/diagnostic-center/referrals') pageTitle = 'Incoming Doctor Referrals';
+  else if (path === '/diagnostic-center/orders') pageTitle = 'Test Orders & Payments';
+  else if (path === '/diagnostic-center/reports') pageTitle = 'Diagnostic Report Uploads';
+  else if (path === '/diagnostic-center/profile') pageTitle = 'Diagnostic Center Profile';
+  else if (path === '/admin/dashboard') pageTitle = 'Admin Dashboard';
+  else if (path === '/admin/users') pageTitle = 'User Management';
+  else if (path === '/admin/doctors') pageTitle = 'Verification Queue';
+  else if (path === '/admin/data') pageTitle = 'Platform Data';
+  else if (path === '/admin/change-password') pageTitle = 'Set Permanent Password';
   else if (path === '/profile') pageTitle = 'Profile';
   else if (path === '/settings') pageTitle = 'Settings';
   else if (path === '/notifications') pageTitle = 'Notifications';
@@ -68,6 +80,10 @@ export default function TopNavbar({ onMenuClick = () => {} }) {
     if (!searchQuery.trim()) return;
     if (role === 'doctor' && isApprovedDoctor) {
       navigate(`/doctor/patients?q=${encodeURIComponent(searchQuery.trim())}`);
+    } else if (role === 'diagnostic_center' && isApprovedCenter) {
+      navigate(`/diagnostic-center/patients?q=${encodeURIComponent(searchQuery.trim())}`);
+    } else if (isUnlockedAdmin) {
+      navigate(`/admin/users?q=${encodeURIComponent(searchQuery.trim())}`);
     } else if (role === 'patient') {
       navigate(`/reports?q=${encodeURIComponent(searchQuery.trim())}`);
     }
@@ -128,7 +144,7 @@ export default function TopNavbar({ onMenuClick = () => {} }) {
 
       {/* Center/Right Utilities */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-        {(role === 'patient' || isApprovedDoctor) && (
+        {(role === 'patient' || isApprovedDoctor || isApprovedCenter || isUnlockedAdmin) && (
           <form onSubmit={handleSearchSubmit} className="desktop-search" style={{ position: 'relative', width: '240px' }}>
             <Search
               size={16}
@@ -137,7 +153,15 @@ export default function TopNavbar({ onMenuClick = () => {} }) {
             />
             <input
               type="text"
-              placeholder={role === 'doctor' ? 'Search connected patients...' : 'Search reports or tests...'}
+              placeholder={
+                role === 'doctor'
+                  ? 'Search connected patients...'
+                  : role === 'diagnostic_center'
+                    ? 'Search patients by name...'
+                    : role === 'admin'
+                      ? 'Search platform users...'
+                      : 'Search reports or tests...'
+              }
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{
@@ -165,6 +189,13 @@ export default function TopNavbar({ onMenuClick = () => {} }) {
           <Link to="/doctor/connections" className="btn btn-brand btn-sm" style={{ gap: '6px' }}>
             <UserPlus size={14} strokeWidth={2.4} />
             <span className="btn-label-desktop">Connect Patient</span>
+          </Link>
+        )}
+
+        {isApprovedCenter && path !== '/diagnostic-center/orders' && (
+          <Link to="/diagnostic-center/orders" className="btn btn-brand btn-sm" style={{ gap: '6px' }}>
+            <Upload size={14} strokeWidth={2.4} />
+            <span className="btn-label-desktop">Orders & Billing</span>
           </Link>
         )}
 

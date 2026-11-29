@@ -12,6 +12,14 @@ const MIGRATION_2 = path.resolve(
   process.cwd(),
   'supabase/migrations/20261122000000_doctor_patient_workflow.sql'
 );
+const MIGRATION_3 = path.resolve(
+  process.cwd(),
+  'supabase/migrations/20261129000000_diagnostic_center_workflow.sql'
+);
+const MIGRATION_4 = path.resolve(
+  process.cwd(),
+  'supabase/migrations/20261130000000_admin_system_and_security.sql'
+);
 
 const IDS = {
   patientA: '11111111-1111-4111-8111-111111111111',
@@ -20,7 +28,10 @@ const IDS = {
   doctorB: '44444444-4444-4444-8444-444444444444',
   doctorPending: '55555555-5555-4555-8555-555555555555',
   doctorSuspended: '66666666-6666-4666-8666-666666666666',
-  admin: '77777777-7777-4777-8777-777777777777'
+  admin: '77777777-7777-4777-8777-777777777777',
+  centerA: '99999999-9999-4999-8999-999999999999',
+  centerB: 'aaaa1111-aaaa-4aaa-8aaa-aaaaaaaa1111',
+  centerPending: 'bbbb1111-bbbb-4bbb-8bbb-bbbbbbbb1111'
 };
 
 async function createSupabaseTestDb() {
@@ -122,6 +133,16 @@ async function createSupabaseTestDb() {
   // Run migration 2 a second time to verify idempotency
   await db.exec(sql2);
 
+  const sql3 = fs.readFileSync(MIGRATION_3, 'utf8');
+  await db.exec(sql3);
+  // Run migration 3 a second time to verify idempotency
+  await db.exec(sql3);
+
+  const sql4 = fs.readFileSync(MIGRATION_4, 'utf8');
+  await db.exec(sql4);
+  // Run migration 4 a second time to verify idempotency
+  await db.exec(sql4);
+
   // Seed test accounts (auth.users triggers handle_new_user -> creates profiles with role='patient')
   const users = [
     [IDS.patientA, 'patient.a@example.com', 'Patient Alice'],
@@ -130,7 +151,10 @@ async function createSupabaseTestDb() {
     [IDS.doctorB, 'doctor.b@example.com', 'Dr. David Brown'],
     [IDS.doctorPending, 'doctor.pending@example.com', 'Dr. Pending'],
     [IDS.doctorSuspended, 'doctor.suspended@example.com', 'Dr. Suspended'],
-    [IDS.admin, 'admin@example.com', 'System Admin']
+    [IDS.admin, 'admin@example.com', 'System Admin'],
+    [IDS.centerA, 'center.a@example.com', 'Apex Diagnostic Center'],
+    [IDS.centerB, 'center.b@example.com', 'Beta Reference Labs'],
+    [IDS.centerPending, 'center.pending@example.com', 'Pending Diagnostics']
   ];
 
   for (const [id, email, fullName] of users) {
@@ -140,12 +164,17 @@ async function createSupabaseTestDb() {
     );
   }
 
-  // Simulate server-side admin/service setup for doctor & admin roles
+  // Simulate server-side admin/service setup for doctor, diagnostic_center & admin roles
   await db.query(`UPDATE public.profiles SET role = 'doctor' WHERE id IN ($1, $2, $3, $4)`, [
     IDS.doctorA,
     IDS.doctorB,
     IDS.doctorPending,
     IDS.doctorSuspended
+  ]);
+  await db.query(`UPDATE public.profiles SET role = 'diagnostic_center' WHERE id IN ($1, $2, $3)`, [
+    IDS.centerA,
+    IDS.centerB,
+    IDS.centerPending
   ]);
   await db.query(`UPDATE public.profiles SET role = 'admin' WHERE id = $1`, [IDS.admin]);
 
@@ -160,6 +189,17 @@ async function createSupabaseTestDb() {
      ($3, 'DR-PEND0003', 'Dr. Pending', 'MBBS', 'General Practice', 'LIC-P-3003', 'US', 'City Clinic', '+1-555-3003', 'pending_verification', NULL),
      ($4, 'DR-SUSP0004', 'Dr. Suspended', 'MD', 'Dermatology', 'LIC-S-4004', 'US', 'Skin Clinic', '+1-555-4004', 'suspended', NULL)`,
     [IDS.doctorA, IDS.doctorB, IDS.doctorPending, IDS.doctorSuspended]
+  );
+
+  await db.query(
+    `INSERT INTO public.diagnostic_centers (
+       user_id, center_code, center_name, registration_number, address, city, country,
+       phone, contact_email, verification_status, verified_at
+     ) VALUES
+     ($1, 'DC-APEX0001', 'Apex Diagnostic Center', 'REG-DC-101', '12 Lab Road', 'Dhaka', 'Bangladesh', '+880-1700-1001', 'center.a@example.com', 'approved', now()),
+     ($2, 'DC-BETA0002', 'Beta Reference Labs', 'REG-DC-102', '88 Diagnostics Ave', 'Dhaka', 'Bangladesh', '+880-1700-1002', 'center.b@example.com', 'approved', now()),
+     ($3, 'DC-PEND0003', 'Pending Diagnostics', 'REG-DC-103', '9 Pending St', 'Chittagong', 'Bangladesh', '+880-1700-1003', 'center.pending@example.com', 'pending_verification', NULL)`,
+    [IDS.centerA, IDS.centerB, IDS.centerPending]
   );
 
   // Seed existing patient medical reports, test results, vaccines, and storage objects
@@ -1104,6 +1144,578 @@ test('PostgreSQL Migration & Real RLS Security Verification', async (t) => {
       ),
       /row-level security/
     );
+  });
+
+  await t.test('14. Diagnostic Center Anti-Escalation, Approval Enforcement & Facility Isolation', async () => {
+    // Center cannot escalate its own profiles.role to admin or doctor
+    await assert.rejects(
+      runAs(db, 'authenticated', IDS.centerA, (tx) =>
+        tx.query(`UPDATE public.profiles SET role = 'admin' WHERE id = $1`, [IDS.centerA])
+      ),
+      /Insufficient privileges/
+    );
+
+    // Pending diagnostic center CANNOT self-approve
+    await assert.rejects(
+      runAs(db, 'authenticated', IDS.centerPending, (tx) =>
+        tx.query(`UPDATE public.diagnostic_centers SET verification_status = 'approved' WHERE user_id = $1`, [IDS.centerPending])
+      ),
+      /only be changed by an authorized administrator|Insufficient privileges/
+    );
+
+    // Public directory RPC returns approved centers ONLY (never exposes registration_number or pending centers)
+    const dirRes = await runAs(db, 'authenticated', IDS.patientA, (tx) =>
+      tx.query(`SELECT user_id, center_code, center_name FROM public.list_approved_diagnostic_centers()`)
+    );
+    const dirIds = dirRes.rows.map(r => r.user_id);
+    assert.ok(dirIds.includes(IDS.centerA));
+    assert.ok(dirIds.includes(IDS.centerB));
+    assert.ok(!dirIds.includes(IDS.centerPending), 'Pending diagnostic center must not appear in directory');
+
+    // Pending center cannot create catalog items or diagnostic orders
+    await assert.rejects(
+      runAs(db, 'authenticated', IDS.centerPending, (tx) =>
+        tx.query(
+          `INSERT INTO public.diagnostic_test_catalog (center_user_id, test_name, base_price) VALUES ($1, 'Pending CBC', 400)`,
+          [IDS.centerPending]
+        )
+      ),
+      /row-level security/
+    );
+
+    await assert.rejects(
+      runAs(db, 'authenticated', IDS.centerPending, (tx) =>
+        tx.query(
+          `INSERT INTO public.diagnostic_test_orders (center_user_id, patient_id, test_name, total_price) VALUES ($1, $2, 'CBC', 400)`,
+          [IDS.centerPending, IDS.patientA]
+        )
+      ),
+      /Diagnostic orders require an approved diagnostic center|row-level security/
+    );
+
+    // Approved Center B cannot view Patient A or Patient B's private medical reports before authorization
+    const centerBReports = await runAs(db, 'authenticated', IDS.centerB, (tx) =>
+      tx.query(`SELECT id, diagnostic_center_id FROM public.medical_reports`)
+    );
+    assert.equal(centerBReports.rows.length, 0);
+  });
+
+  await t.test('15. Doctor-Directed Referrals: Scenario A (Doctor Assigned) & Scenario B (Patient Selected)', async () => {
+    // Ensure active Doctor A <-> Patient A connection exists cleanly
+    const connCheck = await db.query(
+      `SELECT id FROM public.doctor_patient_connections WHERE doctor_id = $1 AND patient_id = $2 AND status = 'active'`,
+      [IDS.doctorA, IDS.patientA]
+    );
+    if (connCheck.rows.length === 0) {
+      await db.query(
+        `INSERT INTO public.doctor_patient_connections (doctor_id, patient_id, initiated_by, status) VALUES ($1, $2, 'patient', 'active')`,
+        [IDS.doctorA, IDS.patientA]
+      );
+    }
+
+    // Scenario A: Connected Doctor A creates referral assigned directly to Center A
+    const refAIns = await runAs(db, 'authenticated', IDS.doctorA, (tx) =>
+      tx.query(
+        `INSERT INTO public.test_referrals (doctor_id, patient_id, test_name, test_category, diagnostic_center_id, diagnostic_center)
+         VALUES ($1, $2, 'Scenario A Thyroid Panel', 'Endocrine', $3, 'Apex Diagnostic Center')
+         RETURNING id, status, diagnostic_center_id`,
+        [IDS.doctorA, IDS.patientA, IDS.centerA]
+      )
+    );
+    const refAId = refAIns.rows[0].id;
+    assert.equal(refAIns.rows[0].diagnostic_center_id, IDS.centerA);
+
+    // Center A sees Referral A; Center B sees nothing
+    const cARefs = await runAs(db, 'authenticated', IDS.centerA, (tx) =>
+      tx.query(`SELECT id, status FROM public.test_referrals WHERE id = $1`, [refAId])
+    );
+    assert.equal(cARefs.rows.length, 1);
+
+    const cBRefs = await runAs(db, 'authenticated', IDS.centerB, (tx) =>
+      tx.query(`SELECT id FROM public.test_referrals WHERE id = $1`, [refAId])
+    );
+    assert.equal(cBRefs.rows.length, 0);
+
+    // Center A accepts & moves Referral A to in_progress
+    const cAAccept = await runAs(db, 'authenticated', IDS.centerA, (tx) =>
+      tx.query(`UPDATE public.test_referrals SET status = 'accepted' WHERE id = $1 RETURNING status, accepted_at`, [refAId])
+    );
+    assert.equal(cAAccept.rows[0].status, 'accepted');
+    assert.ok(cAAccept.rows[0].accepted_at !== null);
+
+    // Scenario B: Doctor A creates unassigned referral (diagnostic_center_id IS NULL)
+    const refBIns = await runAs(db, 'authenticated', IDS.doctorA, (tx) =>
+      tx.query(
+        `INSERT INTO public.test_referrals (doctor_id, patient_id, test_name, test_category)
+         VALUES ($1, $2, 'Scenario B HbA1c', 'Metabolic')
+         RETURNING id, diagnostic_center_id`,
+        [IDS.doctorA, IDS.patientA]
+      )
+    );
+    const refBId = refBIns.rows[0].id;
+    assert.equal(refBIns.rows[0].diagnostic_center_id, null);
+
+    // Neither Center A nor Center B can see unassigned Referral B
+    const cABeforeSelect = await runAs(db, 'authenticated', IDS.centerA, (tx) =>
+      tx.query(`SELECT id FROM public.test_referrals WHERE id = $1`, [refBId])
+    );
+    assert.equal(cABeforeSelect.rows.length, 0);
+
+    // Patient B CANNOT assign or touch Patient A's referral
+    const patBSelectAttempt = await runAs(db, 'authenticated', IDS.patientB, (tx) =>
+      tx.query(`UPDATE public.test_referrals SET diagnostic_center_id = $1 WHERE id = $2 RETURNING id`, [IDS.centerA, refBId])
+    );
+    assert.equal(patBSelectAttempt.rows.length, 0);
+
+    // Patient A selects Center A on unassigned Referral B
+    const patASelect = await runAs(db, 'authenticated', IDS.patientA, (tx) =>
+      tx.query(
+        `UPDATE public.test_referrals
+         SET diagnostic_center_id = $1, diagnostic_center = 'Apex Diagnostic Center', center_selected_at = now()
+         WHERE id = $2
+         RETURNING id, diagnostic_center_id, center_selected_at`,
+        [IDS.centerA, refBId]
+      )
+    );
+    assert.equal(patASelect.rows[0].diagnostic_center_id, IDS.centerA);
+
+    // Now Center A sees Referral B, while Center B still cannot
+    const cAAfterSelect = await runAs(db, 'authenticated', IDS.centerA, (tx) =>
+      tx.query(`SELECT id FROM public.test_referrals WHERE id = $1`, [refBId])
+    );
+    assert.equal(cAAfterSelect.rows.length, 1);
+
+    const cBAfterSelect = await runAs(db, 'authenticated', IDS.centerB, (tx) =>
+      tx.query(`SELECT id FROM public.test_referrals WHERE id = $1`, [refBId])
+    );
+    assert.equal(cBAfterSelect.rows.length, 0);
+  });
+
+  await t.test('16. Billing Orders, Due Calculation, Payment Tamper Prevention & Immutable Transactions', async () => {
+    // Center A links walk-in patient A and creates an order (Scenario C)
+    await runAs(db, 'authenticated', IDS.centerA, (tx) =>
+      tx.query(
+        `INSERT INTO public.diagnostic_center_patients (center_user_id, patient_id, source, created_by)
+         VALUES ($1, $2, 'walk_in', $1)
+         ON CONFLICT (center_user_id, patient_id) DO NOTHING`,
+        [IDS.centerA, IDS.patientA]
+      )
+    );
+
+    const walkInOrd = await runAs(db, 'authenticated', IDS.centerA, (tx) =>
+      tx.query(
+        `INSERT INTO public.diagnostic_test_orders (center_user_id, patient_id, test_name, test_category, source_type, total_price)
+         VALUES ($1, $2, 'Walk-In Comprehensive Metabolic Panel', 'Metabolic', 'walk_in_manual', 1500.00)
+         RETURNING id, total_price, paid_amount, due_amount, payment_status`,
+        [IDS.centerA, IDS.patientA]
+      )
+    );
+    const walkInOrderId = walkInOrd.rows[0].id;
+    assert.equal(Number(walkInOrd.rows[0].total_price), 1500);
+    assert.equal(Number(walkInOrd.rows[0].paid_amount), 0);
+    assert.equal(Number(walkInOrd.rows[0].due_amount), 1500);
+    assert.equal(walkInOrd.rows[0].payment_status, 'unpaid');
+
+    // Direct balance/status tampering via UPDATE is blocked by trigger
+    await assert.rejects(
+      runAs(db, 'authenticated', IDS.centerA, (tx) =>
+        tx.query(
+          `UPDATE public.diagnostic_test_orders SET paid_amount = 1500.00, payment_status = 'fully_paid' WHERE id = $1`,
+          [walkInOrderId]
+        )
+      ),
+      /record_diagnostic_payment/
+    );
+
+    // Direct transaction row forgery outside RPC is rejected
+    await assert.rejects(
+      runAs(db, 'authenticated', IDS.centerA, (tx) =>
+        tx.query(
+          `INSERT INTO public.diagnostic_payment_transactions
+           (order_id, center_user_id, patient_id, amount, payment_method, receipt_number, recorded_by, balance_before, balance_after)
+           VALUES ($1, $2, $3, 500, 'cash', 'RCP-FORGED', $2, 1500, 1000)`,
+          [walkInOrderId, IDS.centerA, IDS.patientA]
+        )
+      ),
+      /record_diagnostic_payment|permission denied|row-level security/
+    );
+
+    // Negative / zero / overpayment rejected by RPC
+    await assert.rejects(
+      runAs(db, 'authenticated', IDS.centerA, (tx) =>
+        tx.query(`SELECT public.record_diagnostic_payment($1, -100, 'cash')`, [walkInOrderId])
+      ),
+      /greater than zero/
+    );
+    await assert.rejects(
+      runAs(db, 'authenticated', IDS.centerA, (tx) =>
+        tx.query(`SELECT public.record_diagnostic_payment($1, 1600.00, 'cash')`, [walkInOrderId])
+      ),
+      /exceeds remaining due balance/
+    );
+
+    // Center B cannot record payment on Center A's order
+    await assert.rejects(
+      runAs(db, 'authenticated', IDS.centerB, (tx) =>
+        tx.query(`SELECT public.record_diagnostic_payment($1, 500.00, 'cash')`, [walkInOrderId])
+      ),
+      /another diagnostic center/
+    );
+
+    // Partial payment (500.00) recorded atomically by Center A
+    const partialRes = await runAs(db, 'authenticated', IDS.centerA, (tx) =>
+      tx.query(
+        `SELECT public.record_diagnostic_payment($1, 500.00, 'mobile_banking', 'MB-1001', 'Deposit') AS res`,
+        [walkInOrderId]
+      )
+    );
+    const partialOrder = partialRes.rows[0].res.order;
+    const partialTx = partialRes.rows[0].res.transaction;
+    assert.equal(Number(partialOrder.paid_amount), 500);
+    assert.equal(Number(partialOrder.due_amount), 1000);
+    assert.equal(partialOrder.payment_status, 'partially_paid');
+    assert.equal(Number(partialTx.balance_before), 1500);
+    assert.equal(Number(partialTx.balance_after), 1000);
+
+    // Patient A sees their own order and receipt; Patient B and Center B see nothing
+    const patAOrders = await runAs(db, 'authenticated', IDS.patientA, (tx) =>
+      tx.query(`SELECT id, due_amount, payment_status FROM public.diagnostic_test_orders WHERE id = $1`, [walkInOrderId])
+    );
+    assert.equal(patAOrders.rows.length, 1);
+
+    const patBOrders = await runAs(db, 'authenticated', IDS.patientB, (tx) =>
+      tx.query(`SELECT id FROM public.diagnostic_test_orders WHERE id = $1`, [walkInOrderId])
+    );
+    assert.equal(patBOrders.rows.length, 0);
+
+    const patBTxs = await runAs(db, 'authenticated', IDS.patientB, (tx) =>
+      tx.query(`SELECT id FROM public.diagnostic_payment_transactions WHERE order_id = $1`, [walkInOrderId])
+    );
+    assert.equal(patBTxs.rows.length, 0);
+
+    // Payment transaction ledger is strictly immutable (even service_role cannot UPDATE or DELETE)
+    await assert.rejects(
+      runWithContext(db, { sqlRole: 'service_role' }, (tx) =>
+        tx.query(`UPDATE public.diagnostic_payment_transactions SET amount = 999 WHERE id = $1`, [partialTx.id])
+      ),
+      /immutable/
+    );
+    await assert.rejects(
+      runWithContext(db, { sqlRole: 'service_role' }, (tx) =>
+        tx.query(`DELETE FROM public.diagnostic_payment_transactions WHERE id = $1`, [partialTx.id])
+      ),
+      /immutable/
+    );
+  });
+
+  await t.test('17. Full-Payment Hard Lock Blocking Report Upload Until Paid & Post-Settlement Access', async () => {
+    // Get Scenario A referral id created in test 15
+    const refLookup = await db.query(
+      `SELECT id FROM public.test_referrals WHERE patient_id = $1 AND diagnostic_center_id = $2 AND test_name = 'Scenario A Thyroid Panel' LIMIT 1`,
+      [IDS.patientA, IDS.centerA]
+    );
+    const refId = refLookup.rows[0].id;
+
+    // Create diagnostic order for Scenario A referral (total 1200, partial payment 400)
+    const ordIns = await runAs(db, 'authenticated', IDS.centerA, (tx) =>
+      tx.query(
+        `INSERT INTO public.diagnostic_test_orders
+         (center_user_id, patient_id, referral_id, doctor_id, test_name, test_category, source_type, total_price)
+         VALUES ($1, $2, $3, $4, 'Scenario A Thyroid Panel', 'Endocrine', 'doctor_referral', 1200.00)
+         RETURNING id`,
+        [IDS.centerA, IDS.patientA, refId, IDS.doctorA]
+      )
+    );
+    const orderId = ordIns.rows[0].id;
+
+    await runAs(db, 'authenticated', IDS.centerA, (tx) =>
+      tx.query(`SELECT public.record_diagnostic_payment($1, 400.00, 'cash', 'CASH-01')`, [orderId])
+    );
+
+    const storagePath = `${IDS.patientA}/diagnostic/${IDS.centerA}/${orderId}/thyroid_report.pdf`;
+
+    // UNPAID/PARTIAL HARD LOCK 1: Storage object upload blocked by RLS
+    await assert.rejects(
+      runAs(db, 'authenticated', IDS.centerA, (tx) =>
+        tx.query(
+          `INSERT INTO storage.objects (bucket_id, name, owner) VALUES ('medical-reports', $1, $2)`,
+          [storagePath, IDS.centerA]
+        )
+      ),
+      /row-level security/
+    );
+
+    // UNPAID/PARTIAL HARD LOCK 2: medical_reports insert blocked by RLS & trigger
+    await assert.rejects(
+      runAs(db, 'authenticated', IDS.centerA, (tx) =>
+        tx.query(
+          `INSERT INTO public.medical_reports
+           (user_id, uploaded_by, diagnostic_center_id, diagnostic_order_id, test_name, category, test_date, diagnostic_center, ocr_status, file_path)
+           VALUES ($1, $2, $2, $3, 'Scenario A Thyroid Panel', 'Endocrine', CURRENT_DATE, 'Apex Diagnostic Center', 'verified', $4)`,
+          [IDS.patientA, IDS.centerA, orderId, storagePath]
+        )
+      ),
+      /row-level security|Report upload blocked/
+    );
+
+    // UNPAID/PARTIAL HARD LOCK 3: patient cannot attach another report to bypass linked unpaid center order
+    await assert.rejects(
+      runAs(db, 'authenticated', IDS.patientA, (tx) =>
+        tx.query(
+          `INSERT INTO public.referral_reports (referral_id, medical_report_id, patient_id, uploaded_by)
+           VALUES ($1, $2, $3, $3)`,
+          [refId, repAId, IDS.patientA]
+        )
+      ),
+      /diagnostic center payment is incomplete/
+    );
+
+    // UNPAID/PARTIAL HARD LOCK 4: marking referral result_uploaded blocked until paid + report attached
+    await assert.rejects(
+      runAs(db, 'authenticated', IDS.centerA, (tx) =>
+        tx.query(`UPDATE public.test_referrals SET status = 'result_uploaded' WHERE id = $1`, [refId])
+      ),
+      /until order is fully paid|At least one medical report must be attached/
+    );
+
+    // Settle remaining 800.00 -> payment_status becomes 'fully_paid', due_amount = 0
+    const settleRes = await runAs(db, 'authenticated', IDS.centerA, (tx) =>
+      tx.query(`SELECT public.record_diagnostic_payment($1, 800.00, 'card', 'VISA-8821') AS res`, [orderId])
+    );
+    assert.equal(settleRes.rows[0].res.order.payment_status, 'fully_paid');
+    assert.equal(Number(settleRes.rows[0].res.order.due_amount), 0);
+
+    // Now Storage upload SUCCEEDS
+    await runAs(db, 'authenticated', IDS.centerA, (tx) =>
+      tx.query(
+        `INSERT INTO storage.objects (bucket_id, name, owner) VALUES ('medical-reports', $1, $2)`,
+        [storagePath, IDS.centerA]
+      )
+    );
+
+    // Now medical_reports + test_results + referral_reports + referral status update SUCCEED
+    const repIns = await runAs(db, 'authenticated', IDS.centerA, (tx) =>
+      tx.query(
+        `INSERT INTO public.medical_reports
+         (user_id, uploaded_by, diagnostic_center_id, diagnostic_order_id, test_name, category, test_date, diagnostic_center, ocr_status, file_path)
+         VALUES ($1, $2, $2, $3, 'Scenario A Thyroid Panel', 'Endocrine', CURRENT_DATE, 'Apex Diagnostic Center', 'verified', $4)
+         RETURNING id`,
+        [IDS.patientA, IDS.centerA, orderId, storagePath]
+      )
+    );
+    const reportId = repIns.rows[0].id;
+
+    await runAs(db, 'authenticated', IDS.centerA, (tx) =>
+      tx.query(
+        `INSERT INTO public.test_results (user_id, report_id, parameter_name, result_value, numeric_value, unit, status)
+         VALUES ($1, $2, 'TSH', '2.10', 2.10, 'mIU/L', 'Normal')`,
+        [IDS.patientA, reportId]
+      )
+    );
+
+    await runAs(db, 'authenticated', IDS.centerA, (tx) =>
+      tx.query(
+        `UPDATE public.diagnostic_test_orders SET medical_report_id = $1, order_status = 'report_uploaded', report_uploaded_at = now() WHERE id = $2`,
+        [reportId, orderId]
+      )
+    );
+
+    await runAs(db, 'authenticated', IDS.centerA, (tx) =>
+      tx.query(
+        `INSERT INTO public.referral_reports (referral_id, medical_report_id, patient_id, uploaded_by, patient_note)
+         VALUES ($1, $2, $3, $4, 'Uploaded by Apex Diagnostic Center')`,
+        [refId, reportId, IDS.patientA, IDS.centerA]
+      )
+    );
+
+    const refUploaded = await runAs(db, 'authenticated', IDS.centerA, (tx) =>
+      tx.query(`UPDATE public.test_referrals SET status = 'result_uploaded' WHERE id = $1 RETURNING status`, [refId])
+    );
+    assert.equal(refUploaded.rows[0].status, 'result_uploaded');
+
+    // Duplicate report insert for the same diagnostic order is REJECTED
+    await assert.rejects(
+      runAs(db, 'authenticated', IDS.centerA, (tx) =>
+        tx.query(
+          `INSERT INTO public.medical_reports
+           (user_id, uploaded_by, diagnostic_center_id, diagnostic_order_id, test_name, category, test_date, diagnostic_center, ocr_status, file_path)
+           VALUES ($1, $2, $2, $3, 'Duplicate Report', 'Endocrine', CURRENT_DATE, 'Apex Diagnostic Center', 'verified', $4)`,
+          [IDS.patientA, IDS.centerA, orderId, `${IDS.patientA}/diagnostic/${IDS.centerA}/${orderId}/dup.pdf`]
+        )
+      ),
+      /already uploaded|unique/
+    );
+
+    // Unified visibility: Patient A & connected Doctor A can read the report & storage file; Patient B, Doctor B, Center B CANNOT
+    const patARead = await runAs(db, 'authenticated', IDS.patientA, (tx) =>
+      tx.query(`SELECT id, diagnostic_order_id FROM public.medical_reports WHERE id = $1`, [reportId])
+    );
+    assert.equal(patARead.rows.length, 1);
+
+    const docARead = await runAs(db, 'authenticated', IDS.doctorA, (tx) =>
+      tx.query(`SELECT id FROM public.medical_reports WHERE id = $1`, [reportId])
+    );
+    assert.equal(docARead.rows.length, 1);
+
+    const docAStorage = await runAs(db, 'authenticated', IDS.doctorA, (tx) =>
+      tx.query(`SELECT name FROM storage.objects WHERE bucket_id = 'medical-reports' AND name = $1`, [storagePath])
+    );
+    assert.equal(docAStorage.rows.length, 1);
+
+    // Revoke any earlier test fixture connection between Doctor B and Patient A so Doctor B is strictly unconnected here
+    await db.query(
+      `UPDATE public.doctor_patient_connections SET status = 'revoked', revoked_at = now()
+       WHERE doctor_id = $1 AND patient_id = $2 AND status = 'active'`,
+      [IDS.doctorB, IDS.patientA]
+    );
+
+    const docBRead = await runAs(db, 'authenticated', IDS.doctorB, (tx) =>
+      tx.query(`SELECT id FROM public.medical_reports WHERE id = $1`, [reportId])
+    );
+    assert.equal(docBRead.rows.length, 0);
+
+    const docBStorage = await runAs(db, 'authenticated', IDS.doctorB, (tx) =>
+      tx.query(`SELECT name FROM storage.objects WHERE bucket_id = 'medical-reports' AND name = $1`, [storagePath])
+    );
+    assert.equal(docBStorage.rows.length, 0);
+
+    const patBRead = await runAs(db, 'authenticated', IDS.patientB, (tx) =>
+      tx.query(`SELECT id FROM public.medical_reports WHERE id = $1`, [reportId])
+    );
+    assert.equal(patBRead.rows.length, 0);
+
+    const centerBRead = await runAs(db, 'authenticated', IDS.centerB, (tx) =>
+      tx.query(`SELECT id FROM public.medical_reports WHERE id = $1`, [reportId])
+    );
+    assert.equal(centerBRead.rows.length, 0);
+
+    // Patient A CANNOT overwrite or delete Center A's uploaded diagnostic Storage object
+    const patATamperStorage = await runAs(db, 'authenticated', IDS.patientA, (tx) =>
+      tx.query(
+        `DELETE FROM storage.objects WHERE bucket_id = 'medical-reports' AND name = $1 RETURNING name`,
+        [storagePath]
+      )
+    );
+    assert.equal(patATamperStorage.rows.length, 0);
+  });
+
+  await t.test('18. Admin Governance: Last Active Admin Lock, Temp-Password Lockout & Governance Anti-Tampering', async () => {
+    // Patients / Doctors / Centers cannot self-alter account_status or must_change_password
+    await assert.rejects(
+      runAs(db, 'authenticated', IDS.patientA, (tx) =>
+        tx.query(`UPDATE public.profiles SET account_status = 'suspended' WHERE id = $1`, [IDS.patientA])
+      ),
+      /Insufficient privileges/
+    );
+
+    await assert.rejects(
+      runAs(db, 'authenticated', IDS.doctorA, (tx) =>
+        tx.query(`UPDATE public.profiles SET must_change_password = true WHERE id = $1`, [IDS.doctorA])
+      ),
+      /Insufficient privileges/
+    );
+
+    // Last active admin CANNOT be demoted, suspended, or deleted even by privileged service_role
+    await assert.rejects(
+      db.query(`UPDATE public.profiles SET role = 'patient' WHERE id = $1`, [IDS.admin]),
+      /last active administrator/
+    );
+    await assert.rejects(
+      db.query(`UPDATE public.profiles SET account_status = 'suspended' WHERE id = $1`, [IDS.admin]),
+      /last active administrator/
+    );
+    await assert.rejects(
+      db.query(`DELETE FROM public.profiles WHERE id = $1`, [IDS.admin]),
+      /last active administrator/
+    );
+
+    // Temporary-password Admin (must_change_password = true) is DENIED admin DB privileges via private.is_admin()
+    await db.query(`UPDATE public.profiles SET must_change_password = true WHERE id = $1`, [IDS.admin]);
+
+    // Admin cannot self-clear must_change_password via authenticated session
+    await assert.rejects(
+      runAs(db, 'authenticated', IDS.admin, (tx) =>
+        tx.query(`UPDATE public.profiles SET must_change_password = false WHERE id = $1`, [IDS.admin])
+      ),
+      /Insufficient privileges/
+    );
+
+    const lockedAdminProfiles = await runAs(db, 'authenticated', IDS.admin, (tx) =>
+      tx.query(`SELECT id FROM public.profiles`)
+    );
+    assert.equal(lockedAdminProfiles.rows.length, 1, 'Locked temp-password admin must only see own profile');
+
+    const lockedAdminReports = await runAs(db, 'authenticated', IDS.admin, (tx) =>
+      tx.query(`SELECT id FROM public.medical_reports`)
+    );
+    assert.equal(lockedAdminReports.rows.length, 0, 'Locked temp-password admin must have 0 access to patient reports');
+
+    // Clear must_change_password cleanly -> active admin now reads platform data without RLS recursion
+    await db.query(`UPDATE public.profiles SET must_change_password = false, password_changed_at = now() WHERE id = $1`, [IDS.admin]);
+
+    const activeAdminProfiles = await runAs(db, 'authenticated', IDS.admin, (tx) =>
+      tx.query(`SELECT id, role FROM public.profiles`)
+    );
+    assert.ok(activeAdminProfiles.rows.length >= 10, 'Active admin must read all profiles');
+
+    const activeAdminReports = await runAs(db, 'authenticated', IDS.admin, (tx) =>
+      tx.query(`SELECT id FROM public.medical_reports`)
+    );
+    assert.ok(activeAdminReports.rows.length >= 3, 'Active admin must read platform medical reports');
+
+    // Non-admins still see zero audit logs and cannot view others' reports
+    const patAudit = await runAs(db, 'authenticated', IDS.patientA, (tx) =>
+      tx.query(`SELECT id FROM public.audit_logs`)
+    );
+    assert.equal(patAudit.rows.length, 0);
+  });
+
+  await t.test('19. Admin Financial Adjustment / Reversal RPC & Suspended Center Immediate Lockout', async () => {
+    // Lookup unpaid/partial walk-in order from test 16 (paid 500 of 1500)
+    const ordLookup = await db.query(
+      `SELECT id, total_price, paid_amount FROM public.diagnostic_test_orders WHERE center_user_id = $1 AND test_name = 'Walk-In Comprehensive Metabolic Panel' LIMIT 1`,
+      [IDS.centerA]
+    );
+    const walkInId = ordLookup.rows[0].id;
+
+    // Non-admin CANNOT invoke financial adjustment RPC
+    await assert.rejects(
+      runAs(db, 'authenticated', IDS.centerA, (tx) =>
+        tx.query(`SELECT public.record_diagnostic_payment_adjustment($1, -200, 'reversal', 'cash', NULL, 'Attempted center reversal')`, [walkInId])
+      ),
+      /Only an active administrator/
+    );
+
+    // Active Admin CAN record an immutable reversal (-200 -> paid becomes 300, due becomes 1200) without deleting original tx
+    const revRes = await runAs(db, 'authenticated', IDS.admin, (tx) =>
+      tx.query(
+        `SELECT public.record_diagnostic_payment_adjustment($1, 200, 'reversal', 'cash', 'REV-REF-1', 'Refund duplicate counter slip') AS res`,
+        [walkInId]
+      )
+    );
+    const revOrder = revRes.rows[0].res.order;
+    const revTx = revRes.rows[0].res.transaction;
+    assert.equal(Number(revOrder.paid_amount), 300);
+    assert.equal(Number(revOrder.due_amount), 1200);
+    assert.equal(revOrder.payment_status, 'partially_paid');
+    assert.equal(revTx.transaction_type, 'reversal');
+    assert.equal(Number(revTx.amount), -200);
+    assert.match(revTx.receipt_number, /^REV-/);
+
+    const txHistory = await runAs(db, 'authenticated', IDS.admin, (tx) =>
+      tx.query(`SELECT transaction_type, amount FROM public.diagnostic_payment_transactions WHERE order_id = $1 ORDER BY paid_at ASC`, [walkInId])
+    );
+    assert.equal(txHistory.rows.length, 2, 'Original payment + immutable reversal must both remain preserved');
+
+    // Suspending a Diagnostic Center profile immediately blocks its clinical queries via RLS
+    await db.query(`UPDATE public.profiles SET account_status = 'suspended', suspended_at = now() WHERE id = $1`, [IDS.centerA]);
+    const suspendedOrders = await runAs(db, 'authenticated', IDS.centerA, (tx) =>
+      tx.query(`SELECT id FROM public.diagnostic_test_orders`)
+    );
+    assert.equal(suspendedOrders.rows.length, 0, 'Suspended diagnostic center must lose operational access immediately');
+
+    // Restore centerA active status cleanly
+    await db.query(`UPDATE public.profiles SET account_status = 'active', suspended_at = NULL WHERE id = $1`, [IDS.centerA]);
   });
 
   await db.close();

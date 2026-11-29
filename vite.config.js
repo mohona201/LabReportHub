@@ -27,7 +27,10 @@ function loadServerEnvForDev() {
 function localVercelApiPlugin() {
   const apiRoutes = {
     '/api/doctor': 'api/doctor/index.js',
-    '/api/admin/doctors': 'api/admin/doctors.js',
+    '/api/diagnostic-center': 'api/diagnostic-center/index.js',
+    '/api/diagnostic-orders': 'api/diagnostic-orders/index.js',
+    '/api/admin/doctors': 'api/admin/platform.js',
+    '/api/admin/platform': 'api/admin/platform.js',
     '/api/connections': 'api/connections/index.js',
     '/api/prescriptions': 'api/prescriptions/index.js',
     '/api/referrals': 'api/referrals/index.js',
@@ -61,6 +64,9 @@ function localVercelApiPlugin() {
 
           req.body = parsedBody;
           req.query = Object.fromEntries(urlObj.searchParams.entries());
+          if (urlObj.pathname === '/api/admin/doctors') {
+            req.query.__scope = 'doctors';
+          }
 
           const shimRes = {
             statusCode: 200,

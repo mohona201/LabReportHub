@@ -43,7 +43,17 @@ const ROUTES_TO_AUDIT = [
   '/doctor/prescriptions',
   '/doctor/referrals',
   '/doctor/profile',
-  '/admin/doctors'
+  '/diagnostic-center/dashboard',
+  '/diagnostic-center/patients',
+  '/diagnostic-center/referrals',
+  '/diagnostic-center/orders',
+  '/diagnostic-center/reports',
+  '/diagnostic-center/profile',
+  '/admin/doctors',
+  '/admin/dashboard',
+  '/admin/users',
+  '/admin/data',
+  '/admin/change-password'
 ];
 
 test('E2E: Responsive Mobile-First Viewport & Layout Audit', async (t) => {
@@ -129,7 +139,7 @@ test('E2E: Responsive Mobile-First Viewport & Layout Audit', async (t) => {
   });
 
   await t.test('4b. Zero Horizontal Overflow across All 11 SRS Viewports (320, 360, 375, 390, 414, 430, 768, 1024, 1280, 1440, 1920px)', async () => {
-    const keyRoutes = ['/', '/dashboard', '/reports', '/upload', '/compare', '/doctors', '/doctor/dashboard', '/admin/doctors'];
+    const keyRoutes = ['/', '/dashboard', '/reports', '/upload', '/compare', '/doctors', '/doctor/dashboard', '/diagnostic-center/dashboard', '/diagnostic-center/orders', '/admin/doctors', '/admin/dashboard'];
     for (const vp of VIEWPORTS) {
       await page.setViewport({ width: vp.width, height: vp.height });
       for (const route of keyRoutes) {

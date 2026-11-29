@@ -16,7 +16,8 @@ import {
   RefreshCw,
   Stethoscope,
   Building2,
-  Camera
+  Camera,
+  FlaskConical
 } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo';
 import LoadingSpinner from '../components/animations/LoadingSpinner';
@@ -24,6 +25,7 @@ import { useApp } from '../context/AppContext';
 import authService from '../services/authService';
 import profileService from '../services/profileService';
 import doctorService from '../services/doctorService';
+import diagnosticCenterService from '../services/diagnosticCenterService';
 import { getSupabase } from '../services/supabaseClient';
 import { validateDocumentFile } from '../services/ocr/imagePreprocessor';
 
@@ -33,7 +35,8 @@ const titleOptions = ['Dr.', 'Prof. Dr.', 'Assoc. Prof. Dr.', 'Consultant', 'MD'
 export default function SignUpPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const initialRole = searchParams.get('role') === 'doctor' ? 'doctor' : 'patient';
+  const roleParam = searchParams.get('role');
+  const initialRole = roleParam === 'doctor' ? 'doctor' : roleParam === 'diagnostic_center' ? 'diagnostic_center' : 'patient';
 
   const {
     showToast,
@@ -71,6 +74,16 @@ export default function SignUpPage() {
   const [doctorBio, setDoctorBio] = useState('');
   const [avatarPreview, setAvatarPreview] = useState(null);
   const [avatarPayload, setAvatarPayload] = useState(null);
+
+  // Diagnostic Center Fields
+  const [centerRegistrationNumber, setCenterRegistrationNumber] = useState('');
+  const [centerAddress, setCenterAddress] = useState('');
+  const [centerCity, setCenterCity] = useState('');
+  const [centerCountry, setCenterCountry] = useState('');
+  const [centerPhone, setCenterPhone] = useState('');
+  const [centerHours, setCenterHours] = useState('08:00 AM - 10:00 PM');
+  const [centerAccreditation, setCenterAccreditation] = useState('');
+  const [centerDescription, setCenterDescription] = useState('');
 
   // Status & Feedback
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -217,8 +230,69 @@ export default function SignUpPage() {
         setConfirmationPending(true);
         showToast('Doctor registration received! Confirm your email while your license undergoes verification.', 'info', 5000);
       } catch (err) {
-        setErrorMessage(err.message || 'Doctor registration failed.');
-        showToast(err.message || 'Doctor registration failed.', 'error');
+        const msg = err?.message || 'Doctor registration failed.';
+        setErrorMessage(msg);
+        showToast('Please review the registration error below.', 'error');
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
+    }
+
+    if (accountRole === 'diagnostic_center') {
+      if (
+        !centerRegistrationNumber.trim() ||
+        !centerAddress.trim() ||
+        !centerCountry.trim() ||
+        !centerPhone.trim()
+      ) {
+        showToast('Please complete all required diagnostic center registration, address, and contact fields.', 'warning');
+        return;
+      }
+
+      setIsSubmitting(true);
+      try {
+        const result = await diagnosticCenterService.registerCenter({
+          email: email.trim(),
+          password,
+          centerName: fullName.trim(),
+          registrationNumber: centerRegistrationNumber.trim(),
+          address: centerAddress.trim(),
+          city: centerCity.trim(),
+          country: centerCountry.trim(),
+          phone: centerPhone.trim(),
+          contactEmail: email.trim(),
+          operatingHours: centerHours.trim(),
+          accreditation: centerAccreditation.trim(),
+          description: centerDescription.trim()
+        });
+
+        setRegisteredRole('diagnostic_center');
+
+        if (result.session) {
+          const supabase = getSupabase();
+          if (supabase) {
+            await supabase.auth.setSession({
+              access_token: result.session.access_token,
+              refresh_token: result.session.refresh_token
+            });
+          }
+          setSession(result.session);
+          setIsAuthenticated(true);
+          if (loadUserData) {
+            await loadUserData(result.user.id, result.user.email, { full_name: fullName.trim() });
+          }
+          showToast('Diagnostic Center registered! Account awaits administrator verification.', 'success', 5000);
+          navigate('/diagnostic-center/dashboard');
+          return;
+        }
+
+        setConfirmationPending(true);
+        showToast('Diagnostic Center registration received! Verify your email while awaiting approval.', 'info', 5000);
+      } catch (err) {
+        const msg = err?.message || 'Diagnostic center registration failed.';
+        setErrorMessage(msg);
+        showToast('Please review the registration error below.', 'error');
       } finally {
         setIsSubmitting(false);
       }
@@ -289,6 +363,7 @@ export default function SignUpPage() {
   };
 
   const isDoctor = accountRole === 'doctor';
+  const isDiagnosticCenter = accountRole === 'diagnostic_center';
 
   return (
     <div
@@ -331,7 +406,11 @@ export default function SignUpPage() {
             >
               <ShieldCheck size={14} color="var(--orange)" />
               <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#F6E5D5', letterSpacing: '0.03em' }}>
-                {isDoctor ? 'VERIFIED CLINICIAN PORTAL' : 'PATIENT-OWNED RECORDS'}
+                {isDoctor
+                  ? 'VERIFIED CLINICIAN PORTAL'
+                  : isDiagnosticCenter
+                  ? 'ACCREDITED DIAGNOSTIC CENTER'
+                  : 'PATIENT-OWNED RECORDS'}
               </span>
             </div>
 
@@ -350,6 +429,11 @@ export default function SignUpPage() {
                   Collaborate securely with <br />
                   consenting patients.
                 </>
+              ) : isDiagnosticCenter ? (
+                <>
+                  Manage referrals, billing, <br />
+                  and verified lab delivery.
+                </>
               ) : (
                 <>
                   Start managing your <br />
@@ -361,6 +445,8 @@ export default function SignUpPage() {
             <p style={{ fontSize: '13.5px', color: '#B3B3B3', lineHeight: 1.55 }}>
               {isDoctor
                 ? 'Apply for a verified LabReportHub Doctor account to review patient-authorized records, issue structured test referrals, upload prescriptions, and track submitted results.'
+                : isDiagnosticCenter
+                ? 'Register your diagnostic center or clinical laboratory to receive physician test referrals, collect tracked installment or full payments, and publish verified reports directly to patients.'
                 : 'Create your personal account to organize laboratory reports, track vital blood markers over time, maintain immunization logs, and share records securely with clinicians.'}
             </p>
 
@@ -370,6 +456,12 @@ export default function SignUpPage() {
                     'Administrator license verification before clinical access',
                     'Explicit patient consent & instant revocation enforced',
                     'Structured test referrals & prescription management'
+                  ]
+                : isDiagnosticCenter
+                ? [
+                    'Receive verified doctor referrals & walk-in test orders',
+                    'Automated payment ledger with strict paid-before-report lock',
+                    'Direct report delivery to patient & referring doctor charts'
                   ]
                 : [
                     'Secure cloud storage isolated to your user ID',
@@ -395,7 +487,7 @@ export default function SignUpPage() {
             }}
           >
             <div style={{ fontSize: '11px', color: '#9E9E9E', lineHeight: 1.45 }}>
-              <strong>Safety Boundary:</strong> LabReportHub is a record-management platform. It does not generate automated medical diagnoses. {isDoctor ? 'License numbers are kept confidential for verification only.' : 'Always consult a licensed physician.'}
+              <strong>Safety Boundary:</strong> LabReportHub is a record-management platform. It does not generate automated medical diagnoses. {isDoctor ? 'License numbers are kept confidential for verification only.' : isDiagnosticCenter ? 'Facility registration & accreditation details are reviewed prior to clinical operations.' : 'Always consult a licensed physician.'}
             </div>
           </div>
         </div>
@@ -415,7 +507,7 @@ export default function SignUpPage() {
             aria-label="Account role selection"
             style={{
               display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
+              gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
               gap: '6px',
               padding: '4px',
               backgroundColor: 'var(--cream)',
@@ -427,7 +519,7 @@ export default function SignUpPage() {
             <button
               type="button"
               role="tab"
-              aria-selected={!isDoctor}
+              aria-selected={accountRole === 'patient'}
               onClick={() => {
                 setAccountRole('patient');
                 setErrorMessage(null);
@@ -436,21 +528,21 @@ export default function SignUpPage() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                gap: '7px',
-                padding: '9px 12px',
+                gap: '6px',
+                padding: '9px 8px',
                 minHeight: '44px',
                 borderRadius: '6px',
                 border: 'none',
-                backgroundColor: !isDoctor ? 'var(--white)' : 'transparent',
-                color: !isDoctor ? 'var(--black)' : 'var(--graphite)',
-                fontWeight: !isDoctor ? 700 : 600,
-                fontSize: '13px',
+                backgroundColor: accountRole === 'patient' ? 'var(--white)' : 'transparent',
+                color: accountRole === 'patient' ? 'var(--black)' : 'var(--graphite)',
+                fontWeight: accountRole === 'patient' ? 700 : 600,
+                fontSize: '12.5px',
                 cursor: 'pointer',
-                boxShadow: !isDoctor ? 'var(--shadow-sm)' : 'none'
+                boxShadow: accountRole === 'patient' ? 'var(--shadow-sm)' : 'none'
               }}
             >
-              <User size={15} color={!isDoctor ? 'var(--orange)' : 'currentColor'} />
-              <span>Patient Account</span>
+              <User size={14} color={accountRole === 'patient' ? 'var(--orange)' : 'currentColor'} />
+              <span>Patient</span>
             </button>
             <button
               type="button"
@@ -464,21 +556,49 @@ export default function SignUpPage() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                gap: '7px',
-                padding: '9px 12px',
+                gap: '6px',
+                padding: '9px 8px',
                 minHeight: '44px',
                 borderRadius: '6px',
                 border: 'none',
                 backgroundColor: isDoctor ? 'var(--white)' : 'transparent',
                 color: isDoctor ? 'var(--black)' : 'var(--graphite)',
                 fontWeight: isDoctor ? 700 : 600,
-                fontSize: '13px',
+                fontSize: '12.5px',
                 cursor: 'pointer',
                 boxShadow: isDoctor ? 'var(--shadow-sm)' : 'none'
               }}
             >
-              <Stethoscope size={15} color={isDoctor ? 'var(--orange)' : 'currentColor'} />
-              <span>Doctor Account</span>
+              <Stethoscope size={14} color={isDoctor ? 'var(--orange)' : 'currentColor'} />
+              <span>Doctor</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isDiagnosticCenter}
+              onClick={() => {
+                setAccountRole('diagnostic_center');
+                setErrorMessage(null);
+              }}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '6px',
+                padding: '9px 8px',
+                minHeight: '44px',
+                borderRadius: '6px',
+                border: 'none',
+                backgroundColor: isDiagnosticCenter ? 'var(--white)' : 'transparent',
+                color: isDiagnosticCenter ? 'var(--black)' : 'var(--graphite)',
+                fontWeight: isDiagnosticCenter ? 700 : 600,
+                fontSize: '12.5px',
+                cursor: 'pointer',
+                boxShadow: isDiagnosticCenter ? 'var(--shadow-sm)' : 'none'
+              }}
+            >
+              <FlaskConical size={14} color={isDiagnosticCenter ? 'var(--orange)' : 'currentColor'} />
+              <span>Diagnostic Center</span>
             </button>
           </div>
 
@@ -492,11 +612,17 @@ export default function SignUpPage() {
                 margin: 0
               }}
             >
-              {isDoctor ? 'Apply for Doctor Account' : 'Create Patient Account'}
+              {isDoctor
+                ? 'Apply for Doctor Account'
+                : isDiagnosticCenter
+                ? 'Register Diagnostic Center'
+                : 'Create Patient Account'}
             </h1>
             <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px' }}>
               {isDoctor
                 ? 'Submit your medical credentials for verification. Patient features unlock once approved.'
+                : isDiagnosticCenter
+                ? 'Register your diagnostic laboratory profile for administrator verification to receive referrals and publish results.'
                 : 'Fill in your details to establish your encrypted health repository.'}
             </p>
           </div>
@@ -566,12 +692,15 @@ export default function SignUpPage() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
                   <Mail size={18} color="var(--orange)" />
                   <span style={{ fontWeight: 700, fontSize: '13.5px', color: 'var(--dark-black)' }}>
-                    {registeredRole === 'doctor' ? 'Email Confirmation & Verification Pending' : 'Email Confirmation Sent'}
+                    {registeredRole === 'doctor' || registeredRole === 'diagnostic_center'
+                      ? 'Email Confirmation & Verification Pending'
+                      : 'Email Confirmation Sent'}
                   </span>
                 </div>
                 <p style={{ fontSize: '12.5px', color: 'var(--graphite)', lineHeight: 1.5, margin: '0 0 12px 0' }}>
                   A confirmation link has been sent to <strong>{email}</strong>. Please verify your email and sign in.
                   {registeredRole === 'doctor' && ' Your doctor account will enter pending_verification until approved by an administrator.'}
+                  {registeredRole === 'diagnostic_center' && ' Your diagnostic center account will remain pending_verification until approved by an administrator.'}
                 </p>
                 <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                   <button
@@ -612,12 +741,20 @@ export default function SignUpPage() {
 
               <div className="grid-2-col-responsive" style={{ gap: '12px' }}>
                 <div className="input-group" style={{ marginBottom: '12px' }}>
-                  <label className="input-label" htmlFor="full-name">Full Name *</label>
+                  <label className="input-label" htmlFor="full-name">
+                    {isDiagnosticCenter ? 'Diagnostic Center Name *' : 'Full Name *'}
+                  </label>
                   <input
                     id="full-name"
                     type="text"
                     required
-                    placeholder={isDoctor ? 'e.g. Dr. Clara Adams' : 'e.g. Jane Doe'}
+                    placeholder={
+                      isDoctor
+                        ? 'e.g. Dr. Clara Adams'
+                        : isDiagnosticCenter
+                        ? 'e.g. Apex Clinical Diagnostics'
+                        : 'e.g. Jane Doe'
+                    }
                     className="input-field form-input"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
@@ -870,6 +1007,130 @@ export default function SignUpPage() {
                   </div>
                 </div>
               </div>
+            ) : isDiagnosticCenter ? (
+              /* Diagnostic Center Facility Details */
+              <div style={{ marginBottom: '18px', borderTop: '1px solid var(--cream-border)', paddingTop: '16px' }}>
+                <div
+                  style={{
+                    fontSize: '13.5px',
+                    fontWeight: 700,
+                    color: 'var(--black)',
+                    marginBottom: '12px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px'
+                  }}
+                >
+                  <FlaskConical size={15} color="var(--orange)" />
+                  <span>Diagnostic Facility & Verification Details</span>
+                </div>
+
+                <div className="grid-2-col-responsive" style={{ gap: '12px' }}>
+                  <div className="input-group" style={{ marginBottom: '12px' }}>
+                    <label className="input-label" htmlFor="center-reg-num">Facility Registration / License No. *</label>
+                    <input
+                      id="center-reg-num"
+                      type="text"
+                      required
+                      placeholder="e.g. LAB-REG-2026-4412"
+                      className="input-field form-input"
+                      value={centerRegistrationNumber}
+                      onChange={(e) => setCenterRegistrationNumber(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="input-group" style={{ marginBottom: '12px' }}>
+                    <label className="input-label" htmlFor="center-phone">Facility Contact Phone *</label>
+                    <input
+                      id="center-phone"
+                      type="tel"
+                      required
+                      placeholder="+880 1711-000000"
+                      className="input-field form-input"
+                      value={centerPhone}
+                      onChange={(e) => setCenterPhone(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div className="input-group" style={{ marginBottom: '12px' }}>
+                  <label className="input-label" htmlFor="center-address">Street Address *</label>
+                  <input
+                    id="center-address"
+                    type="text"
+                    required
+                    placeholder="House, Road, Diagnostic Block"
+                    className="input-field form-input"
+                    value={centerAddress}
+                    onChange={(e) => setCenterAddress(e.target.value)}
+                  />
+                </div>
+
+                <div className="grid-2-col-responsive" style={{ gap: '12px' }}>
+                  <div className="input-group" style={{ marginBottom: '12px' }}>
+                    <label className="input-label" htmlFor="center-city">City</label>
+                    <input
+                      id="center-city"
+                      type="text"
+                      placeholder="e.g. Dhaka"
+                      className="input-field form-input"
+                      value={centerCity}
+                      onChange={(e) => setCenterCity(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="input-group" style={{ marginBottom: '12px' }}>
+                    <label className="input-label" htmlFor="center-country">Country *</label>
+                    <input
+                      id="center-country"
+                      type="text"
+                      required
+                      placeholder="e.g. Bangladesh"
+                      className="input-field form-input"
+                      value={centerCountry}
+                      onChange={(e) => setCenterCountry(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid-2-col-responsive" style={{ gap: '12px' }}>
+                  <div className="input-group" style={{ marginBottom: '12px' }}>
+                    <label className="input-label" htmlFor="center-hours">Operating Hours</label>
+                    <input
+                      id="center-hours"
+                      type="text"
+                      placeholder="e.g. Daily 08:00 AM - 10:00 PM"
+                      className="input-field form-input"
+                      value={centerHours}
+                      onChange={(e) => setCenterHours(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="input-group" style={{ marginBottom: '12px' }}>
+                    <label className="input-label" htmlFor="center-accreditation">Accreditation (Optional)</label>
+                    <input
+                      id="center-accreditation"
+                      type="text"
+                      placeholder="e.g. ISO 15189 / CAP"
+                      className="input-field form-input"
+                      value={centerAccreditation}
+                      onChange={(e) => setCenterAccreditation(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div className="input-group" style={{ marginBottom: 0 }}>
+                  <label className="input-label" htmlFor="center-desc">Capabilities & Services Overview (Optional)</label>
+                  <input
+                    id="center-desc"
+                    type="text"
+                    placeholder="Hematology, Biochemistry, Ultrasound, Digital X-Ray..."
+                    className="input-field form-input"
+                    value={centerDescription}
+                    onChange={(e) => setCenterDescription(e.target.value)}
+                  />
+                </div>
+              </div>
             ) : (
               /* Patient Vitals (existing workflow preserved intact) */
               <div style={{ marginBottom: '18px', borderTop: '1px solid var(--cream-border)', paddingTop: '16px' }}>
@@ -971,7 +1232,7 @@ export default function SignUpPage() {
                   style={{ width: '17px', height: '17px', accentColor: 'var(--orange)', cursor: 'pointer', marginTop: '2px' }}
                 />
                 <label htmlFor="agree-terms" style={{ fontSize: '12px', color: 'var(--graphite)', cursor: 'pointer', lineHeight: 1.5 }}>
-                  I acknowledge that <strong>LabReportHub is an organizational record tool and not a medical diagnostic service</strong>. {isDoctor && 'I confirm my medical registration details are accurate and understand my account requires administrator approval.'} I agree to the <Link to="/" style={{ color: 'var(--orange)', textDecoration: 'underline' }}>Terms of Use and Privacy Policy</Link>.
+                  I acknowledge that <strong>LabReportHub is an organizational record tool and not a medical diagnostic service</strong>. {isDoctor && 'I confirm my medical registration details are accurate and understand my account requires administrator approval.'}{isDiagnosticCenter && 'I confirm this diagnostic facility registration is accurate and understand clinical operations require administrator approval and full-payment verification before report release.'} I agree to the <Link to="/" style={{ color: 'var(--orange)', textDecoration: 'underline' }}>Terms of Use and Privacy Policy</Link>.
                 </label>
               </div>
             </div>
@@ -988,11 +1249,23 @@ export default function SignUpPage() {
               {isSubmitting ? (
                 <>
                   <LoadingSpinner size="sm" color="#FFFFFF" trackColor="rgba(255, 255, 255, 0.25)" />
-                  <span>{isDoctor ? 'Submitting Doctor Application...' : 'Creating Vault Account...'}</span>
+                  <span>
+                    {isDoctor
+                      ? 'Submitting Doctor Application...'
+                      : isDiagnosticCenter
+                      ? 'Submitting Facility Registration...'
+                      : 'Creating Vault Account...'}
+                  </span>
                 </>
               ) : (
                 <>
-                  <span>{isDoctor ? 'Submit Doctor Application' : 'Complete Registration'}</span>
+                  <span>
+                    {isDoctor
+                      ? 'Submit Doctor Application'
+                      : isDiagnosticCenter
+                      ? 'Submit Center Registration'
+                      : 'Complete Registration'}
+                  </span>
                   <ArrowRight size={16} />
                 </>
               )}

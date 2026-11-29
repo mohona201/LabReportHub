@@ -19,6 +19,17 @@ export const referralsService = {
     return data.referrals || [];
   },
 
+  async selectDiagnosticCenter({ referralId, diagnosticCenterId }) {
+    return apiRequest('/api/referrals', {
+      method: 'POST',
+      body: {
+        action: 'select_center',
+        referralId,
+        diagnosticCenterId
+      }
+    });
+  },
+
   async attachReport({ referralId, medicalReportId, patientNote = '' }) {
     return apiRequest('/api/referrals', {
       method: 'POST',

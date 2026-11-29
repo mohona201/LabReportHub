@@ -35,6 +35,16 @@ import DoctorPrescriptionsPage from './pages/DoctorPrescriptionsPage';
 import DoctorReferralsPage from './pages/DoctorReferralsPage';
 import DoctorProfilePage from './pages/DoctorProfilePage';
 import AdminDoctorsPage from './pages/AdminDoctorsPage';
+import AdminDashboardPage from './pages/AdminDashboardPage';
+import AdminUsersPage from './pages/AdminUsersPage';
+import AdminPlatformDataPage from './pages/AdminPlatformDataPage';
+import AdminFirstPasswordPage from './pages/AdminFirstPasswordPage';
+import DiagnosticCenterDashboardPage from './pages/DiagnosticCenterDashboardPage';
+import DiagnosticCenterPatientsPage from './pages/DiagnosticCenterPatientsPage';
+import DiagnosticCenterReferralsPage from './pages/DiagnosticCenterReferralsPage';
+import DiagnosticCenterOrdersPaymentsPage from './pages/DiagnosticCenterOrdersPaymentsPage';
+import DiagnosticCenterReportsPage from './pages/DiagnosticCenterReportsPage';
+import DiagnosticCenterProfilePage from './pages/DiagnosticCenterProfilePage';
 
 function isE2EBypassActive() {
   return (
@@ -68,8 +78,8 @@ function ProtectedRoute({ children }) {
   return children;
 }
 
-function RoleRoute({ allowedRoles, requireApprovedDoctor = false, children }) {
-  const { user, doctorProfile, isSupabaseConfigured, isLoadingData } = useApp();
+function RoleRoute({ allowedRoles, requireApprovedDoctor = false, requireApprovedCenter = false, allowTempPasswordAdmin = false, children }) {
+  const { user, doctorProfile, diagnosticCenterProfile, isSupabaseConfigured, isLoadingData } = useApp();
 
   if (!isSupabaseConfigured || isE2EBypassActive()) {
     return children;
@@ -85,14 +95,23 @@ function RoleRoute({ allowedRoles, requireApprovedDoctor = false, children }) {
 
   const role = user?.role || 'patient';
 
+  if (role === 'admin' && user?.mustChangePassword && !allowTempPasswordAdmin) {
+    return <Navigate to="/admin/change-password" replace />;
+  }
+
   if (!allowedRoles.includes(role)) {
     if (role === 'doctor') return <Navigate to="/doctor/dashboard" replace />;
-    if (role === 'admin') return <Navigate to="/admin/doctors" replace />;
+    if (role === 'diagnostic_center') return <Navigate to="/diagnostic-center/dashboard" replace />;
+    if (role === 'admin') return <Navigate to={user?.mustChangePassword ? '/admin/change-password' : '/admin/dashboard'} replace />;
     return <Navigate to="/dashboard" replace />;
   }
 
   if (requireApprovedDoctor && role === 'doctor' && doctorProfile?.verification_status !== 'approved') {
     return <Navigate to="/doctor/dashboard" replace />;
+  }
+
+  if (requireApprovedCenter && role === 'diagnostic_center' && diagnosticCenterProfile?.verification_status !== 'approved') {
+    return <Navigate to="/diagnostic-center/dashboard" replace />;
   }
 
   return children;
@@ -147,13 +166,26 @@ export default function App() {
           <Route path="/doctor/prescriptions" element={<RoleRoute allowedRoles={['doctor']} requireApprovedDoctor><DoctorPrescriptionsPage /></RoleRoute>} />
           <Route path="/doctor/referrals" element={<RoleRoute allowedRoles={['doctor']} requireApprovedDoctor><DoctorReferralsPage /></RoleRoute>} />
 
-          {/* Administrator Verification Route */}
-          <Route path="/admin" element={<Navigate to="/admin/doctors" replace />} />
+          {/* Dedicated Diagnostic Center Routes */}
+          <Route path="/diagnostic-center" element={<Navigate to="/diagnostic-center/dashboard" replace />} />
+          <Route path="/diagnostic-center/dashboard" element={<RoleRoute allowedRoles={['diagnostic_center']}><DiagnosticCenterDashboardPage /></RoleRoute>} />
+          <Route path="/diagnostic-center/profile" element={<RoleRoute allowedRoles={['diagnostic_center']}><DiagnosticCenterProfilePage /></RoleRoute>} />
+          <Route path="/diagnostic-center/patients" element={<RoleRoute allowedRoles={['diagnostic_center']} requireApprovedCenter><DiagnosticCenterPatientsPage /></RoleRoute>} />
+          <Route path="/diagnostic-center/referrals" element={<RoleRoute allowedRoles={['diagnostic_center']} requireApprovedCenter><DiagnosticCenterReferralsPage /></RoleRoute>} />
+          <Route path="/diagnostic-center/orders" element={<RoleRoute allowedRoles={['diagnostic_center']} requireApprovedCenter><DiagnosticCenterOrdersPaymentsPage /></RoleRoute>} />
+          <Route path="/diagnostic-center/reports" element={<RoleRoute allowedRoles={['diagnostic_center']} requireApprovedCenter><DiagnosticCenterReportsPage /></RoleRoute>} />
+
+          {/* Administrator Routes */}
+          <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
+          <Route path="/admin/change-password" element={<RoleRoute allowedRoles={['admin']} allowTempPasswordAdmin><AdminFirstPasswordPage /></RoleRoute>} />
+          <Route path="/admin/dashboard" element={<RoleRoute allowedRoles={['admin']}><AdminDashboardPage /></RoleRoute>} />
+          <Route path="/admin/users" element={<RoleRoute allowedRoles={['admin']}><AdminUsersPage /></RoleRoute>} />
           <Route path="/admin/doctors" element={<RoleRoute allowedRoles={['admin']}><AdminDoctorsPage /></RoleRoute>} />
+          <Route path="/admin/data" element={<RoleRoute allowedRoles={['admin']}><AdminPlatformDataPage /></RoleRoute>} />
 
           {/* Multi-role Shared Routes */}
-          <Route path="/settings" element={<RoleRoute allowedRoles={['patient', 'doctor', 'admin']}><SettingsPage /></RoleRoute>} />
-          <Route path="/notifications" element={<RoleRoute allowedRoles={['patient', 'doctor', 'admin']}><NotificationsPage /></RoleRoute>} />
+          <Route path="/settings" element={<RoleRoute allowedRoles={['patient', 'doctor', 'diagnostic_center', 'admin']}><SettingsPage /></RoleRoute>} />
+          <Route path="/notifications" element={<RoleRoute allowedRoles={['patient', 'doctor', 'diagnostic_center', 'admin']}><NotificationsPage /></RoleRoute>} />
         </Route>
 
         {/* Dedicated Print-Ready 15-Page PDF Route */}

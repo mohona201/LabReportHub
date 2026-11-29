@@ -6,6 +6,8 @@ import {
   requireActiveConnection,
   requireApprovedDoctor,
   requireAuthenticatedUser,
+  sanitizeDiagnosticCenterPublicInfo,
+  sanitizeDoctorPublicInfo,
   sendJsonError,
   signStoragePath,
   writeAuditLog
@@ -230,6 +232,33 @@ async function handleGetPatientMedicalProfile(req, res) {
     throw new ApiError(500, 'Failed to load authorized patient records.');
   }
 
+  const refList = referrals || [];
+  const dcIds = Array.from(new Set(refList.map(r => r.diagnostic_center_id).filter(Boolean)));
+  const dcMap = new Map();
+  if (dcIds.length > 0) {
+    const { data: dcs } = await supabase
+      .from('diagnostic_centers')
+      .select('user_id, center_code, center_name, address, city, country, phone, operating_hours, accreditation, description, verification_status')
+      .in('user_id', dcIds);
+    (dcs || []).forEach(c => dcMap.set(c.user_id, sanitizeDiagnosticCenterPublicInfo(c)));
+  }
+
+  const ordMap = new Map();
+  if (refList.length > 0) {
+    const { data: dOrders } = await supabase
+      .from('diagnostic_test_orders')
+      .select('id, referral_id, order_status, payment_status, medical_report_id, report_uploaded_at')
+      .in('referral_id', refList.map(r => r.id))
+      .neq('order_status', 'cancelled');
+    (dOrders || []).forEach(o => ordMap.set(o.referral_id, o));
+  }
+
+  const enrichedReferrals = refList.map(r => ({
+    ...r,
+    diagnosticCenterInfo: r.diagnostic_center_id ? (dcMap.get(r.diagnostic_center_id) || null) : null,
+    diagnosticOrder: ordMap.get(r.id) || null
+  }));
+
   return res.status(200).json({
     connection: {
       id: connection.id,
@@ -249,7 +278,7 @@ async function handleGetPatientMedicalProfile(req, res) {
     reports: reports || [],
     vaccines: vaccines || [],
     prescriptions: prescriptions || [],
-    referrals: referrals || []
+    referrals: enrichedReferrals
   });
 }
 

@@ -658,12 +658,29 @@ export default function DoctorPatientDetailPage() {
                       <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginTop: '4px', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                         <span>Referred: {formatDisplayDate(ref.referral_date)}</span>
                         {ref.recommended_date && <span>• Recommended by: {formatDisplayDate(ref.recommended_date)}</span>}
-                        {ref.diagnostic_center && <span>• Preferred Lab: {ref.diagnostic_center}</span>}
+                        {ref.diagnosticCenterInfo ? (
+                          <span>
+                            • Assigned Lab: <strong>{ref.diagnosticCenterInfo.centerName}</strong> ({ref.diagnosticCenterInfo.centerCode})
+                          </span>
+                        ) : ref.diagnostic_center ? (
+                          <span>• Preferred Lab: {ref.diagnostic_center}</span>
+                        ) : (
+                          <span>• Diagnostic Center: Open for Patient Selection</span>
+                        )}
                       </div>
+                      {ref.diagnosticOrder && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '6px' }}>
+                          <StatusBadge status={ref.diagnosticOrder.payment_status} size="sm" />
+                          <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                            Total: {Number(ref.diagnosticOrder.total_price).toFixed(2)} • Due:{' '}
+                            {Number(ref.diagnosticOrder.due_amount).toFixed(2)}
+                          </span>
+                        </div>
+                      )}
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                      {['pending', 'result_uploaded'].includes(ref.status) && (
+                      {['pending', 'accepted', 'in_progress', 'result_uploaded'].includes(ref.status) && (
                         <>
                           <button
                             type="button"

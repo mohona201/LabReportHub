@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   FileText,
@@ -20,7 +20,12 @@ import {
   ClipboardList,
   FilePlus2,
   ShieldCheck,
-  Lock
+  Lock,
+  Building2,
+  CreditCard,
+  FileUp,
+  FlaskConical,
+  Database
 } from 'lucide-react';
 import BrandLogo from './BrandLogo';
 import { useApp } from '../context/AppContext';
@@ -29,6 +34,9 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
   const {
     user,
     doctorProfile,
+    diagnosticCenterProfile,
+    centerReferrals,
+    diagnosticOrders,
     connections,
     referrals,
     unreadCount,
@@ -36,9 +44,11 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
     showToast
   } = useApp();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const role = user?.role || 'patient';
   const isApprovedDoctor = role === 'doctor' && doctorProfile?.verification_status === 'approved';
+  const isApprovedCenter = role === 'diagnostic_center' && diagnosticCenterProfile?.verification_status === 'approved';
 
   useEffect(() => {
     if (!isOpen) return;
@@ -69,6 +79,8 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
     c => c.status === 'pending' && c.requestedBy === 'patient'
   ).length;
   const uploadedDoctorReferrals = (referrals || []).filter(r => r.status === 'result_uploaded').length;
+  const pendingCenterReferrals = (centerReferrals || []).filter(r => ['pending', 'accepted', 'in_progress'].includes(r.status)).length;
+  const pendingCenterDues = (diagnosticOrders || []).filter(o => o.order_status !== 'cancelled' && o.payment_status !== 'fully_paid').length;
 
   let navSections = [];
 
@@ -105,22 +117,70 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
         ]
       }
     ];
-  } else if (role === 'admin') {
+  } else if (role === 'diagnostic_center') {
     navSections = [
       {
-        heading: 'Administration',
+        heading: 'Diagnostic Operations',
         items: [
-          { label: 'Doctor Verification', path: '/admin/doctors', icon: ShieldCheck }
+          { label: 'Overview', path: '/diagnostic-center/dashboard', icon: LayoutDashboard },
+          { label: 'Patients', path: '/diagnostic-center/patients', icon: Users, locked: !isApprovedCenter },
+          {
+            label: 'Doctor Referrals',
+            path: '/diagnostic-center/referrals',
+            icon: FlaskConical,
+            badge: isApprovedCenter && pendingCenterReferrals > 0 ? pendingCenterReferrals : null,
+            locked: !isApprovedCenter
+          },
+          {
+            label: 'Tests & Payments',
+            path: '/diagnostic-center/orders',
+            icon: CreditCard,
+            badge: isApprovedCenter && pendingCenterDues > 0 ? pendingCenterDues : null,
+            locked: !isApprovedCenter
+          },
+          { label: 'Report Uploads', path: '/diagnostic-center/reports', icon: FileUp, locked: !isApprovedCenter }
         ]
       },
       {
         heading: 'Account',
         items: [
           { label: 'Notifications', path: '/notifications', icon: Bell, badge: unreadCount > 0 ? unreadCount : null },
+          { label: 'Center Profile', path: '/diagnostic-center/profile', icon: Building2 },
           { label: 'Settings', path: '/settings', icon: Settings }
         ]
       }
     ];
+  } else if (role === 'admin') {
+    if (user?.mustChangePassword) {
+      navSections = [
+        {
+          heading: 'Security Setup',
+          items: [
+            { label: 'Set Permanent Password', path: '/admin/change-password', icon: Lock }
+          ]
+        }
+      ];
+    } else {
+      navSections = [
+        {
+          heading: 'Administration',
+          items: [
+            { label: 'Admin Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
+            { label: 'User Management', path: '/admin/users', icon: Users },
+            { label: 'Verification Queue', path: '/admin/doctors', icon: ShieldCheck },
+            { label: 'Platform Data', path: '/admin/data', icon: Database },
+            { label: 'Audit & Activity', path: '/admin/data?tab=audit_logs', icon: FileText }
+          ]
+        },
+        {
+          heading: 'Account',
+          items: [
+            { label: 'Notifications', path: '/notifications', icon: Bell, badge: unreadCount > 0 ? unreadCount : null },
+            { label: 'Settings', path: '/settings', icon: Settings }
+          ]
+        }
+      ];
+    }
   } else {
     navSections = [
       {
@@ -250,21 +310,28 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
                   key={item.path}
                   to={item.locked ? '/doctor/dashboard' : item.path}
                   onClick={onClose}
-                  style={({ isActive }) => ({
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '9px 14px',
-                    minHeight: '44px',
-                    borderRadius: 'var(--radius-md)',
-                    textDecoration: 'none',
-                    fontSize: '13.5px',
-                    fontWeight: isActive && !item.locked ? 600 : 500,
-                    color: item.locked ? '#666666' : isActive ? '#FFFFFF' : '#A8A8A8',
-                    backgroundColor: isActive && !item.locked ? 'rgba(212, 106, 31, 0.12)' : 'transparent',
-                    borderLeft: isActive && !item.locked ? '3px solid #D46A1F' : '3px solid transparent',
-                    transition: 'all 0.15s ease'
-                  })}
+                  style={({ isActive }) => {
+                    const active = item.path.includes('?tab=audit_logs')
+                      ? location.pathname === '/admin/data' && location.search.includes('tab=audit_logs')
+                      : item.path === '/admin/data'
+                        ? location.pathname === '/admin/data' && !location.search.includes('tab=audit_logs')
+                        : isActive;
+                    return {
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '9px 14px',
+                      minHeight: '44px',
+                      borderRadius: 'var(--radius-md)',
+                      textDecoration: 'none',
+                      fontSize: '13.5px',
+                      fontWeight: active && !item.locked ? 600 : 500,
+                      color: item.locked ? '#666666' : active ? '#FFFFFF' : '#A8A8A8',
+                      backgroundColor: active && !item.locked ? 'rgba(212, 106, 31, 0.12)' : 'transparent',
+                      borderLeft: active && !item.locked ? '3px solid #D46A1F' : '3px solid transparent',
+                      transition: 'all 0.15s ease'
+                    };
+                  }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '11px' }}>
                     <Icon size={17} strokeWidth={2.1} />
@@ -354,7 +421,7 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
               flexShrink: 0
             }}
           >
-            {user?.initials || (role === 'doctor' ? 'DR' : 'PT')}
+            {user?.initials || (role === 'doctor' ? 'DR' : role === 'diagnostic_center' ? 'DC' : role === 'admin' ? 'AD' : 'PT')}
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
             <span
@@ -367,7 +434,7 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
                 overflow: 'hidden'
               }}
             >
-              {user?.name || (role === 'doctor' ? 'Doctor' : 'Patient')}
+              {user?.name || (role === 'doctor' ? 'Doctor' : role === 'diagnostic_center' ? 'Diagnostic Center' : role === 'admin' ? 'Administrator' : 'Patient')}
             </span>
             <span
               style={{

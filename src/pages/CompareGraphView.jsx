@@ -191,7 +191,7 @@ export default function CompareGraphView() {
           </button>
           <button onClick={handleDownloadSummary} className="btn btn-secondary btn-sm" style={{ gap: '5px' }}>
             <Download size={13} />
-            <span>Summary</span>
+            <span>Print / PDF</span>
           </button>
         </div>
       </div>

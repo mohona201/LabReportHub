@@ -21,6 +21,7 @@ import referralsHandler from '../api/referrals/index.js';
 import signedUrlHandler from '../api/files/signed-url.js';
 import adminDoctorsHandler from '../api/_lib/adminDoctorsHandler.js';
 import adminPlatformHandler from '../api/admin/platform.js';
+import cronRemindersHandler from '../api/cron/reminders.js';
 import { detectSignature, validateDocumentFile } from '../src/services/ocr/imagePreprocessor.js';
 import deleteAccountHandler from '../api/user/delete-account.js';
 import { profileService } from '../src/services/profileService.js';
@@ -465,5 +466,57 @@ test('Administrator Platform Auth & API Boundary Checks', async (t) => {
     });
     await adminPlatformHandler(req, res);
     assert.equal(res.statusCode, 401);
+  });
+});
+
+test('QA Regression Checks: Cron Auth, Delete-Account Auth & Safe Method Boundaries', async (t) => {
+  await t.test('1. /api/cron/reminders enforces GET/POST (405) and constant-time CRON_SECRET verification (401)', async () => {
+    const prevSecret = process.env.CRON_SECRET;
+    try {
+      for (const method of ['PUT', 'DELETE', 'PATCH']) {
+        const { req, res } = createMockReqRes({ method });
+        await cronRemindersHandler(req, res);
+        assert.equal(res.statusCode, 405);
+      }
+
+      process.env.CRON_SECRET = 'super-secret-cron-token-123';
+      const missingRes = createMockReqRes({ method: 'POST', headers: {} });
+      await cronRemindersHandler(missingRes.req, missingRes.res);
+      assert.equal(missingRes.res.statusCode, 401);
+
+      const wrongLenRes = createMockReqRes({
+        method: 'POST',
+        headers: { authorization: 'Bearer wrong' }
+      });
+      await cronRemindersHandler(wrongLenRes.req, wrongLenRes.res);
+      assert.equal(wrongLenRes.res.statusCode, 401);
+
+      const sameLenWrongRes = createMockReqRes({
+        method: 'POST',
+        headers: { authorization: 'Bearer super-secret-cron-token-999' }
+      });
+      await cronRemindersHandler(sameLenWrongRes.req, sameLenWrongRes.res);
+      assert.equal(sameLenWrongRes.res.statusCode, 401);
+    } finally {
+      if (prevSecret === undefined) {
+        delete process.env.CRON_SECRET;
+      } else {
+        process.env.CRON_SECRET = prevSecret;
+      }
+    }
+  });
+
+  await t.test('2. /api/user/delete-account rejects non-POST (405) and missing or malformed Bearer tokens (401)', async () => {
+    for (const method of ['GET', 'PUT', 'DELETE']) {
+      const { req, res } = createMockReqRes({ method });
+      await deleteAccountHandler(req, res);
+      assert.equal(res.statusCode, 405);
+    }
+
+    for (const headers of [{}, { authorization: 'Basic abc' }, { authorization: 'Bearer   ' }]) {
+      const { req, res } = createMockReqRes({ method: 'POST', headers });
+      await deleteAccountHandler(req, res);
+      assert.equal(res.statusCode, 401);
+    }
   });
 });

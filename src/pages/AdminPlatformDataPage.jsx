@@ -103,9 +103,10 @@ export default function AdminPlatformDataPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Create / Edit modal
+  // Create / Edit / Delete modals
   const [crudModal, setCrudModal] = useState(null); // { mode: 'create'|'edit', record }
   const [formState, setFormState] = useState({});
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
 
   // Payment Adjustment / Reversal modal (for Orders / Payments)
@@ -189,14 +190,22 @@ export default function AdminPlatformDataPage() {
     }
   };
 
-  const handleDeleteRecord = async (row) => {
-    if (!window.confirm('Confirm deleting this record? This administrative action is logged.')) return;
+  const handleDeleteRecord = (row) => {
+    setDeleteTarget(row);
+  };
+
+  const confirmDeleteRecord = async () => {
+    if (!deleteTarget) return;
+    setIsSaving(true);
     try {
-      await adminService.deletePlatformRecord(activeTab, row.id);
+      await adminService.deletePlatformRecord(activeTab, deleteTarget.id);
+      setDeleteTarget(null);
       await loadResource(activeTab);
       showToast('Record removed cleanly.', 'info');
     } catch (err) {
       showToast(err.message || 'Delete failed.', 'error');
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -516,6 +525,34 @@ export default function AdminPlatformDataPage() {
         isLoading={previewState.isLoading}
         error={previewState.error}
       />
+
+      <Modal
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title={`Confirm Delete (${activeTab})`}
+        maxWidth="440px"
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.55 }}>
+            Confirm deleting <strong>{deleteTarget?.test_name || deleteTarget?.title || deleteTarget?.vaccine_name || deleteTarget?.full_name || deleteTarget?.id}</strong>?
+            This administrative action will be recorded in the audit log.
+          </p>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+            <button type="button" onClick={() => setDeleteTarget(null)} className="btn btn-secondary btn-sm" disabled={isSaving}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={confirmDeleteRecord}
+              disabled={isSaving}
+              className="btn btn-sm"
+              style={{ backgroundColor: '#B83220', color: '#FFFFFF', border: 'none' }}
+            >
+              {isSaving ? 'Deleting...' : 'Confirm Delete'}
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { getServiceRoleClient } from '../_lib/supabaseServer.js';
+import { timingSafeCompare } from '../_lib/authHelpers.js';
 
 export default async function handler(req, res) {
   // Only accept GET or POST
@@ -6,11 +7,11 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
-  // 1. Verify CRON_SECRET
-  const authHeader = req.headers.authorization;
+  // 1. Verify CRON_SECRET using constant-time comparison
+  const authHeader = req.headers.authorization || '';
   const expectedSecret = process.env.CRON_SECRET;
 
-  if (!expectedSecret || authHeader !== `Bearer ${expectedSecret}`) {
+  if (!expectedSecret || !timingSafeCompare(authHeader, `Bearer ${expectedSecret}`)) {
     return res.status(401).json({ error: 'Unauthorized: Invalid cron secret.' });
   }
 

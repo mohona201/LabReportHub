@@ -31,6 +31,7 @@ const ROUTES_TO_AUDIT = [
   '/compare/graph',
   '/vaccines',
   '/share',
+  '/states',
   '/profile',
   '/settings',
   '/notifications',
@@ -78,9 +79,16 @@ test('E2E: Responsive Mobile-First Viewport & Layout Audit', async (t) => {
     window.__E2E_TEST__ = true;
   });
 
-  // Helper to assert zero horizontal page overflow and non-blank React render
+  // Helper to assert zero horizontal page overflow and non-blank React render (supporting lazy route chunks)
   const checkHorizontalOverflow = async (url, vp) => {
     await page.goto(`${BASE_URL}${url}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(
+      () => {
+        const text = document.getElementById('root')?.innerText?.trim() || '';
+        return text.length > 0 && text !== 'Loading workspace...';
+      },
+      { timeout: 10000 }
+    );
     await new Promise(r => setTimeout(r, 90));
 
     const metrics = await page.evaluate(() => {
@@ -305,6 +313,59 @@ test('E2E: Responsive Mobile-First Viewport & Layout Audit', async (t) => {
     assert.strictEqual(displayStates.mobileDisplay, 'none', 'Mobile cards should be hidden on desktop viewport');
     assert.strictEqual(displayStates.desktopDisplay, 'block', 'Desktop table should be visible on desktop viewport');
     console.log('✓ Desktop table view correctly restored at 1440px.');
+  });
+
+  await t.test('9. QA Fix Verifications: Favicon 200, Tablet Auth Logo (800px), Desktop Sidebar Close Hidden, Zero Console/Page Errors', async () => {
+    const pageErrors = [];
+    const consoleErrors = [];
+    const onPageError = (err) => pageErrors.push(err.message);
+    const onConsole = (msg) => { if (msg.type() === 'error') consoleErrors.push(msg.text()); };
+    page.on('pageerror', onPageError);
+    page.on('console', onConsole);
+
+    try {
+      await page.setViewport({ width: 1280, height: 800 });
+      await page.goto(`${BASE_URL}/`, { waitUntil: 'networkidle0' });
+      await page.goto(`${BASE_URL}/dashboard`, { waitUntil: 'networkidle0' });
+      const desktopCloseHidden = await page.evaluate(() => {
+        const el = document.querySelector('.mobile-close-btn');
+        return el ? window.getComputedStyle(el).display === 'none' : true;
+      });
+      assert.strictEqual(desktopCloseHidden, true, '.mobile-close-btn must be hidden on 1280px desktop');
+
+      await page.setViewport({ width: 800, height: 900 });
+      await page.goto(`${BASE_URL}/login`, { waitUntil: 'networkidle0' });
+
+      const faviconStatus = await page.evaluate(async () => {
+        const resp = await fetch('/favicon.svg');
+        return resp.status;
+      });
+      assert.strictEqual(faviconStatus, 200, 'Branded /favicon.svg must return HTTP 200');
+
+      const loginLogoVisible = await page.evaluate(() => {
+        const el = document.querySelector('.auth-mobile-logo');
+        return el ? window.getComputedStyle(el).display !== 'none' : false;
+      });
+      assert.strictEqual(loginLogoVisible, true, 'BrandLogo must remain visible on /login at 800px tablet width');
+
+      await page.goto(`${BASE_URL}/signup`, { waitUntil: 'networkidle0' });
+      const signupLogoVisible = await page.evaluate(() => {
+        const el = document.querySelector('.auth-mobile-logo');
+        return el ? window.getComputedStyle(el).display !== 'none' : false;
+      });
+      assert.strictEqual(signupLogoVisible, true, 'BrandLogo must remain visible on /signup at 800px tablet width');
+
+      await page.goto(`${BASE_URL}/share`, { waitUntil: 'networkidle0' });
+      const shareText = await page.evaluate(() => document.body.innerText);
+      assert.ok(!/bcrypt/i.test(shareText), 'SharePage must not show inaccurate bcrypt wording');
+
+      assert.strictEqual(pageErrors.length, 0, `Unexpected page errors: ${pageErrors.join('; ')}`);
+      assert.strictEqual(consoleErrors.length, 0, `Unexpected console errors: ${consoleErrors.join('; ')}`);
+      console.log('✓ Favicon, tablet auth branding (800px), desktop sidebar close button, share hashing copy, and zero console errors verified.');
+    } finally {
+      page.off('pageerror', onPageError);
+      page.off('console', onConsole);
+    }
   });
 
   await browser.close();

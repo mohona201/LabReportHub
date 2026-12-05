@@ -75,7 +75,8 @@ export default function ReportsPage() {
 
   // Pagination
   const totalPages = Math.ceil(filteredReports.length / itemsPerPage) || 1;
-  const paginatedReports = filteredReports.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+  const paginatedReports = filteredReports.slice((safeCurrentPage - 1) * itemsPerPage, safeCurrentPage * itemsPerPage);
 
   const resetFilters = () => {
     setSearchQuery('');
@@ -90,7 +91,7 @@ export default function ReportsPage() {
       try {
         const signedUrl = await storageService.getSignedUrl(report.filePath);
         if (signedUrl) {
-          window.open(signedUrl, '_blank');
+          window.open(signedUrl, '_blank', 'noopener,noreferrer');
           return;
         }
       } catch (err) {
@@ -519,27 +520,27 @@ export default function ReportsPage() {
                 }}
               >
                 <div>
-                  Showing {Math.min((currentPage - 1) * itemsPerPage + 1, filteredReports.length)} to{' '}
-                  {Math.min(currentPage * itemsPerPage, filteredReports.length)} of {filteredReports.length} reports
+                  Showing {Math.min((safeCurrentPage - 1) * itemsPerPage + 1, filteredReports.length)} to{' '}
+                  {Math.min(safeCurrentPage * itemsPerPage, filteredReports.length)} of {filteredReports.length} reports
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <button
-                    disabled={currentPage === 1}
-                    onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                    disabled={safeCurrentPage === 1}
+                    onClick={() => setCurrentPage(Math.max(safeCurrentPage - 1, 1))}
                     className="btn btn-secondary btn-sm"
-                    style={{ opacity: currentPage === 1 ? 0.5 : 1, padding: '5px 10px' }}
+                    style={{ opacity: safeCurrentPage === 1 ? 0.5 : 1, padding: '5px 10px' }}
                   >
                     <ChevronLeft size={14} />
                     <span>Previous</span>
                   </button>
                   <span style={{ fontWeight: 700, color: 'var(--black)', padding: '0 6px' }}>
-                    {currentPage}
+                    {safeCurrentPage} / {totalPages}
                   </span>
                   <button
-                    disabled={currentPage === totalPages}
-                    onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                    disabled={safeCurrentPage === totalPages}
+                    onClick={() => setCurrentPage(Math.min(safeCurrentPage + 1, totalPages))}
                     className="btn btn-secondary btn-sm"
-                    style={{ opacity: currentPage === totalPages ? 0.5 : 1, padding: '5px 10px' }}
+                    style={{ opacity: safeCurrentPage === totalPages ? 0.5 : 1, padding: '5px 10px' }}
                   >
                     <span>Next</span>
                     <ChevronRight size={14} />

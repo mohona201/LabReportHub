@@ -37,6 +37,7 @@ export default function SharePage() {
 
   // Active Share Links
   const [activeLinks, setActiveLinks] = useState([]);
+  const [revokingId, setRevokingId] = useState(null);
   const [shareSuccess, setShareSuccess] = useState(false);
   const [shareResultModal, setShareResultModal] = useState(false);
   const [generatedLinkData, setGeneratedLinkData] = useState(null);
@@ -102,6 +103,8 @@ export default function SharePage() {
   };
 
   const handleRevoke = async (linkId) => {
+    if (revokingId === linkId) return;
+    setRevokingId(linkId);
     try {
       if (isSupabaseConfigured && session?.user) {
         await shareService.revokeShareLink(linkId);
@@ -112,13 +115,22 @@ export default function SharePage() {
       showToast('Share link revoked immediately. Doctor access terminated.', 'info');
     } catch (err) {
       showToast('Failed to revoke link: ' + err.message, 'error');
+    } finally {
+      setRevokingId(null);
     }
   };
 
-  const handleCopyLink = () => {
-    if (generatedLinkData?.shareUrl) {
-      navigator.clipboard?.writeText(generatedLinkData.shareUrl);
-      showToast('Secure temporary viewing link copied to clipboard.', 'success');
+  const handleCopyLink = async () => {
+    if (!generatedLinkData?.shareUrl) return;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(generatedLinkData.shareUrl);
+        showToast('Secure temporary viewing link copied to clipboard.', 'success');
+      } else {
+        showToast('Clipboard API unavailable in this context. Copy URL manually from the box.', 'warning');
+      }
+    } catch {
+      showToast('Clipboard write blocked by browser. Copy URL manually.', 'warning');
     }
   };
 
@@ -286,7 +298,7 @@ export default function SharePage() {
                   onChange={(e) => setPin(e.target.value)}
                 />
                 <span style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '4px', display: 'block' }}>
-                  If set, your doctor must enter this PIN to unlock the reports. PIN is hashed with bcrypt.
+                  If set, your doctor must enter this PIN to unlock the reports. PINs are protected using one-way SHA-256 hashing.
                 </span>
               </div>
             </div>
@@ -328,7 +340,7 @@ export default function SharePage() {
             </span>
           </div>
 
-          <div className="table-responsive">
+          <div className="desktop-table-view table-responsive">
             <table className="table-custom">
               <thead>
                 <tr>
@@ -358,17 +370,58 @@ export default function SharePage() {
                     </td>
                     <td style={{ textAlign: 'right' }}>
                       <button
+                        type="button"
+                        disabled={revokingId === link.id}
                         onClick={() => handleRevoke(link.id)}
                         className="btn btn-secondary btn-sm"
-                        style={{ color: '#8A2A1A', padding: '4px 8px', fontSize: '11.5px' }}
+                        style={{ color: '#8A2A1A', padding: '4px 8px', fontSize: '11.5px', opacity: revokingId === link.id ? 0.6 : 1 }}
                       >
-                        Revoke Access
+                        {revokingId === link.id ? 'Revoking...' : 'Revoke Access'}
                       </button>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+          </div>
+
+          <div className="mobile-cards-view">
+            {activeLinks.map((link) => (
+              <div
+                key={`mob-${link.id}`}
+                style={{
+                  padding: '14px',
+                  borderRadius: 'var(--radius-md)',
+                  border: '1px solid var(--cream-border)',
+                  backgroundColor: 'var(--warm-white)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '10px'
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--black)' }}>
+                    {link.recipient_name || 'Healthcare Provider'}
+                  </span>
+                  <span className={`badge ${link.pin_hash ? 'badge-attention' : 'badge-neutral'}`} style={{ fontSize: '11px' }}>
+                    {link.pin_hash ? 'PIN Required' : 'Open Link'}
+                  </span>
+                </div>
+                <div style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                  <span>Created: {formatDisplayDate(link.created_at)}</span>
+                  <span style={{ color: 'var(--orange)', fontWeight: 600 }}>Expires: {formatDisplayDate(link.expires_at)}</span>
+                </div>
+                <button
+                  type="button"
+                  disabled={revokingId === link.id}
+                  onClick={() => handleRevoke(link.id)}
+                  className="btn btn-secondary btn-sm"
+                  style={{ color: '#8A2A1A', width: '100%', opacity: revokingId === link.id ? 0.6 : 1 }}
+                >
+                  {revokingId === link.id ? 'Revoking Access...' : 'Revoke Access'}
+                </button>
+              </div>
+            ))}
           </div>
         </div>
       )}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -18,6 +18,27 @@ export default function TopNavbar({ onMenuClick = () => {} }) {
   const { user, doctorProfile, diagnosticCenterProfile, notifications, unreadCount, markAsRead } = useApp();
   const [showNotifMenu, setShowNotifMenu] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const notifContainerRef = useRef(null);
+
+  useEffect(() => {
+    if (!showNotifMenu) return;
+    const handlePointerDown = (event) => {
+      if (notifContainerRef.current && !notifContainerRef.current.contains(event.target)) {
+        setShowNotifMenu(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setShowNotifMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showNotifMenu]);
 
   const role = user?.role || 'patient';
   const isApprovedDoctor = role === 'doctor' && doctorProfile?.verification_status === 'approved';
@@ -200,11 +221,14 @@ export default function TopNavbar({ onMenuClick = () => {} }) {
         )}
 
         {/* Notification Bell with Badge */}
-        <div style={{ position: 'relative' }}>
+        <div ref={notifContainerRef} style={{ position: 'relative' }}>
           <button
-            onClick={() => setShowNotifMenu(!showNotifMenu)}
+            type="button"
+            onClick={() => setShowNotifMenu(prev => !prev)}
             className="icon-btn"
             aria-label="View notifications"
+            aria-expanded={showNotifMenu}
+            aria-haspopup="true"
           >
             <Bell size={18} />
             {unreadCount > 0 && <span className="notification-indicator" />}

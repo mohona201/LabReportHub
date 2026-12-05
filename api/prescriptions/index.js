@@ -14,10 +14,12 @@ import {
 export default async function handler(req, res) {
   try {
     if (req.method === 'GET') {
-      const { supabase, user, profile } = await requireAuthenticatedUser(req);
+      const { supabase, user, profile, doctorProfile } = await requireAuthenticatedUser(req);
 
       if (profile?.role === 'doctor') {
-        await requireApprovedDoctor(req);
+        if (doctorProfile?.verification_status !== 'approved') {
+          throw new ApiError(403, 'Doctor account approval is required to access prescriptions.');
+        }
         const patientFilter = req.query?.patientId;
 
         const { data: activeConns } = await supabase

@@ -196,6 +196,7 @@ async function handleSearchAndListPatients(req, res) {
 
   const linkedIds = new Set((links || []).map(l => l.patient_id));
   const candidateMap = new Map();
+  const matchedIds = new Set();
 
   if (linkedIds.size > 0) {
     const { data: linkedProfiles } = await supabase
@@ -211,6 +212,7 @@ async function handleSearchAndListPatients(req, res) {
     if (q.includes('@')) {
       const { data: emailMatchId } = await supabase.rpc('find_patient_id_by_email', { p_email: q });
       if (emailMatchId) {
+        matchedIds.add(emailMatchId);
         const { data: exactProf } = await supabase
           .from('profiles')
           .select('id, full_name, username, blood_group, phone')
@@ -232,6 +234,7 @@ async function handleSearchAndListPatients(req, res) {
         .or(`full_name.ilike.%${sanitized}%,username.ilike.%${sanitized}%,phone.ilike.%${sanitized}%`)
         .limit(20);
       (nameMatches || []).forEach(p => {
+        matchedIds.add(p.id);
         if (!candidateMap.has(p.id)) candidateMap.set(p.id, p);
       });
     }
@@ -260,11 +263,10 @@ async function handleSearchAndListPatients(req, res) {
     .filter(p => {
       if (!qLower) return linkedIds.has(p.id);
       return (
-        linkedIds.has(p.id) ||
+        matchedIds.has(p.id) ||
         (p.full_name || '').toLowerCase().includes(qLower) ||
         (p.username || '').toLowerCase().includes(qLower) ||
-        (p.phone || '').toLowerCase().includes(qLower) ||
-        qLower.includes('@')
+        (p.phone || '').toLowerCase().includes(qLower)
       );
     })
     .map(p => {

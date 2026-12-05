@@ -10,11 +10,14 @@ export default function AnimatedModal({
   children,
   primaryText,
   onPrimary,
-  secondaryText = 'Cancel',
+  onPrimaryClick,
+  secondaryText,
   isDanger = false,
   maxWidth = '480px'
 }) {
   const shouldReduceMotion = useReducedMotion();
+  const resolvedSecondaryText = secondaryText !== undefined ? secondaryText : (primaryText ? 'Cancel' : '');
+  const handlePrimaryAction = onPrimary || onPrimaryClick;
 
   // Lock body scroll when modal is active
   useEffect(() => {
@@ -151,7 +154,7 @@ export default function AnimatedModal({
             </div>
 
             {/* Modal Actions */}
-            {(primaryText || secondaryText) && (
+            {(primaryText || resolvedSecondaryText) && (
               <div
                 style={{
                   display: 'flex',
@@ -161,20 +164,20 @@ export default function AnimatedModal({
                   paddingTop: '16px'
                 }}
               >
-                {secondaryText && (
+                {resolvedSecondaryText && (
                   <button
                     type="button"
                     onClick={onClose}
                     className="btn btn-secondary"
                     style={{ minHeight: '38px', padding: '8px 16px', fontSize: '13px', fontWeight: 600 }}
                   >
-                    {secondaryText}
+                    {resolvedSecondaryText}
                   </button>
                 )}
                 {primaryText && (
                   <button
                     type="button"
-                    onClick={onPrimary}
+                    onClick={handlePrimaryAction}
                     className={`btn ${isDanger ? 'btn-danger' : 'btn-primary'}`}
                     style={{
                       minHeight: '38px',

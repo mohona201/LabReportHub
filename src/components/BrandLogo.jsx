@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 
-export default function BrandLogo({ size = 'medium', clickable = true, subtitle = false, theme = 'light' }) {
+export default function BrandLogo({ size = 'medium', clickable = true, to = '/dashboard', subtitle = false, theme = 'light' }) {
   // size can be 'small', 'medium', 'large'
   const isSmall = size === 'small';
   const isLarge = size === 'large';
@@ -101,7 +101,7 @@ export default function BrandLogo({ size = 'medium', clickable = true, subtitle 
 
   if (clickable) {
     return (
-      <Link to="/dashboard" style={{ textDecoration: 'none', display: 'inline-flex' }}>
+      <Link to={to} style={{ textDecoration: 'none', display: 'inline-flex' }}>
         {content}
       </Link>
     );

@@ -666,6 +666,16 @@ async function handleReviewComplete(req, res) {
       patientId: referral.patient_id,
       doctorId: user.id
     });
+
+    await createNotification(supabase, {
+      userId: referral.patient_id,
+      title: `Doctor Review Note Added: ${referral.test_name}`,
+      description: `${doctorProfile.professional_title} ${doctorProfile.full_name} added a clinical note to your ${referral.test_name} referral.`,
+      category: 'Test Referral',
+      icon: 'file',
+      actionUrl: '/referrals',
+      metadata: { referralId }
+    });
   }
 
   return res.status(200).json({ referral: updatedReferral, reviewNote: createdNote });

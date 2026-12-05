@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import config from '../config/env';
 import authService from '../services/authService';
 import profileService from '../services/profileService';
@@ -54,17 +54,29 @@ export function AppProvider({ children }) {
 
   // Toast feedback state
   const [toast, setToast] = useState(null);
+  const toastTimerRef = useRef(null);
 
-  const showToast = (message, type = 'info', duration = 3500) => {
-    setToast({ message, type, id: Date.now() });
-    setTimeout(() => {
-      setToast(prev => (prev?.id ? null : prev));
+  const showToast = useCallback((message, type = 'info', duration = 3500) => {
+    const id = Date.now() + Math.random();
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    setToast({ message, type, id });
+    toastTimerRef.current = setTimeout(() => {
+      setToast(prev => (prev?.id === id ? null : prev));
+      toastTimerRef.current = null;
     }, duration);
-  };
+  }, []);
 
-  const closeToast = () => setToast(null);
+  const closeToast = useCallback(() => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+    setToast(null);
+  }, []);
 
-  const resetAllDataState = () => {
+  const resetAllDataState = useCallback(() => {
     setUser(null);
     setReports([]);
     setVaccines([]);
@@ -84,7 +96,7 @@ export function AppProvider({ children }) {
     setCenterUploadedReports([]);
     setDiagnosticDirectory([]);
     setSelectedForComparison([]);
-  };
+  }, []);
 
   const loadCareData = useCallback(async (role, verificationStatus = null) => {
     if (!isSupabaseConfigured) return;
@@ -150,7 +162,7 @@ export function AppProvider({ children }) {
     }
   }, [isSupabaseConfigured]);
 
-  const loadUserData = async (userId, userEmail, userMeta = {}, appMeta = {}) => {
+  const loadUserData = useCallback(async (userId, userEmail, userMeta = {}, appMeta = {}) => {
     if (!isSupabaseConfigured) return;
     setIsLoadingData(true);
 
@@ -382,7 +394,7 @@ export function AppProvider({ children }) {
     } finally {
       setIsLoadingData(false);
     }
-  };
+  }, [isSupabaseConfigured, loadCareData, resetAllDataState, showToast]);
 
   const refreshCareData = async () => {
     if (!isSupabaseConfigured || !session?.user) return;

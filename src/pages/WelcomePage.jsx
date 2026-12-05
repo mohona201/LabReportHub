@@ -121,7 +121,7 @@ export default function WelcomePage() {
         >
           {/* Brand Mark */}
           <Link to="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }} aria-label="LabReportHub Homepage">
-            <BrandLogo size="medium" theme="light" />
+            <BrandLogo size="medium" theme="light" clickable={false} />
           </Link>
 
           {/* Desktop Navigation Anchors */}
@@ -1176,7 +1176,7 @@ export default function WelcomePage() {
                 Expiring Doctor Shares
               </h3>
               <p style={{ fontSize: '12.5px', color: '#A0A0A0', lineHeight: 1.5 }}>
-                Doctor share links store SHA-256 hashed tokens and bcrypt PIN hashes. Links expire automatically and can be revoked instantly.
+                Doctor share links store SHA-256 hashed tokens and SHA-256 PIN hashes. Links expire automatically and can be revoked instantly.
               </p>
             </div>
 
@@ -1313,7 +1313,9 @@ export default function WelcomePage() {
             {/* Col 1: Brand & Overview */}
             <div>
               <div style={{ marginBottom: '14px' }}>
-                <BrandLogo size="medium" theme="light" />
+                <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }} aria-label="LabReportHub Homepage">
+                  <BrandLogo size="medium" theme="light" clickable={false} />
+                </Link>
               </div>
               <p style={{ fontSize: '13px', color: 'var(--graphite)', lineHeight: 1.55, maxWidth: '280px' }}>
                 Personal medical test report management and biomarker comparison system.

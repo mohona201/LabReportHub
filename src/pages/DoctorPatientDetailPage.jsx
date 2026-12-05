@@ -938,7 +938,7 @@ export default function DoctorPatientDetailPage() {
         title="Cancel Test Referral"
         secondaryText="Keep Open"
         primaryText={isSubmittingReview ? 'Cancelling...' : 'Confirm Cancel Referral'}
-        onPrimaryClick={handleConfirmCancelReferral}
+        onPrimary={handleConfirmCancelReferral}
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <p style={{ fontSize: '13.5px', color: 'var(--text-primary)', margin: 0 }}>

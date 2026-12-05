@@ -84,7 +84,7 @@ export default function ReportDetailsPage() {
       try {
         const signedUrl = await storageService.getSignedUrl(report.filePath);
         if (signedUrl) {
-          window.open(signedUrl, '_blank');
+          window.open(signedUrl, '_blank', 'noopener,noreferrer');
           return;
         }
       } catch (err) {

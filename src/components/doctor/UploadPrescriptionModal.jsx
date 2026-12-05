@@ -154,6 +154,7 @@ export default function UploadPrescriptionModal({
             <input
               id="rx-followup"
               type="date"
+              min={prescriptionDate || undefined}
               className="input"
               value={followUpDate}
               onChange={(e) => setFollowUpDate(e.target.value)}

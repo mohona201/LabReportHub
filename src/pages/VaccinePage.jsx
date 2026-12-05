@@ -174,6 +174,26 @@ export default function VaccinePage() {
     e.preventDefault();
     if (!selectedVaccine) return;
 
+    if (!vaccineForm.vaccine.trim()) {
+      showToast('Please select or enter a vaccine name.', 'warning');
+      return;
+    }
+
+    if (!vaccineForm.dose.trim()) {
+      showToast('Please specify the dose (e.g. Dose 1, Booster).', 'warning');
+      return;
+    }
+
+    if (isDateInFuture(vaccineForm.dateGiven)) {
+      showToast('Date given cannot be in the future.', 'warning');
+      return;
+    }
+
+    if (vaccineForm.nextDue && !isDateAfter(vaccineForm.dateGiven, vaccineForm.nextDue)) {
+      showToast('Next due date must be strictly after the date given.', 'warning');
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       await updateVaccine(selectedVaccine.id, {
@@ -182,7 +202,7 @@ export default function VaccinePage() {
         dateGiven: vaccineForm.dateGiven,
         nextDueDate: vaccineForm.nextDue || null,
         nextDue: vaccineForm.nextDue || '—',
-        diagnosticCenter: vaccineForm.diagnosticCenter.trim(),
+        diagnosticCenter: vaccineForm.diagnosticCenter.trim() || 'Clinic / Hospital',
         status: vaccineForm.status,
         notes: vaccineForm.notes.trim()
       });
@@ -210,7 +230,7 @@ export default function VaccinePage() {
     try {
       const url = await storageService.getSignedUrl(path);
       if (url) {
-        window.open(url, '_blank');
+        window.open(url, '_blank', 'noopener,noreferrer');
       } else {
         showToast('Certificate attachment is unavailable.', 'warning');
       }

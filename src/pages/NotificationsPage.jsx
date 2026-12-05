@@ -12,7 +12,9 @@ import {
   Stethoscope,
   FilePlus2,
   ClipboardList,
-  ShieldCheck
+  ShieldCheck,
+  DollarSign,
+  Building2
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import SkeletonLoader from '../components/animations/SkeletonLoader';
@@ -29,7 +31,17 @@ export default function NotificationsPage() {
   } = useApp();
 
   const [activeFilter, setActiveFilter] = useState('ALL');
-  const isDoctor = user?.role === 'doctor';
+  const role = user?.role || 'patient';
+  const isDoctor = role === 'doctor';
+  const isDiagnosticCenter = role === 'diagnostic_center';
+  const isAdmin = role === 'admin';
+  const defaultHomeRoute = isDoctor
+    ? '/doctor/dashboard'
+    : isDiagnosticCenter
+      ? '/diagnostic-center/dashboard'
+      : isAdmin
+        ? '/admin/dashboard'
+        : '/dashboard';
 
   const getCategoryDetails = (item) => {
     const category = item.category;
@@ -86,35 +98,67 @@ export default function NotificationsPage() {
           badgeClass: 'badge-normal',
           route: '/prescriptions'
         };
+      case 'Incoming Referral':
+      case 'Referral Update':
       case 'Test Referral':
       case 'Referral Completed':
       case 'Referral Cancelled':
         return {
           icon: <ClipboardList size={18} color={category === 'Referral Completed' ? 'var(--green)' : 'var(--orange)'} />,
           label: category,
-          badgeClass: category === 'Referral Completed' ? 'badge-normal' : category === 'Test Referral' ? 'badge-attention' : 'badge-orange',
-          route: '/referrals'
+          badgeClass: category === 'Referral Completed' ? 'badge-normal' : category === 'Test Referral' || category === 'Incoming Referral' ? 'badge-attention' : 'badge-orange',
+          route: isDiagnosticCenter ? '/diagnostic-center/referrals' : isDoctor ? '/doctor/referrals' : '/referrals'
         };
       case 'Referral Result':
         return {
           icon: <FileCheck size={18} color="var(--orange)" />,
           label: 'Result Uploaded',
           badgeClass: 'badge-orange',
-          route: '/doctor/referrals'
+          route: isDoctor ? '/doctor/referrals' : isDiagnosticCenter ? '/diagnostic-center/reports' : '/referrals'
+        };
+      case 'New Lab Report':
+        return {
+          icon: <FileCheck size={18} color="var(--green)" />,
+          label: 'New Lab Report',
+          badgeClass: 'badge-normal',
+          route: isDiagnosticCenter ? '/diagnostic-center/reports' : '/reports'
+        };
+      case 'Diagnostic Billing':
+      case 'Payment Receipt':
+        return {
+          icon: <DollarSign size={18} color={category === 'Payment Receipt' ? 'var(--green)' : 'var(--orange)'} />,
+          label: category,
+          badgeClass: category === 'Payment Receipt' ? 'badge-normal' : 'badge-attention',
+          route: isDiagnosticCenter ? '/diagnostic-center/orders' : '/referrals'
+        };
+      case 'Diagnostic Center Update':
+      case 'Diagnostic Center Verification':
+        return {
+          icon: <Building2 size={18} color="var(--green)" />,
+          label: category === 'Diagnostic Center Verification' ? 'Verification' : 'Center Update',
+          badgeClass: 'badge-normal',
+          route: isDiagnosticCenter ? '/diagnostic-center/dashboard' : isAdmin ? '/admin/doctors' : '/dashboard'
         };
       case 'Doctor Verification':
         return {
           icon: <ShieldCheck size={18} color="var(--green)" />,
           label: 'Verification',
           badgeClass: 'badge-normal',
-          route: '/doctor/dashboard'
+          route: isAdmin ? '/admin/doctors' : '/doctor/dashboard'
+        };
+      case 'Security & Governance':
+        return {
+          icon: <ShieldCheck size={18} color="var(--orange)" />,
+          label: 'Governance',
+          badgeClass: 'badge-orange',
+          route: isAdmin ? '/admin/users' : defaultHomeRoute
         };
       default:
         return {
           icon: <Bell size={18} color="var(--charcoal)" />,
           label: category || 'Notice',
           badgeClass: 'badge-neutral',
-          route: isDoctor ? '/doctor/dashboard' : '/dashboard'
+          route: defaultHomeRoute
         };
     }
   };
@@ -126,7 +170,13 @@ export default function NotificationsPage() {
       return ['Connection Request', 'Connection Accepted', 'Connection Rejected', 'Connection Revoked'].includes(n.category);
     }
     if (activeFilter === 'Referrals') {
-      return ['Test Referral', 'Referral Result', 'Referral Completed', 'Referral Cancelled'].includes(n.category);
+      return ['Incoming Referral', 'Referral Update', 'Test Referral', 'Referral Result', 'Referral Completed', 'Referral Cancelled'].includes(n.category);
+    }
+    if (activeFilter === 'Billing') {
+      return ['Diagnostic Billing', 'Payment Receipt'].includes(n.category);
+    }
+    if (activeFilter === 'Verification') {
+      return ['Doctor Verification', 'Diagnostic Center Verification', 'Security & Governance'].includes(n.category);
     }
     return n.category === activeFilter;
   });
@@ -139,15 +189,30 @@ export default function NotificationsPage() {
         { id: 'Referrals', label: 'Test Referrals' },
         { id: 'Doctor Verification', label: 'Verification' }
       ]
-    : [
-        { id: 'ALL', label: 'All Notifications' },
-        { id: 'UNREAD', label: `Unread (${unreadCount})` },
-        { id: 'Connections', label: 'Doctors' },
-        { id: 'Prescription', label: 'Prescriptions' },
-        { id: 'Referrals', label: 'Requested Tests' },
-        { id: 'Test Reminder', label: 'Test Reminders' },
-        { id: 'Vaccine Reminder', label: 'Vaccine Reminders' }
-      ];
+    : isDiagnosticCenter
+      ? [
+          { id: 'ALL', label: 'All Notifications' },
+          { id: 'UNREAD', label: `Unread (${unreadCount})` },
+          { id: 'Referrals', label: 'Referrals' },
+          { id: 'Billing', label: 'Orders & Payments' },
+          { id: 'Diagnostic Center Verification', label: 'Verification' }
+        ]
+      : isAdmin
+        ? [
+            { id: 'ALL', label: 'All Notifications' },
+            { id: 'UNREAD', label: `Unread (${unreadCount})` },
+            { id: 'Verification', label: 'Security & Verification' }
+          ]
+        : [
+            { id: 'ALL', label: 'All Notifications' },
+            { id: 'UNREAD', label: `Unread (${unreadCount})` },
+            { id: 'Connections', label: 'Doctors' },
+            { id: 'Prescription', label: 'Prescriptions' },
+            { id: 'Referrals', label: 'Requested Tests' },
+            { id: 'Billing', label: 'Billing' },
+            { id: 'Test Reminder', label: 'Test Reminders' },
+            { id: 'Vaccine Reminder', label: 'Vaccine Reminders' }
+          ];
 
   return (
     <div style={{ maxWidth: '840px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -167,7 +232,11 @@ export default function NotificationsPage() {
           <p style={{ fontSize: '14px', color: 'var(--text-secondary)', marginTop: '4px' }}>
             {isDoctor
               ? 'Updates on patient connection requests, submitted referral results, and account verification.'
-              : 'Updates on doctor connections, prescriptions, test referrals, report uploads, and reminders.'}
+              : isDiagnosticCenter
+                ? 'Updates on incoming doctor referrals, diagnostic orders, payments, and center verification.'
+                : isAdmin
+                  ? 'Platform security, governance alerts, and verification activity notices.'
+                  : 'Updates on doctor connections, prescriptions, test referrals, report uploads, billing, and reminders.'}
           </p>
         </div>
 

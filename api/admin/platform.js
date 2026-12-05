@@ -995,11 +995,15 @@ export default async function handler(req, res) {
       if (action === 'record_payment_adjustment') {
         const { orderId, amount, transactionType = 'adjustment', paymentMethod = 'other', transactionReference = '', notes = '', relatedTransactionId = null } = req.body || {};
         if (!isValidUuid(orderId)) throw new ApiError(400, 'Valid orderId is required.');
+        const numericAmount = Number(amount);
+        if (!Number.isFinite(numericAmount) || numericAmount === 0) {
+          throw new ApiError(400, 'A non-zero numeric adjustment amount is required.');
+        }
         if (!notes?.trim()) throw new ApiError(400, 'A clear administrative reason note is required.');
 
         const { data: rpcRes, error: rpcErr } = await supabase.rpc('record_diagnostic_payment_adjustment', {
           p_order_id: orderId,
-          p_amount: Number(amount),
+          p_amount: numericAmount,
           p_transaction_type: transactionType,
           p_payment_method: paymentMethod,
           p_transaction_reference: transactionReference?.trim() || null,
@@ -1085,7 +1089,12 @@ export default async function handler(req, res) {
           if (!existing) throw new ApiError(404, 'Record not found.');
 
           const { error } = await supabase.from(spec.table).delete().eq('id', id);
-          if (error) throw new ApiError(400, error.message || 'Could not delete record.');
+          if (error) {
+            if (error.code === '23503') {
+              throw new ApiError(409, 'This record cannot be deleted because immutable child payment or clinical records reference it.');
+            }
+            throw new ApiError(400, error.message || 'Could not delete record.');
+          }
 
           const storageKey = existing.file_path || existing.storage_path || existing.attachment_path;
           if (storageKey) {

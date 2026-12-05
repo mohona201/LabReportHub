@@ -389,7 +389,7 @@ export default function SignUpPage() {
         <div className="auth-brand-panel">
           <div>
             <div style={{ marginBottom: '32px' }}>
-              <BrandLogo size="large" theme="dark" />
+              <BrandLogo size="large" theme="dark" to="/" />
             </div>
 
             <div
@@ -497,8 +497,8 @@ export default function SignUpPage() {
           className="auth-form-panel"
           style={{ overflowY: 'auto', maxHeight: '92vh', justifyContent: 'flex-start' }}
         >
-          <div style={{ marginBottom: '16px' }} className="mobile-menu-btn">
-            <BrandLogo size="medium" />
+          <div style={{ marginBottom: '16px' }} className="auth-mobile-logo">
+            <BrandLogo size="medium" to="/" />
           </div>
 
           {/* Account Role Toggle */}

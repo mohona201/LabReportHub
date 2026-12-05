@@ -35,7 +35,7 @@ export default function EmptyStatesPage() {
       </div>
 
       {/* Grid of the 3 specified System States */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '24px' }}>
+      <div className="grid-3-col-responsive" style={{ gap: '24px' }}>
         {/* State 1: No Reports Found */}
         <div
           className="card"

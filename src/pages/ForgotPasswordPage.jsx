@@ -65,7 +65,7 @@ export default function ForgotPasswordPage() {
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '24px' }}>
-          <BrandLogo size="medium" />
+          <BrandLogo size="medium" to="/" />
         </div>
 
         <div style={{ textAlign: 'center', marginBottom: '24px' }}>

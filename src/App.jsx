@@ -1,50 +1,59 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import AppLayout from './layouts/AppLayout';
 import ErrorBoundary from './components/ErrorBoundary';
 import { useApp } from './context/AppContext';
 
-// Pages
+// Eager landing page for optimal LCP; route-split all secondary & role-specific pages
 import WelcomePage from './pages/WelcomePage';
-import SignUpPage from './pages/SignUpPage';
-import LoginPage from './pages/LoginPage';
-import ForgotPasswordPage from './pages/ForgotPasswordPage';
-import PublicSharePage from './pages/PublicSharePage';
-import DashboardPage from './pages/DashboardPage';
-import UploadPage from './pages/UploadPage';
-import ReportsPage from './pages/ReportsPage';
-import VaccinePage from './pages/VaccinePage';
-import ReportDetailsPage from './pages/ReportDetailsPage';
-import ComparePage from './pages/ComparePage';
-import CompareTableView from './pages/CompareTableView';
-import CompareGraphView from './pages/CompareGraphView';
-import SharePage from './pages/SharePage';
-import ProfilePage from './pages/ProfilePage';
-import SettingsPage from './pages/SettingsPage';
-import NotificationsPage from './pages/NotificationsPage';
-import EmptyStatesPage from './pages/EmptyStatesPage';
-import DesignPdfPage from './pages/DesignPdfPage';
-import PatientDoctorsPage from './pages/PatientDoctorsPage';
-import PatientPrescriptionsPage from './pages/PatientPrescriptionsPage';
-import PatientReferralsPage from './pages/PatientReferralsPage';
-import DoctorDashboardPage from './pages/DoctorDashboardPage';
-import DoctorConnectionsPage from './pages/DoctorConnectionsPage';
-import DoctorPatientsPage from './pages/DoctorPatientsPage';
-import DoctorPatientDetailPage from './pages/DoctorPatientDetailPage';
-import DoctorPrescriptionsPage from './pages/DoctorPrescriptionsPage';
-import DoctorReferralsPage from './pages/DoctorReferralsPage';
-import DoctorProfilePage from './pages/DoctorProfilePage';
-import AdminDoctorsPage from './pages/AdminDoctorsPage';
-import AdminDashboardPage from './pages/AdminDashboardPage';
-import AdminUsersPage from './pages/AdminUsersPage';
-import AdminPlatformDataPage from './pages/AdminPlatformDataPage';
-import AdminFirstPasswordPage from './pages/AdminFirstPasswordPage';
-import DiagnosticCenterDashboardPage from './pages/DiagnosticCenterDashboardPage';
-import DiagnosticCenterPatientsPage from './pages/DiagnosticCenterPatientsPage';
-import DiagnosticCenterReferralsPage from './pages/DiagnosticCenterReferralsPage';
-import DiagnosticCenterOrdersPaymentsPage from './pages/DiagnosticCenterOrdersPaymentsPage';
-import DiagnosticCenterReportsPage from './pages/DiagnosticCenterReportsPage';
-import DiagnosticCenterProfilePage from './pages/DiagnosticCenterProfilePage';
+
+const SignUpPage = lazy(() => import('./pages/SignUpPage'));
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'));
+const PublicSharePage = lazy(() => import('./pages/PublicSharePage'));
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const UploadPage = lazy(() => import('./pages/UploadPage'));
+const ReportsPage = lazy(() => import('./pages/ReportsPage'));
+const VaccinePage = lazy(() => import('./pages/VaccinePage'));
+const ReportDetailsPage = lazy(() => import('./pages/ReportDetailsPage'));
+const ComparePage = lazy(() => import('./pages/ComparePage'));
+const CompareTableView = lazy(() => import('./pages/CompareTableView'));
+const CompareGraphView = lazy(() => import('./pages/CompareGraphView'));
+const SharePage = lazy(() => import('./pages/SharePage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
+const EmptyStatesPage = lazy(() => import('./pages/EmptyStatesPage'));
+const DesignPdfPage = lazy(() => import('./pages/DesignPdfPage'));
+const PatientDoctorsPage = lazy(() => import('./pages/PatientDoctorsPage'));
+const PatientPrescriptionsPage = lazy(() => import('./pages/PatientPrescriptionsPage'));
+const PatientReferralsPage = lazy(() => import('./pages/PatientReferralsPage'));
+const DoctorDashboardPage = lazy(() => import('./pages/DoctorDashboardPage'));
+const DoctorConnectionsPage = lazy(() => import('./pages/DoctorConnectionsPage'));
+const DoctorPatientsPage = lazy(() => import('./pages/DoctorPatientsPage'));
+const DoctorPatientDetailPage = lazy(() => import('./pages/DoctorPatientDetailPage'));
+const DoctorPrescriptionsPage = lazy(() => import('./pages/DoctorPrescriptionsPage'));
+const DoctorReferralsPage = lazy(() => import('./pages/DoctorReferralsPage'));
+const DoctorProfilePage = lazy(() => import('./pages/DoctorProfilePage'));
+const AdminDoctorsPage = lazy(() => import('./pages/AdminDoctorsPage'));
+const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'));
+const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage'));
+const AdminPlatformDataPage = lazy(() => import('./pages/AdminPlatformDataPage'));
+const AdminFirstPasswordPage = lazy(() => import('./pages/AdminFirstPasswordPage'));
+const DiagnosticCenterDashboardPage = lazy(() => import('./pages/DiagnosticCenterDashboardPage'));
+const DiagnosticCenterPatientsPage = lazy(() => import('./pages/DiagnosticCenterPatientsPage'));
+const DiagnosticCenterReferralsPage = lazy(() => import('./pages/DiagnosticCenterReferralsPage'));
+const DiagnosticCenterOrdersPaymentsPage = lazy(() => import('./pages/DiagnosticCenterOrdersPaymentsPage'));
+const DiagnosticCenterReportsPage = lazy(() => import('./pages/DiagnosticCenterReportsPage'));
+const DiagnosticCenterProfilePage = lazy(() => import('./pages/DiagnosticCenterProfilePage'));
+
+function RouteLoadingFallback() {
+  return (
+    <div style={{ minHeight: '45vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--warm-white)' }}>
+      <p style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>Loading workspace...</p>
+    </div>
+  );
+}
 
 function isE2EBypassActive() {
   return (
@@ -85,12 +94,15 @@ function RoleRoute({ allowedRoles, requireApprovedDoctor = false, requireApprove
     return children;
   }
 
-  if (isLoadingData && !user) {
-    return (
-      <div style={{ minHeight: '40vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <p style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>Loading workspace...</p>
-      </div>
-    );
+  const preliminaryRole = user?.role || 'patient';
+  const waitingForRoleProfile =
+    isLoadingData &&
+    (!user ||
+      (preliminaryRole === 'doctor' && !doctorProfile) ||
+      (preliminaryRole === 'diagnostic_center' && !diagnosticCenterProfile));
+
+  if (waitingForRoleProfile) {
+    return <RouteLoadingFallback />;
   }
 
   const role = user?.role || 'patient';
@@ -120,6 +132,7 @@ function RoleRoute({ allowedRoles, requireApprovedDoctor = false, requireApprove
 export default function App() {
   return (
     <ErrorBoundary>
+      <Suspense fallback={<RouteLoadingFallback />}>
       <Routes>
         {/* Public / Unauthenticated routes */}
         <Route path="/" element={<WelcomePage />} />
@@ -194,6 +207,7 @@ export default function App() {
         {/* Fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
     </ErrorBoundary>
   );
 }

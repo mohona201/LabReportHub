@@ -256,7 +256,19 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
           flexShrink: 0
         }}
       >
-        <BrandLogo size="medium" theme="dark" />
+        <BrandLogo
+          size="medium"
+          theme="dark"
+          to={
+            role === 'doctor'
+              ? '/doctor/dashboard'
+              : role === 'diagnostic_center'
+                ? '/diagnostic-center/dashboard'
+                : role === 'admin'
+                  ? '/admin/dashboard'
+                  : '/dashboard'
+          }
+        />
         <button
           className="mobile-close-btn"
           onClick={onClose}
@@ -269,7 +281,6 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
             padding: '10px',
             minWidth: '44px',
             minHeight: '44px',
-            display: 'flex',
             alignItems: 'center',
             justifyContent: 'center'
           }}
@@ -308,7 +319,7 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
               return (
                 <NavLink
                   key={item.path}
-                  to={item.locked ? '/doctor/dashboard' : item.path}
+                  to={item.locked ? (role === 'diagnostic_center' ? '/diagnostic-center/dashboard' : '/doctor/dashboard') : item.path}
                   onClick={onClose}
                   style={({ isActive }) => {
                     const active = item.path.includes('?tab=audit_logs')
@@ -447,9 +458,11 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
             >
               {role === 'doctor'
                 ? `${doctorProfile?.doctor_code || 'Doctor Account'}`
-                : role === 'admin'
-                  ? 'Administrator'
-                  : (user?.email || 'patient@example.com')}
+                : role === 'diagnostic_center'
+                  ? `${diagnosticCenterProfile?.center_code || 'Diagnostic Center'}`
+                  : role === 'admin'
+                    ? 'Administrator'
+                    : (user?.email || 'patient@example.com')}
             </span>
           </div>
         </div>

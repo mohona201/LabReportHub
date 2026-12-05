@@ -22,6 +22,7 @@ export default function ComparePage() {
   const {
     reports,
     selectedForComparison,
+    setSelectedForComparison,
     toggleComparisonReport,
     selectedTestType,
     setSelectedTestType,
@@ -123,7 +124,7 @@ export default function ComparePage() {
 
           {/* Step 2: Select Reports */}
           <div style={{ borderTop: '1px solid var(--cream-border)', paddingTop: '24px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px', flexWrap: 'wrap', gap: '8px' }}>
               <div>
                 <h3 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--black)' }}>
                   Step 2: Select Reports to Include (Maximum 3)
@@ -132,6 +133,15 @@ export default function ComparePage() {
                   {selectedForComparison.length} of 3 selected
                 </p>
               </div>
+              {selectedForComparison.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedForComparison([])}
+                  className="btn btn-secondary btn-sm"
+                >
+                  Clear selection
+                </button>
+              )}
             </div>
 
             {/* Selectable Report Cards List */}

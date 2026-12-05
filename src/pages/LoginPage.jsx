@@ -69,6 +69,9 @@ export default function LoginPage() {
     setErrorMessage(null);
 
     try {
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem('labreporthub_session_mode', rememberMe ? 'local' : 'session');
+      }
       const authResult = await authService.signIn({ email: email.trim(), password });
 
       let role = 'patient';
@@ -154,7 +157,7 @@ export default function LoginPage() {
         <div className="auth-brand-panel">
           <div>
             <div style={{ marginBottom: '36px' }}>
-              <BrandLogo size="large" theme="dark" />
+              <BrandLogo size="large" theme="dark" to="/" />
             </div>
 
             <div
@@ -232,9 +235,9 @@ export default function LoginPage() {
 
         {/* Right Side Login Form */}
         <div className="auth-form-panel">
-          {/* Mobile Brand Mark */}
-          <div style={{ marginBottom: '16px' }} className="mobile-menu-btn">
-            <BrandLogo size="medium" />
+          {/* Mobile & Tablet Brand Mark */}
+          <div style={{ marginBottom: '16px' }} className="auth-mobile-logo">
+            <BrandLogo size="medium" to="/" />
           </div>
 
           <div style={{ marginBottom: '24px' }}>

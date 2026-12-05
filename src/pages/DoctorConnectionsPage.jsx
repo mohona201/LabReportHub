@@ -469,7 +469,7 @@ export default function DoctorConnectionsPage() {
         title="End Patient Connection"
         secondaryText="Cancel"
         primaryText={actionLoadingId === revokeTarget?.id ? 'Ending...' : 'Confirm End Connection'}
-        onPrimaryClick={handleRevoke}
+        onPrimary={handleRevoke}
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <p style={{ fontSize: '13.5px', color: 'var(--text-primary)', margin: 0, lineHeight: 1.5 }}>

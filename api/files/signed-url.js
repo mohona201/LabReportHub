@@ -114,13 +114,21 @@ export default async function handler(req, res) {
         throw new ApiError(404, 'Diagnostic order document not found.');
       }
 
+      const assertPaymentSettledForReport = () => {
+        if (orderRow.payment_status !== 'fully_paid') {
+          throw new ApiError(403, 'Diagnostic report remains locked until order payment is fully settled.');
+        }
+      };
+
       if (orderRow.patient_id === user.id) {
+        assertPaymentSettledForReport();
         const signedUrl = await signStoragePath(supabase, filePath, TTL_SECONDS, downloadFileName);
         return res.status(200).json({ signedUrl, expiresIn: TTL_SECONDS });
       }
 
       if (profile?.role === 'diagnostic_center' && orderRow.center_user_id === user.id) {
         await requireApprovedDiagnosticCenter(req);
+        assertPaymentSettledForReport();
         const signedUrl = await signStoragePath(supabase, filePath, TTL_SECONDS, downloadFileName);
         await writeAuditLog(supabase, {
           actorId: user.id,
@@ -135,6 +143,7 @@ export default async function handler(req, res) {
 
       if (profile?.role === 'doctor') {
         await requireActiveConnection(supabase, user.id, orderRow.patient_id);
+        assertPaymentSettledForReport();
         const signedUrl = await signStoragePath(supabase, filePath, TTL_SECONDS, downloadFileName);
         await writeAuditLog(supabase, {
           actorId: user.id,

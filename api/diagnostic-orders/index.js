@@ -249,6 +249,9 @@ async function handleAcceptReferral(req, res) {
   if (!referral || referral.diagnostic_center_id !== user.id) {
     throw new ApiError(404, 'Referral not found for your diagnostic center.');
   }
+  if (['completed', 'cancelled', 'result_uploaded'].includes(referral.status)) {
+    throw new ApiError(409, `Referral is already ${referral.status.replace('_', ' ')} and cannot be reopened.`);
+  }
 
   const now = new Date().toISOString();
   const updates = {

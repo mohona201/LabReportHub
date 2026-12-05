@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Shield,
@@ -23,11 +23,25 @@ import { exportUserDataToJson, exportUserReportsToCsv } from '../utils/dataExpor
 export default function SettingsPage() {
   const navigate = useNavigate();
   const { showToast, logout, user, reports, vaccines, reminders, isSupabaseConfigured, session } = useApp();
+  const role = user?.role || 'patient';
+  const prefsStorageKey = `labreporthub_prefs_${user?.id || 'guest'}`;
 
-  // Notification Toggles (UI preferences stored locally)
-  const [emailNotifs, setEmailNotifs] = useState(true);
+  // Notification Toggles (persisted per user in browser storage)
   const [uploadNotifs, setUploadNotifs] = useState(true);
   const [comparisonReminders, setComparisonReminders] = useState(true);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(prefsStorageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (typeof parsed.uploadNotifs === 'boolean') setUploadNotifs(parsed.uploadNotifs);
+        if (typeof parsed.comparisonReminders === 'boolean') setComparisonReminders(parsed.comparisonReminders);
+      }
+    } catch {
+      // Ignore storage read errors
+    }
+  }, [prefsStorageKey]);
 
   // Password Modal
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
@@ -40,9 +54,16 @@ export default function SettingsPage() {
   const [deleteConfirmationText, setDeleteConfirmationText] = useState('');
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
 
-  const handleToggle = (setter, currentValue, label) => {
-    setter(!currentValue);
-    showToast(`${label} ${!currentValue ? 'enabled' : 'disabled'}.`, 'info');
+  const handleToggle = (key, setter, currentValue, label) => {
+    const nextValue = !currentValue;
+    setter(nextValue);
+    try {
+      const currentSaved = JSON.parse(window.localStorage.getItem(prefsStorageKey) || '{}');
+      window.localStorage.setItem(prefsStorageKey, JSON.stringify({ ...currentSaved, [key]: nextValue }));
+    } catch {
+      // Ignore storage write errors
+    }
+    showToast(`${label} ${nextValue ? 'enabled' : 'disabled'}.`, 'info');
   };
 
   const handleChangePassword = async (e) => {
@@ -196,7 +217,7 @@ export default function SettingsPage() {
               <input
                 type="checkbox"
                 checked={uploadNotifs}
-                onChange={() => handleToggle(setUploadNotifs, uploadNotifs, 'Upload notifications')}
+                onChange={() => handleToggle('uploadNotifs', setUploadNotifs, uploadNotifs, 'Upload notifications')}
                 style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: 'var(--orange)' }}
               />
             </div>
@@ -213,7 +234,7 @@ export default function SettingsPage() {
               <input
                 type="checkbox"
                 checked={comparisonReminders}
-                onChange={() => handleToggle(setComparisonReminders, comparisonReminders, 'Reminder notifications')}
+                onChange={() => handleToggle('comparisonReminders', setComparisonReminders, comparisonReminders, 'Reminder notifications')}
                 style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: 'var(--orange)' }}
               />
             </div>
@@ -221,6 +242,7 @@ export default function SettingsPage() {
         </div>
 
         {/* Section 3: Data Export & Portability */}
+        {role === 'patient' && (
         <div style={{ marginBottom: '24px', borderTop: '1px solid var(--cream-border)', paddingTop: '20px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
             <Database size={16} color="var(--orange)" />
@@ -271,6 +293,7 @@ export default function SettingsPage() {
             </div>
           </div>
         </div>
+        )}
 
         {/* Section 4: Danger Zone / Account Deletion */}
         <div style={{ borderTop: '1px solid var(--cream-border)', paddingTop: '20px' }}>
@@ -296,22 +319,36 @@ export default function SettingsPage() {
           >
             <div>
               <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#8A2A1A' }}>
-                Permanently Delete Patient Account
+                {role === 'admin'
+                  ? 'Administrator Account Protection'
+                  : role === 'doctor' || role === 'diagnostic_center'
+                    ? 'Permanently Delete Provider Account'
+                    : 'Permanently Delete Patient Account'}
               </div>
-              <div style={{ fontSize: '12px', color: '#6A2A1A', marginTop: '2px' }}>
-                Irreversible. Wipes all medical reports, vaccine history, active doctor share links, and private storage objects.
+              <div style={{ fontSize: '12px', color: '#6A2A1A', marginTop: '2px', maxWidth: '560px' }}>
+                {role === 'admin'
+                  ? 'Administrator accounts cannot be self-deleted from profile settings to preserve platform audit governance.'
+                  : role === 'doctor' || role === 'diagnostic_center'
+                    ? 'Irreversible removal of your account profile. Accounts linked to immutable diagnostic billing ledgers must be soft-deactivated by an administrator.'
+                    : 'Irreversible. Wipes all medical reports, vaccine history, active doctor share links, and private storage objects.'}
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setDeleteAccountModalOpen(true)}
-              className="btn btn-sm"
-              style={{ backgroundColor: '#B83220', color: '#FFFFFF', border: 'none', gap: '6px' }}
-            >
-              <Trash2 size={14} />
-              <span>Delete Account</span>
-            </button>
+            {role !== 'admin' ? (
+              <button
+                type="button"
+                onClick={() => setDeleteAccountModalOpen(true)}
+                className="btn btn-sm"
+                style={{ backgroundColor: '#B83220', color: '#FFFFFF', border: 'none', gap: '6px' }}
+              >
+                <Trash2 size={14} />
+                <span>Delete Account</span>
+              </button>
+            ) : (
+              <span className="badge badge-attention" style={{ fontSize: '11.5px' }}>
+                Protected Role
+              </span>
+            )}
           </div>
         </div>
 

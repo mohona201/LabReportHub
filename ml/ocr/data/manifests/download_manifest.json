@@ -1,0 +1,105 @@
+{
+  "generated_at_utc": "2026-12-06T13:27:24.977908+00:00",
+  "auth_check": {
+    "configured": true,
+    "has_kaggle_json": false,
+    "has_access_token_file": true,
+    "has_env_user_key": false,
+    "has_env_api_token": false
+  },
+  "storage_policy": {
+    "gitignored": true,
+    "excluded_from_public": true,
+    "excluded_from_dist": true
+  },
+  "datasets": {
+    "prescription_images": {
+      "slug": "mehaksingal/illegible-medical-prescription-images-dataset",
+      "kagglehub_cache_path": "C:\\Users\\sabbi\\.cache\\kagglehub\\datasets\\mehaksingal\\illegible-medical-prescription-images-dataset\\versions\\1",
+      "version": "1",
+      "raw_workspace_path": "ml/ocr/data/raw/illegible-medical-prescription-images-dataset",
+      "file_count": 129,
+      "total_bytes": 28421864,
+      "files_copied": 129,
+      "files_reused": 0,
+      "sample_files": [
+        {
+          "relative_path": "data/1.jpg",
+          "size_bytes": 3045
+        },
+        {
+          "relative_path": "data/10.jpg",
+          "size_bytes": 52552
+        },
+        {
+          "relative_path": "data/100.jpg",
+          "size_bytes": 154430
+        },
+        {
+          "relative_path": "data/101.jpg",
+          "size_bytes": 89773
+        },
+        {
+          "relative_path": "data/102.jpg",
+          "size_bytes": 1263574
+        },
+        {
+          "relative_path": "data/103.jpg",
+          "size_bytes": 23033
+        },
+        {
+          "relative_path": "data/104.jpg",
+          "size_bytes": 23190
+        },
+        {
+          "relative_path": "data/105.jpg",
+          "size_bytes": 295358
+        },
+        {
+          "relative_path": "data/106.jpg",
+          "size_bytes": 147287
+        },
+        {
+          "relative_path": "data/107.jpg",
+          "size_bytes": 183767
+        },
+        {
+          "relative_path": "data/108.jpg",
+          "size_bytes": 446944
+        },
+        {
+          "relative_path": "data/109.jpg",
+          "size_bytes": 13600
+        },
+        {
+          "relative_path": "data/11.jpg",
+          "size_bytes": 422200
+        },
+        {
+          "relative_path": "data/110.jpg",
+          "size_bytes": 1152854
+        },
+        {
+          "relative_path": "data/111.jpg",
+          "size_bytes": 95008
+        }
+      ]
+    },
+    "prescription_prediction": {
+      "slug": "roamresearch/prescriptionbasedprediction",
+      "kagglehub_cache_path": "C:\\Users\\sabbi\\.cache\\kagglehub\\datasets\\roamresearch\\prescriptionbasedprediction\\versions\\1",
+      "version": "1",
+      "raw_workspace_path": "ml/ocr/data/raw/prescriptionbasedprediction",
+      "file_count": 1,
+      "total_bytes": 163988932,
+      "files_copied": 1,
+      "files_reused": 0,
+      "sample_files": [
+        {
+          "relative_path": "roam_prescription_based_prediction.jsonl",
+          "size_bytes": 163988932
+        }
+      ]
+    }
+  }
+}

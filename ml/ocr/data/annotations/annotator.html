@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>LabReportHub Prescription Ground-Truth Annotation Tool</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #F5F1E9; color: #161616; }
+    header { background: #151515; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .badge { background: #D46A1F; color: #fff; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .banner { background: #FFF4E5; border-bottom: 1px solid #F2C99B; color: #7B3E09; padding: 10px 24px; font-size: 13px; }
+    main { max-width: 1360px; margin: 20px auto; padding: 0 20px; display: grid; grid-template-columns: 1.15fr 1fr; gap: 20px; }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    .card { background: #fff; border: 1px solid #E4DDD2; border-radius: 12px; padding: 18px; }
+    .img-wrap { background: #1f1f1f; border-radius: 8px; padding: 12px; text-align: center; min-height: 480px; display: flex; align-items: center; justify-content: center; overflow: auto; }
+    .img-wrap img { max-width: 100%; max-height: 70vh; object-fit: contain; }
+    label { display: block; font-size: 12px; font-weight: 700; margin: 12px 0 4px; color: #333; }
+    input, select, textarea { width: 100%; box-sizing: border-box; padding: 9px 11px; border: 1px solid #D8CFC2; border-radius: 8px; font-size: 13.5px; }
+    textarea { min-height: 180px; font-family: ui-monospace, monospace; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    button { border: none; border-radius: 8px; padding: 9px 14px; font-weight: 700; cursor: pointer; font-size: 13px; }
+    .btn-primary { background: #1D1D1D; color: #fff; }
+    .btn-verify { background: #2D6A4F; color: #fff; }
+    .btn-orange { background: #D46A1F; color: #fff; }
+    .btn-muted { background: #EAE3D7; color: #222; }
+    .meta { font-size: 12px; color: #555; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div><strong>LabReportHub ML</strong> — Prescription Ground-Truth Verifier</div>
+    <div><span id="counterBadge" class="badge">Load annotations_template.json to start</span></div>
+  </header>
+  <div class="banner">
+    <strong>Clinical Labeling Rule:</strong> Pre-filled draft OCR is unverified pseudo-label text. Never guess blurred drug names, dosages, frequencies, or durations — type <code>[UNREADABLE]</code> for illegible handwriting and only mark <strong>Verified</strong> once fully checked against the image.
+  </div>
+  <main>
+    <section class="card">
+      <div class="meta">
+        1. Load <code>annotations_template.json</code>: <input type="file" id="jsonLoader" accept=".json" style="width:auto;display:inline-block" />
+        &nbsp; 2. Select image folder (<code>ml/ocr/data/processed/normalized_images</code>):
+        <input type="file" id="imgDirLoader" webkitdirectory directory multiple style="width:auto;display:inline-block" />
+      </div>
+      <div class="img-wrap">
+        <img id="previewImg" alt="Prescription preview" style="display:none" />
+        <span id="noImgMsg" style="color:#bbb">Select JSON and normalized_images folder to preview prescriptions locally (100% offline).</span>
+      </div>
+      <div class="actions">
+        <button class="btn-muted" onclick="step(-1)">&larr; Previous</button>
+        <button class="btn-muted" onclick="step(1)">Next &rarr;</button>
+        <button class="btn-muted" onclick="insertToken('[UNREADABLE]')">Insert [UNREADABLE]</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="meta" id="recordMeta">No record loaded.</div>
+      <div class="row">
+        <div>
+          <label>Language</label>
+          <select id="langField">
+            <option value="en">English (en)</option>
+            <option value="bn">Bengali (bn)</option>
+            <option value="mixed">Mixed Script (mixed)</option>
+            <option value="unknown">Unknown</option>
+          </select>
+        </div>
+        <div>
+          <label>Script</label>
+          <select id="scriptField">
+            <option value="Latin">Latin</option>
+            <option value="Bengali">Bengali</option>
+            <option value="Mixed">Mixed</option>
+            <option value="Devanagari">Devanagari</option>
+            <option value="Unknown">Unknown</option>
+          </select>
+        </div>
+      </div>
+
+      <label>Draft Pseudo-Label OCR (Read-only Reference)</label>
+      <textarea id="draftField" readonly style="min-height:85px;background:#F7F4EE"></textarea>
+
+      <label>Verified Ground-Truth Transcription *</label>
+      <textarea id="transField" placeholder="Transcribe line by line exactly as written. Use [UNREADABLE] for illegible spans..."></textarea>
+
+      <div class="row">
+        <div>
+          <label>Annotation Status</label>
+          <select id="statusField">
+            <option value="unverified">unverified</option>
+            <option value="pseudo_label_unverified">pseudo_label_unverified</option>
+            <option value="needs_review">needs_review</option>
+            <option value="verified">verified</option>
+            <option value="rejected">rejected</option>
+          </select>
+        </div>
+        <div>
+          <label>Annotator ID</label>
+          <input id="annotatorField" placeholder="e.g. clinician_01" />
+        </div>
+      </div>
+
+      <label>Notes / Ambiguities</label>
+      <input id="notesField" placeholder="e.g. cropped top header, faded ink on dosage..." />
+
+      <div class="actions">
+        <button class="btn-verify" onclick="markStatus('verified')">Save & Mark Verified</button>
+        <button class="btn-orange" onclick="markStatus('needs_review')">Mark Needs Review</button>
+        <button class="btn-muted" onclick="markStatus('rejected')">Reject Unusable Image</button>
+        <button class="btn-primary" onclick="exportJson()">Export Verified JSON</button>
+        <button class="btn-primary" onclick="exportCsv()">Export Verified CSV</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let records = [];
+    let current = 0;
+    const imageMap = new Map();
+
+    document.getElementById('imgDirLoader').addEventListener('change', (e) => {
+      imageMap.clear();
+      for (const f of e.target.files) {
+        imageMap.set(f.name, URL.createObjectURL(f));
+      }
+      render();
+    });
+
+    document.getElementById('jsonLoader').addEventListener('change', async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      records = JSON.parse(await f.text());
+      current = 0;
+      render();
+    });
+
+    function persistCurrent() {
+      const rec = records[current];
+      if (!rec) return;
+      rec.language = document.getElementById('langField').value;
+      rec.script = document.getElementById('scriptField').value;
+      rec.transcription = document.getElementById('transField').value;
+      rec.annotation_status = document.getElementById('statusField').value;
+      rec.annotator_id = document.getElementById('annotatorField').value.trim();
+      rec.annotator_notes = document.getElementById('notesField').value.trim();
+      rec.unreadable_segments_present = rec.transcription.includes('[UNREADABLE]');
+    }
+
+    function render() {
+      const verified = records.filter(r => r.annotation_status === 'verified').length;
+      document.getElementById('counterBadge').textContent = records.length
+        ? `Record ${current + 1}/${records.length} | Verified: ${verified}`
+        : 'Load annotations_template.json to start';
+
+      const rec = records[current];
+      if (!rec) return;
+
+      document.getElementById('recordMeta').textContent =
+        `ID: ${rec.document_id} | Cluster: ${rec.duplicate_cluster_id} | Split: ${rec.proposed_split} | Raw: ${rec.image_path}`;
+      document.getElementById('langField').value = rec.language || 'en';
+      document.getElementById('scriptField').value = rec.script || 'Latin';
+      document.getElementById('draftField').value = rec.draft_ocr_text || '';
+      document.getElementById('transField').value = rec.transcription || '';
+      document.getElementById('statusField').value = rec.annotation_status || 'unverified';
+      document.getElementById('annotatorField').value = rec.annotator_id || '';
+      document.getElementById('notesField').value = rec.annotator_notes || '';
+
+      const baseName = (rec.processed_image_path || rec.image_path || '').split('/').pop();
+      const url = imageMap.get(baseName);
+      const imgEl = document.getElementById('previewImg');
+      const noImg = document.getElementById('noImgMsg');
+      if (url) {
+        imgEl.src = url;
+        imgEl.style.display = 'block';
+        noImg.style.display = 'none';
+      } else {
+        imgEl.style.display = 'none';
+        noImg.style.display = 'block';
+      }
+    }
+
+    function step(delta) {
+      if (!records.length) return;
+      persistCurrent();
+      current = Math.max(0, Math.min(records.length - 1, current + delta));
+      render();
+    }
+
+    function markStatus(st) {
+      if (!records.length) return;
+      document.getElementById('statusField').value = st;
+      persistCurrent();
+      step(1);
+    }
+
+    function insertToken(tok) {
+      const ta = document.getElementById('transField');
+      const start = ta.selectionStart ?? ta.value.length;
+      ta.value = ta.value.slice(0, start) + tok + ta.value.slice(ta.selectionEnd ?? start);
+    }
+
+    function downloadFile(content, name, mime) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([content], { type: mime }));
+      a.download = name;
+      a.click();
+    }
+
+    function exportJson() {
+      persistCurrent();
+      downloadFile(JSON.stringify(records, null, 2), 'annotations_verified.json', 'application/json');
+    }
+
+    function exportCsv() {
+      persistCurrent();
+      const cols = ['document_id','image_path','duplicate_cluster_id','proposed_split','language','script','transcription','annotation_status','unreadable_segments_present','annotator_id','annotator_notes','source_dataset'];
+      const esc = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+      const lines = [cols.join(','), ...records.map(r => cols.map(c => esc(r[c])).join(','))];
+      downloadFile(lines.join('\n'), 'annotations_verified.csv', 'text/csv');
+    }
+  </script>
+</body>
+</html>

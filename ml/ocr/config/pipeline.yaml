@@ -1,0 +1,42 @@
+project: LabReportHub
+module: prescription-ocr
+datasets:
+  prescription_images:
+    slug: mehaksingal/illegible-medical-prescription-images-dataset
+    raw_subdir: ml/ocr/data/raw/illegible-medical-prescription-images-dataset
+    license_note: Verify directly from Kaggle metadata upon download
+  prescription_prediction:
+    slug: roamresearch/prescriptionbasedprediction
+    raw_subdir: ml/ocr/data/raw/prescriptionbasedprediction
+    license_note: CC BY-NC-SA 4.0 reported; restricted from production deployment without license clearance
+    allow_in_production: false
+
+paths:
+  manifests_dir: ml/ocr/data/manifests
+  annotations_dir: ml/ocr/data/annotations
+  processed_dir: ml/ocr/data/processed
+  checkpoints_dir: ml/ocr/checkpoints
+  models_dir: ml/ocr/models
+  reports_dir: ml/ocr/reports
+
+model:
+  recommended_pretrained: microsoft/trocr-base-handwritten
+  lightweight_candidate: microsoft/trocr-small-handwritten
+  crnn_candidate: crnn-ctc-handwritten
+  baseline_engine: tesseract-7.0.0-wasm
+  input_max_edge_px: 2000
+  min_line_height_px: 32
+  confidence_review_threshold: 0.65
+
+split:
+  seed: 42
+  train_ratio: 0.70
+  val_ratio: 0.15
+  test_ratio: 0.15
+  group_by: document_id
+
+safety:
+  require_human_verification: true
+  auto_replace_drug_names: false
+  auto_create_prescription_order: false
+  low_confidence_banner: "Unable to confidently recognize this text. Please review the original prescription."

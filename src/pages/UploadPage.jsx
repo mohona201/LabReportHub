@@ -34,16 +34,18 @@ import Modal from '../components/Modal';
 import LoadingSpinner from '../components/animations/LoadingSpinner';
 import {
   processDocumentFile,
+  processPrescriptionFile,
   isOcrSupported,
   isOcrConfigured,
-  cancelCurrentOcr
+  cancelCurrentOcr,
+  cancelPrescriptionOcr
 } from '../services/ocr';
 import { loadPdfDocument } from '../services/ocr/pdfInputService';
 import { isDateInFuture, getLocalTodayIso, SRS_LEAD_TIME_OPTIONS, formatDisplayDate } from '../utils/dateUtils';
 import { exportUserDataToJson } from '../utils/dataExport';
 import referralsService from '../services/referralsService';
 
-const ALLOWED_MIME_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/jpg'];
+const ALLOWED_MIME_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/jpg', 'image/webp'];
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 
 const STANDARD_CATEGORIES = [
@@ -81,6 +83,7 @@ export default function UploadPage() {
   const [pdfPageCount, setPdfPageCount] = useState(null);
 
   // OCR Processing Configuration & State
+  const [documentMode, setDocumentMode] = useState('medical_report'); // 'medical_report' | 'prescription'
   const [ocrLanguage, setOcrLanguage] = useState('eng');
   const [isOcrRunning, setIsOcrRunning] = useState(false);
   const [ocrProgressPhase, setOcrProgressPhase] = useState('');
@@ -91,6 +94,8 @@ export default function UploadPage() {
   const [ocrPages, setOcrPages] = useState([]);
   const [ocrUnmatchedLines, setOcrUnmatchedLines] = useState([]);
   const [showRawTextPanel, setShowRawTextPanel] = useState(false);
+  const [prescriptionReview, setPrescriptionReview] = useState(null);
+  const [prescriptionConfirmed, setPrescriptionConfirmed] = useState(false);
 
   // Form Fields (Editable metadata)
   const [testType, setTestType] = useState('');
@@ -153,11 +158,13 @@ export default function UploadPage() {
     if (!file) return;
 
     // 1. Validate file extension and MIME type
+    const lowerName = (file.name || '').toLowerCase();
     const isAllowedType = ALLOWED_MIME_TYPES.includes(file.type) ||
-      file.name.endsWith('.pdf') ||
-      file.name.endsWith('.jpg') ||
-      file.name.endsWith('.jpeg') ||
-      file.name.endsWith('.png');
+      lowerName.endsWith('.pdf') ||
+      lowerName.endsWith('.jpg') ||
+      lowerName.endsWith('.jpeg') ||
+      lowerName.endsWith('.png') ||
+      (documentMode === 'prescription' && (lowerName.endsWith('.webp') || lowerName.endsWith('.bmp') || lowerName.endsWith('.gif')));
 
     if (!isAllowedType) {
       showToast('Unsupported format. Please select a PDF, JPG, or PNG document.', 'error');
@@ -204,6 +211,8 @@ export default function UploadPage() {
     setOcrPages([]);
     setOcrUnmatchedLines([]);
     setHasUserVerifiedValues(false);
+    setPrescriptionReview(null);
+    setPrescriptionConfirmed(false);
 
     showToast(`Loaded "${file.name}" (${(file.size / (1024 * 1024)).toFixed(2)} MB)`, 'info');
   };
@@ -245,17 +254,51 @@ export default function UploadPage() {
     setOcrWarnings([]);
 
     try {
+      const progressCallback = (p) => {
+        if (p.phase) setOcrProgressPhase(p.phase);
+        if (typeof p.progress === 'number') {
+          setOcrProgressPercent(Math.round(p.progress * 100));
+        }
+        if (p.pageNumber && p.totalPages) {
+          setOcrPageStatus(`Page ${p.pageNumber} of ${p.totalPages}`);
+        }
+      };
+
+      if (documentMode === 'prescription') {
+        const rxResult = await processPrescriptionFile(rawFile, {
+          lang: ocrLanguage,
+          onProgress: progressCallback
+        });
+
+        setPrescriptionReview(rxResult);
+        setPrescriptionConfirmed(false);
+        setOcrRawText(rxResult.rawText || '');
+        setOcrWarnings(rxResult.warnings || []);
+
+        if (rxResult.metadataCandidates?.doctorName && !doctorName) {
+          setDoctorName(rxResult.metadataCandidates.doctorName);
+        }
+        if (rxResult.metadataCandidates?.clinicName && !diagnosticCenter) {
+          setDiagnosticCenter(rxResult.metadataCandidates.clinicName);
+        }
+        if (rxResult.metadataCandidates?.prescriptionDate) {
+          setTestDate(rxResult.metadataCandidates.prescriptionDate);
+        }
+
+        if (rxResult.recognizedLines?.length > 0) {
+          showToast(
+            `Extracted ${rxResult.recognizedLines.length} handwritten prescription line(s) for review (Avg Conf: ${rxResult.averageConfidence}%).`,
+            rxResult.processingStatus === 'needs_review' ? 'warning' : 'success'
+          );
+        } else {
+          showToast('Low handwriting legibility detected. Please review original prescription manually.', 'warning');
+        }
+        return;
+      }
+
       const result = await processDocumentFile(rawFile, {
         lang: ocrLanguage,
-        onProgress: (p) => {
-          if (p.phase) setOcrProgressPhase(p.phase);
-          if (typeof p.progress === 'number') {
-            setOcrProgressPercent(Math.round(p.progress * 100));
-          }
-          if (p.pageNumber && p.totalPages) {
-            setOcrPageStatus(`Page ${p.pageNumber} of ${p.totalPages}`);
-          }
-        }
+        onProgress: progressCallback
       });
 
       // Populate metadata suggestions if available and not already set by user
@@ -314,10 +357,53 @@ export default function UploadPage() {
   };
 
   const handleCancelOcr = () => {
-    cancelCurrentOcr();
+    if (documentMode === 'prescription') {
+      cancelPrescriptionOcr();
+    } else {
+      cancelCurrentOcr();
+    }
     setIsOcrRunning(false);
     setOcrProgressPhase('Cancelled');
     showToast('OCR process cancelled.', 'info');
+  };
+
+  const handlePrescriptionLineEdit = (lineIndex, newText) => {
+    setPrescriptionReview((prev) => {
+      if (!prev) return prev;
+      const updatedLines = (prev.recognizedLines || []).map((l) =>
+        l.lineIndex === lineIndex ? { ...l, text: newText } : l
+      );
+      return {
+        ...prev,
+        recognizedLines: updatedLines,
+        rawText: updatedLines.map((l) => l.text).filter(Boolean).join('\n')
+      };
+    });
+  };
+
+  const handleExportPrescriptionReview = () => {
+    if (!prescriptionConfirmed) {
+      showToast('Please confirm you reviewed the extracted prescription text against the original image.', 'warning');
+      return;
+    }
+    const bundle = {
+      documentMode: 'prescription_human_verified_draft',
+      verifiedAt: new Date().toISOString(),
+      fileName: prescriptionReview?.fileName || selectedFileMeta?.name || 'prescription',
+      averageConfidence: prescriptionReview?.averageConfidence ?? 0,
+      doctorName: doctorName.trim() || null,
+      clinicName: diagnosticCenter.trim() || null,
+      prescriptionDate: testDate || null,
+      verifiedRawText: ocrRawText,
+      lines: (prescriptionReview?.recognizedLines || []).map((l) => ({
+        lineIndex: l.lineIndex,
+        text: l.text,
+        confidence: l.confidence,
+        lowConfidence: l.lowConfidence
+      }))
+    };
+    exportUserDataToJson(bundle, 'LabReportHub_Verified_Prescription_OCR');
+    showToast('Downloaded human-verified prescription OCR draft JSON.', 'success');
   };
 
   // Parameter Editing
@@ -758,16 +844,81 @@ export default function UploadPage() {
 
       {/* STEP A & B: FILE SELECTION & OCR CONTROLS */}
       <div className="card" style={{ padding: '24px' }}>
-        <h2 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--black)', marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span style={{ width: 22, height: 22, borderRadius: '50%', backgroundColor: 'var(--orange)', color: '#fff', fontSize: '12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>1</span>
-          Select Document & Run Local OCR
-        </h2>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', marginBottom: '14px' }}>
+          <h2 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--black)', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span style={{ width: 22, height: 22, borderRadius: '50%', backgroundColor: 'var(--orange)', color: '#fff', fontSize: '12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>1</span>
+            Select Document & Run Local OCR
+          </h2>
+
+          {/* Document Type Recognition Path Switcher */}
+          <div
+            role="radiogroup"
+            aria-label="Document OCR recognition mode"
+            style={{
+              display: 'inline-flex',
+              backgroundColor: 'var(--cream)',
+              padding: '3px',
+              borderRadius: 'var(--radius-md)',
+              border: '1px solid var(--cream-border)',
+              flexWrap: 'wrap'
+            }}
+          >
+            <button
+              type="button"
+              role="radio"
+              aria-checked={documentMode === 'medical_report'}
+              onClick={() => {
+                setDocumentMode('medical_report');
+                setPrescriptionReview(null);
+                setPrescriptionConfirmed(false);
+                setOcrWarnings([]);
+              }}
+              style={{
+                padding: '6px 12px',
+                borderRadius: '6px',
+                border: 'none',
+                backgroundColor: documentMode === 'medical_report' ? 'var(--white)' : 'transparent',
+                color: documentMode === 'medical_report' ? 'var(--black)' : 'var(--graphite)',
+                fontWeight: documentMode === 'medical_report' ? 700 : 500,
+                fontSize: '12.5px',
+                cursor: 'pointer',
+                boxShadow: documentMode === 'medical_report' ? 'var(--shadow-sm)' : 'none'
+              }}
+            >
+              Medical Report (Lab / PDF)
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={documentMode === 'prescription'}
+              onClick={() => {
+                setDocumentMode('prescription');
+                setOcrWarnings([]);
+                setOcrRawText('');
+                setOcrUnmatchedLines([]);
+              }}
+              style={{
+                padding: '6px 12px',
+                borderRadius: '6px',
+                border: 'none',
+                backgroundColor: documentMode === 'prescription' ? 'var(--white)' : 'transparent',
+                color: documentMode === 'prescription' ? 'var(--black)' : 'var(--graphite)',
+                fontWeight: documentMode === 'prescription' ? 700 : 500,
+                fontSize: '12.5px',
+                cursor: 'pointer',
+                boxShadow: documentMode === 'prescription' ? 'var(--shadow-sm)' : 'none'
+              }}
+            >
+              Handwritten Prescription
+            </button>
+          </div>
+        </div>
 
         {/* Hidden HTML Inputs */}
         <input
           ref={fileInputRef}
           type="file"
-          accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/*"
+          accept={documentMode === 'prescription' ? '.pdf,.png,.jpg,.jpeg,.webp,.bmp,.gif,application/pdf,image/*' : '.pdf,.png,.jpg,.jpeg,application/pdf,image/*'}
           style={{ display: 'none' }}
           onChange={handleFileInputChange}
         />
@@ -980,7 +1131,7 @@ export default function UploadPage() {
                   style={{ gap: '6px' }}
                 >
                   <Cpu size={14} />
-                  <span>Extract Report Data (OCR)</span>
+                  <span>{documentMode === 'prescription' ? 'Analyze Prescription (OCR Review)' : 'Extract Report Data (OCR)'}</span>
                 </button>
               )}
             </div>
@@ -1036,7 +1187,207 @@ export default function UploadPage() {
         )}
       </div>
 
-      {/* STEP C: EDITABLE METADATA & CANDIDATE TEST ROWS */}
+      {/* STEP C: PRESCRIPTION HUMAN REVIEW WORKSPACE OR REPORT EXTRACTION */}
+      {documentMode === 'prescription' ? (
+        <div className="card" style={{ padding: 'clamp(14px, 3.5vw, 24px)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', marginBottom: '14px' }}>
+            <h2 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--black)', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span style={{ width: 22, height: 22, borderRadius: '50%', backgroundColor: 'var(--orange)', color: '#fff', fontSize: '12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>2</span>
+              Handwritten Prescription Review (Human Verification Required)
+            </h2>
+            {prescriptionReview && (
+              <span
+                className={`badge ${prescriptionReview.processingStatus === 'needs_review' ? 'badge-attention' : 'badge-normal'}`}
+                style={{ fontSize: '11.5px' }}
+              >
+                Avg Confidence: {prescriptionReview.averageConfidence}%
+              </span>
+            )}
+          </div>
+
+          <div className="disclaimer-banner" style={{ marginBottom: '16px' }}>
+            <ShieldCheck size={16} color="var(--orange)" style={{ flexShrink: 0 }} />
+            <span>
+              <strong>Medication Safety Guardrail:</strong> Handwriting OCR is strictly an extraction aid. Low-confidence spans are highlighted and no drug substitutions, dosages, or clinical orders are generated automatically.
+            </span>
+          </div>
+
+          {prescriptionReview?.lowConfidenceBanner && (
+            <div
+              style={{
+                marginBottom: '16px',
+                padding: '12px 14px',
+                backgroundColor: '#FFF4E5',
+                border: '1px solid #F2C99B',
+                borderRadius: 'var(--radius-md)',
+                color: '#7B3E09',
+                fontSize: '13px',
+                fontWeight: 600,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px'
+              }}
+            >
+              <AlertTriangle size={16} style={{ flexShrink: 0 }} />
+              <span>{prescriptionReview.lowConfidenceBanner}</span>
+            </div>
+          )}
+
+          {!prescriptionReview ? (
+            <div style={{ padding: '24px', textAlign: 'center', backgroundColor: 'var(--warm-white)', borderRadius: 'var(--radius-md)', border: '1px solid var(--cream-border)', color: 'var(--text-secondary)', fontSize: '13px' }}>
+              Select a prescription image (JPG, PNG, WEBP, GIF, BMP, or PDF) above and click <strong>Analyze Prescription (OCR Review)</strong> to inspect line crops and verify handwritten text.
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+              <div className="grid-2-col-responsive" style={{ alignItems: 'start' }}>
+                {/* Left: Original Prescription Image Preview */}
+                <div style={{ border: '1px solid var(--cream-border)', borderRadius: 'var(--radius-md)', padding: '12px', backgroundColor: 'var(--warm-white)' }}>
+                  <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--black)', marginBottom: '8px' }}>
+                    Original Uploaded Prescription
+                  </div>
+                  {filePreviewUrl ? (
+                    <img
+                      src={filePreviewUrl}
+                      alt="Original uploaded medical prescription"
+                      style={{ width: '100%', maxHeight: '420px', objectFit: 'contain', borderRadius: '6px', backgroundColor: '#fff' }}
+                    />
+                  ) : (
+                    <div style={{ padding: '24px', textAlign: 'center', fontSize: '12.5px', color: 'var(--text-secondary)' }}>
+                      PDF prescription loaded ({selectedFileMeta?.name}).
+                    </div>
+                  )}
+                </div>
+
+                {/* Right: Detected Metadata & Line-by-Line Crops */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <div className="input-group" style={{ marginBottom: 0 }}>
+                    <label className="input-label" htmlFor="rx-rev-doctor">Detected Prescriber Name (Editable)</label>
+                    <input
+                      id="rx-rev-doctor"
+                      type="text"
+                      className="input-field"
+                      placeholder="Verify prescriber from original sheet..."
+                      value={doctorName}
+                      onChange={(e) => setDoctorName(e.target.value)}
+                    />
+                  </div>
+                  <div className="input-group" style={{ marginBottom: 0 }}>
+                    <label className="input-label" htmlFor="rx-rev-clinic">Clinic / Facility (Editable)</label>
+                    <input
+                      id="rx-rev-clinic"
+                      type="text"
+                      className="input-field"
+                      placeholder="Verify clinic / chamber..."
+                      value={diagnosticCenter}
+                      onChange={(e) => setDiagnosticCenter(e.target.value)}
+                    />
+                  </div>
+                  <div className="input-group" style={{ marginBottom: 0 }}>
+                    <label className="input-label" htmlFor="rx-rev-raw">Raw Recognized Transcription (Editable)</label>
+                    <textarea
+                      id="rx-rev-raw"
+                      rows={5}
+                      className="input-field"
+                      style={{ fontFamily: 'monospace', fontSize: '12px' }}
+                      value={ocrRawText}
+                      onChange={(e) => setOcrRawText(e.target.value)}
+                      placeholder="No confident text extracted — review original image manually."
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Recognized Lines Beside Cropped Regions */}
+              {prescriptionReview.recognizedLines?.length > 0 && (
+                <div>
+                  <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--black)', marginBottom: '10px' }}>
+                    Line Regions & Extracted Candidates ({prescriptionReview.recognizedLines.length})
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    {prescriptionReview.recognizedLines.map((line) => (
+                      <div
+                        key={line.lineIndex}
+                        style={{
+                          padding: '12px',
+                          borderRadius: 'var(--radius-md)',
+                          border: `1px solid ${line.lowConfidence ? '#F2C99B' : 'var(--cream-border)'}`,
+                          backgroundColor: line.lowConfidence ? '#FFFDF8' : 'var(--warm-white)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '8px'
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
+                          <span style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--charcoal)' }}>
+                            Line #{line.lineIndex}
+                          </span>
+                          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                            {line.dosageCandidate && <span className="badge badge-neutral" style={{ fontSize: '10.5px' }}>Dose: {line.dosageCandidate}</span>}
+                            {line.frequencyCandidate && <span className="badge badge-neutral" style={{ fontSize: '10.5px' }}>Freq: {line.frequencyCandidate}</span>}
+                            {line.durationCandidate && <span className="badge badge-neutral" style={{ fontSize: '10.5px' }}>Dur: {line.durationCandidate}</span>}
+                            <span className={`badge ${line.lowConfidence ? 'badge-attention' : 'badge-normal'}`} style={{ fontSize: '10.5px' }}>
+                              {line.confidence}% {line.lowConfidence ? '• Low Confidence' : ''}
+                            </span>
+                          </div>
+                        </div>
+
+                        {line.cropDataUrl && (
+                          <img
+                            src={line.cropDataUrl}
+                            alt={`Cropped region for line ${line.lineIndex}`}
+                            style={{ maxHeight: '64px', maxWidth: '100%', objectFit: 'contain', alignSelf: 'flex-start', border: '1px solid var(--cream-border)', borderRadius: '4px', backgroundColor: '#fff' }}
+                          />
+                        )}
+
+                        <input
+                          type="text"
+                          className="input-field"
+                          value={line.text}
+                          onChange={(e) => handlePrescriptionLineEdit(line.lineIndex, e.target.value)}
+                          aria-label={`Edit transcription for line ${line.lineIndex}`}
+                          style={{ fontSize: '13px' }}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Explicit Human Verification & Safe Local Export */}
+              <div style={{ padding: '14px 16px', backgroundColor: 'var(--cream-light)', borderRadius: 'var(--radius-md)', border: '1px solid var(--cream-border)', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <label style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={prescriptionConfirmed}
+                    onChange={(e) => setPrescriptionConfirmed(e.target.checked)}
+                    style={{ width: '17px', height: '17px', marginTop: '2px', accentColor: 'var(--orange)' }}
+                  />
+                  <span style={{ fontSize: '13px', color: 'var(--black)', lineHeight: 1.45 }}>
+                    <strong>Human Review Confirmation:</strong> I confirm I checked this raw text and any candidate medication lines against the original physical prescription image.
+                  </span>
+                </label>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+                  <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                    Prescriptions are never converted into medication orders automatically.
+                  </span>
+                  <button
+                    type="button"
+                    disabled={!prescriptionConfirmed}
+                    onClick={handleExportPrescriptionReview}
+                    className="btn btn-brand btn-sm"
+                    style={{ gap: '6px' }}
+                  >
+                    <Download size={14} />
+                    <span>Download Verified Prescription JSON</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
+      /* STEP C: EDITABLE METADATA & CANDIDATE TEST ROWS */
       <div className="card" style={{ padding: 'clamp(14px, 3.5vw, 24px)' }}>
         <h2 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--black)', marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
           <span style={{ width: 22, height: 22, borderRadius: '50%', backgroundColor: 'var(--orange)', color: '#fff', fontSize: '12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>2</span>
@@ -1517,6 +1868,7 @@ export default function UploadPage() {
           </div>
         </div>
       </div>
+      )}
 
       {/* REPEAT TEST REMINDER MODAL */}
       <Modal

@@ -8,6 +8,8 @@ import { validateDocumentFile, prepareImageCanvas } from './imagePreprocessor.js
 import { recognizeCanvas, terminateWorker } from './browserOcrService.js';
 import { processPdfDocument } from './pdfInputService.js';
 import { parseMedicalDocument } from './medicalReportParser.js';
+import { processPrescriptionFile, cancelPrescriptionOcr } from './prescriptionOcrService.js';
+import { LOW_CONFIDENCE_BANNER, parseHandwrittenPrescription } from './prescriptionParser.js';
 
 let isCancellationRequested = false;
 
@@ -151,12 +153,18 @@ export {
   prepareImageCanvas,
   recognizeCanvas,
   processPdfDocument,
-  parseMedicalDocument
+  parseMedicalDocument,
+  processPrescriptionFile,
+  cancelPrescriptionOcr,
+  parseHandwrittenPrescription,
+  LOW_CONFIDENCE_BANNER
 };
 
 export default {
   processDocumentFile,
+  processPrescriptionFile,
   isOcrSupported,
   isOcrConfigured,
-  cancelCurrentOcr
+  cancelCurrentOcr,
+  cancelPrescriptionOcr
 };

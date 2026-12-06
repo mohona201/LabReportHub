@@ -1,0 +1,241 @@
+{
+  "dataset_1_prescription_images": {
+    "dataset": "mehaksingal/illegible-medical-prescription-images-dataset",
+    "root_path": "ml/ocr/data/raw/illegible-medical-prescription-images-dataset",
+    "total_files": 129,
+    "extension_counts": {
+      ".jpg": 129
+    },
+    "subdirectory_file_counts": {
+      "data": 129
+    },
+    "image_count": 129,
+    "valid_image_count": 129,
+    "corrupted_files": [],
+    "exact_duplicate_groups": [
+      [
+        "data/114.jpg",
+        "data/83.jpg"
+      ],
+      [
+        "data/41.jpg",
+        "data/70.jpg"
+      ],
+      [
+        "data/61.jpg",
+        "data/94.jpg"
+      ]
+    ],
+    "near_duplicate_groups": [
+      [
+        "data/100.jpg",
+        "data/37.jpg"
+      ],
+      [
+        "data/114.jpg",
+        "data/83.jpg"
+      ],
+      [
+        "data/128.jpg",
+        "data/4.jpg"
+      ],
+      [
+        "data/41.jpg",
+        "data/70.jpg"
+      ],
+      [
+        "data/61.jpg",
+        "data/94.jpg"
+      ]
+    ],
+    "image_formats": {
+      "GIF": 7,
+      "JPEG": 84,
+      "BMP": 2,
+      "WEBP": 21,
+      "PNG": 15
+    },
+    "color_modes": {
+      "P": 10,
+      "RGB": 108,
+      "L": 5,
+      "RGBA": 6
+    },
+    "images_with_exif": 17,
+    "dimensions": {
+      "min_width": 191,
+      "max_width": 3120,
+      "median_width": 726,
+      "min_height": 139,
+      "max_height": 4160,
+      "median_height": 770
+    },
+    "non_image_files": [],
+    "has_paired_transcriptions": false,
+    "has_bounding_boxes": false,
+    "annotation_assessment": "Images only \u2014 0 ground-truth transcription or bounding-box annotation files found in dataset.",
+    "sample_filenames": [
+      "data/1.jpg",
+      "data/10.jpg",
+      "data/100.jpg",
+      "data/101.jpg",
+      "data/102.jpg",
+      "data/103.jpg",
+      "data/104.jpg",
+      "data/105.jpg",
+      "data/106.jpg",
+      "data/107.jpg",
+      "data/108.jpg",
+      "data/109.jpg",
+      "data/11.jpg",
+      "data/110.jpg",
+      "data/111.jpg",
+      "data/112.jpg",
+      "data/113.jpg",
+      "data/114.jpg",
+      "data/115.jpg",
+      "data/116.jpg",
+      "data/117.jpg",
+      "data/118.jpg",
+      "data/119.jpg",
+      "data/12.jpg",
+      "data/120.jpg"
+    ],
+    "contact_sheet": "ml/ocr/reports/dataset1_contact_sheet.png"
+  },
+  "dataset_2_prescription_prediction": {
+    "dataset": "roamresearch/prescriptionbasedprediction",
+    "root_path": "ml/ocr/data/raw/prescriptionbasedprediction",
+    "total_files": 1,
+    "extension_counts": {
+      ".jsonl": 1
+    },
+    "total_jsonl_records": 239930,
+    "malformed_jsonl_lines": 0,
+    "top_level_key_presence": {
+      "cms_prescription_counts": 239930,
+      "provider_variables": 239930,
+      "npi": 239930
+    },
+    "unique_specialty_count": 282,
+    "top_10_specialties": [
+      [
+        "General Practice",
+        47836
+      ],
+      [
+        "Family",
+        24230
+      ],
+      [
+        "Psychiatry",
+        22530
+      ],
+      [
+        "Cardiovascular Disease",
+        13091
+      ],
+      [
+        "Medical",
+        12445
+      ],
+      [
+        "Gastroenterology",
+        9695
+      ],
+      [
+        "Neurology",
+        8501
+      ],
+      [
+        "Adult Health",
+        7444
+      ],
+      [
+        "Nephrology",
+        5997
+      ],
+      [
+        "Hematology & Oncology",
+        5852
+      ]
+    ],
+    "unique_medication_strings": 2397,
+    "top_15_medications_by_count": [
+      [
+        "LISINOPRIL",
+        5740387
+      ],
+      [
+        "HYDROCODONE-ACETAMINOPHEN",
+        5726980
+      ],
+      [
+        "AMLODIPINE BESYLATE",
+        5460966
+      ],
+      [
+        "OMEPRAZOLE",
+        5162765
+      ],
+      [
+        "SIMVASTATIN",
+        4912962
+      ],
+      [
+        "FUROSEMIDE",
+        4706591
+      ],
+      [
+        "ATORVASTATIN CALCIUM",
+        4534888
+      ],
+      [
+        "LEVOTHYROXINE SODIUM",
+        4378843
+      ],
+      [
+        "GABAPENTIN",
+        4005852
+      ],
+      [
+        "METOPROLOL TARTRATE",
+        3858592
+      ],
+      [
+        "CLOPIDOGREL",
+        3484025
+      ],
+      [
+        "METOPROLOL SUCCINATE",
+        3436520
+      ],
+      [
+        "CARVEDILOL",
+        3262735
+      ],
+      [
+        "WARFARIN SODIUM",
+        3147630
+      ],
+      [
+        "CLONAZEPAM",
+        3008628
+      ]
+    ],
+    "contains_images": false,
+    "is_us_cms_data": true,
+    "files": [
+      {
+        "relative_path": "roam_prescription_based_prediction.jsonl",
+        "size_bytes": 163988932,
+        "record_count": 239930,
+        "structural_sample": {
+          "cms_prescription_counts": "<dict len=68 sample_keys=['DOXAZOSIN MESYLATE', 'MIDODRINE HCL', 'MEGESTROL ACETATE', 'BENAZEPRIL HCL', 'METOLAZONE']>",
+          "provider_variables": "<dict len=7 sample_keys=['settlement_type', 'generic_rx_count', 'specialty', 'years_practicing', 'gender']>",
+          "npi": "1295763035"
+        }
+      }
+    ]
+  }
+}

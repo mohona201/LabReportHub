@@ -47,5 +47,20 @@ supabase/.temp/
 # Pre-migration local backups (never commit)
 .backups/
 
+# ML OCR datasets, checkpoints, and binary model artifacts (never commit)
+ml/ocr/data/raw/
+ml/ocr/data/processed/
+ml/ocr/checkpoints/
+ml/ocr/models/
+ml/ocr/reports/*.png
+*.traineddata
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.onnx.data
+
+
 
 

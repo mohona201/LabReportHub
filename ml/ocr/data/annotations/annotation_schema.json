@@ -1,0 +1,46 @@
+{
+  "title": "LabReportHub Prescription OCR Annotation Schema",
+  "version": "1.0.0",
+  "allowed_annotation_statuses": [
+    "unverified",
+    "pseudo_label_unverified",
+    "needs_review",
+    "verified",
+    "rejected"
+  ],
+  "allowed_languages": [
+    "en",
+    "bn",
+    "mixed",
+    "unknown"
+  ],
+  "allowed_scripts": [
+    "Latin",
+    "Bengali",
+    "Mixed",
+    "Devanagari",
+    "Unknown"
+  ],
+  "rules": [
+    "Only records with annotation_status == 'verified' and non-empty ground-truth transcription may enter supervised fine-tuning.",
+    "Illegible segments must use the explicit '[UNREADABLE]' token rather than guessing drug names, dosages, or frequencies.",
+    "Duplicate clusters must stay within their assigned proposed_split to prevent data leakage."
+  ],
+  "required_fields": [
+    "document_id",
+    "image_path",
+    "processed_image_path",
+    "duplicate_cluster_id",
+    "proposed_split",
+    "language",
+    "script",
+    "transcription",
+    "draft_ocr_text",
+    "draft_ocr_confidence",
+    "annotation_status",
+    "unreadable_segments_present",
+    "annotator_id",
+    "annotator_notes",
+    "source_dataset"
+  ]
+}

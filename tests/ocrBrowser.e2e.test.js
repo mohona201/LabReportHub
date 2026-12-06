@@ -270,6 +270,52 @@ test('E2E: Real In-Browser OCR Pipeline Verification', async (t) => {
       console.log('✓ Cancellation successfully triggered and worker terminated.');
     });
 
+    await t.test('7b. Execute Handwritten Prescription OCR mode in-browser with review safety controls', async () => {
+      // Switch Document Recognition Mode radio to Handwritten Prescription
+      const switched = await page.evaluate(() => {
+        const btns = Array.from(document.querySelectorAll('button[role="radio"]'));
+        const rxBtn = btns.find(b => b.textContent.includes('Handwritten Prescription'));
+        if (rxBtn) {
+          rxBtn.click();
+          return true;
+        }
+        return false;
+      });
+      assert.equal(switched, true, 'Must switch cleanly to Handwritten Prescription OCR mode');
+
+      const rotatedPngPath = path.join(FIXTURES_DIR, 'fixture_rotated_noise.png');
+      await clickButtonByText('Change File');
+      const fileInputs = await page.$$('input[type="file"]');
+      await fileInputs[0].uploadFile(rotatedPngPath);
+      await page.waitForFunction(() => document.body.innerText.includes('fixture_rotated_noise.png'), { timeout: 5000 });
+
+      await clickButtonByText('Analyze Prescription');
+      await page.waitForFunction(() => !document.querySelector('.spin') && document.body.innerText.includes('Avg Confidence:'), { timeout: 45000 });
+
+      const bodyText = await page.evaluate(() => document.body.innerText);
+      assert.ok(
+        bodyText.includes('Handwritten Prescription Review (Human Verification Required)') &&
+        bodyText.includes('Human Review Confirmation:'),
+        'Prescription review UI and human confirmation guardrail must render'
+      );
+
+      // Export button remains disabled until human confirmation checkbox is checked
+      const exportDisabledBefore = await page.evaluate(() => {
+        const btn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Download Verified Prescription JSON'));
+        return btn ? btn.disabled : null;
+      });
+      assert.equal(exportDisabledBefore, true, 'Verified export must require human confirmation checkbox');
+
+      // Switch back to Medical Report mode cleanly without crashing
+      await page.evaluate(() => {
+        const btns = Array.from(document.querySelectorAll('button[role="radio"]'));
+        const repBtn = btns.find(b => b.textContent.includes('Medical Report'));
+        if (repBtn) repBtn.click();
+      });
+      await page.waitForSelector('#upload-test-type', { timeout: 5000 });
+      console.log('✓ Handwritten Prescription OCR mode & safety gate verified cleanly alongside Medical Report mode.');
+    });
+
     await t.test('8. Verify ZERO external network requests during OCR execution', async () => {
       assert.deepEqual(
         recordedExternalOcrRequests,

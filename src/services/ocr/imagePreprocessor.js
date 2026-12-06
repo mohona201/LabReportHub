@@ -6,17 +6,28 @@
 export const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 
 export const SUPPORTED_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png'];
+export const SUPPORTED_EXTENDED_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png', '.webp', '.bmp', '.gif'];
 export const SUPPORTED_MIME_TYPES = [
   'application/pdf',
   'image/jpeg',
   'image/png',
   'image/jpg'
 ];
+export const SUPPORTED_EXTENDED_MIME_TYPES = [
+  ...SUPPORTED_MIME_TYPES,
+  'image/webp',
+  'image/bmp',
+  'image/gif'
+];
 
 /**
  * Validates file size, extension, and magic bytes.
  */
-export async function validateDocumentFile(file) {
+export async function validateDocumentFile(file, options = {}) {
+  const { allowExtendedImages = false } = options;
+  const allowedExts = allowExtendedImages ? SUPPORTED_EXTENDED_EXTENSIONS : SUPPORTED_EXTENSIONS;
+  const allowedMimes = allowExtendedImages ? SUPPORTED_EXTENDED_MIME_TYPES : SUPPORTED_MIME_TYPES;
+
   if (!file) {
     throw new Error('No file provided for inspection.');
   }
@@ -29,21 +40,21 @@ export async function validateDocumentFile(file) {
 
   // 2. Extension check
   const lowerName = (file.name || '').toLowerCase();
-  const hasValidExt = SUPPORTED_EXTENSIONS.some(ext => lowerName.endsWith(ext));
+  const hasValidExt = allowedExts.some(ext => lowerName.endsWith(ext));
   if (!hasValidExt) {
     throw new Error('Unsupported file extension. Please select a PDF, JPG, JPEG, or PNG file.');
   }
 
   // 3. MIME type check
   const mimeType = (file.type || '').toLowerCase();
-  if (mimeType && !SUPPORTED_MIME_TYPES.includes(mimeType)) {
+  if (mimeType && !allowedMimes.includes(mimeType)) {
     throw new Error(`Unsupported MIME type: ${mimeType}. Expected PDF or image.`);
   }
 
   // 4. Inspect magic bytes where FileReader is available
   if (typeof FileReader !== 'undefined') {
-    const headerBuffer = await readFileHeader(file, 8);
-    const signatureType = detectSignature(headerBuffer);
+    const headerBuffer = await readFileHeader(file, 12);
+    const signatureType = detectSignature(headerBuffer, { allowExtendedImages });
     if (!signatureType) {
       throw new Error('File contents do not match a valid PDF, JPEG, or PNG signature.');
     }
@@ -81,7 +92,8 @@ function readFileHeader(file, byteCount = 8) {
 /**
  * Detects format from magic bytes.
  */
-export function detectSignature(bytes) {
+export function detectSignature(bytes, options = {}) {
+  const { allowExtendedImages = false } = options;
   if (!bytes || bytes.length < 3) return null;
 
   // PDF: %PDF (0x25, 0x50, 0x44, 0x46)
@@ -97,6 +109,25 @@ export function detectSignature(bytes) {
   // PNG: 0x89, 0x50, 0x4E, 0x47
   if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47) {
     return 'image';
+  }
+
+  if (allowExtendedImages) {
+    // WEBP: RIFF....WEBP
+    if (
+      bytes.length >= 12 &&
+      bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+      bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50
+    ) {
+      return 'image';
+    }
+    // GIF: GIF8
+    if (bytes.length >= 4 && bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x38) {
+      return 'image';
+    }
+    // BMP: BM
+    if (bytes[0] === 0x42 && bytes[1] === 0x4D) {
+      return 'image';
+    }
   }
 
   return null;
@@ -235,5 +266,163 @@ function enhanceContrast(ctx, width, height) {
   }
 
   ctx.putImageData(imgData, 0, 0);
+}
+
+/**
+ * Assesses brightness, contrast, and low-resolution risk on a canvas for prescription review warnings.
+ */
+export function assessCanvasQuality(ctx, width, height) {
+  const imgData = ctx.getImageData(0, 0, width, height).data;
+  let sum = 0;
+  let sumSq = 0;
+  let count = 0;
+  const stride = Math.max(1, Math.floor((width * height) / 45000));
+
+  for (let i = 0; i < imgData.length; i += 4 * stride) {
+    const gray = 0.299 * imgData[i] + 0.587 * imgData[i + 1] + 0.114 * imgData[i + 2];
+    sum += gray;
+    sumSq += gray * gray;
+    count++;
+  }
+
+  const meanBrightness = count > 0 ? sum / count : 128;
+  const variance = count > 0 ? Math.max(0, sumSq / count - meanBrightness * meanBrightness) : 0;
+  const contrastStd = Math.sqrt(variance);
+  const warnings = [];
+
+  if (Math.min(width, height) < 500) {
+    warnings.push('Low resolution image: handwritten dosages and drug names may require manual zooming.');
+  }
+  if (meanBrightness < 90) {
+    warnings.push('Image is dimly lit or underexposed; normalized contrast applied for legibility.');
+  }
+  if (contrastStd < 24) {
+    warnings.push('Faint pen contrast detected against background paper.');
+  }
+
+  return {
+    width,
+    height,
+    meanBrightness: Math.round(meanBrightness * 10) / 10,
+    contrastStd: Math.round(contrastStd * 10) / 10,
+    warnings
+  };
+}
+
+/**
+ * Prescription-specialized illumination normalization: reduces shadows while preserving thin cursive ink strokes.
+ */
+function normalizePrescriptionCanvasLighting(ctx, width, height) {
+  const imgData = ctx.getImageData(0, 0, width, height);
+  const data = imgData.data;
+  const totalPixels = width * height;
+  const lum = new Float32Array(totalPixels);
+
+  let minL = 255;
+  let maxL = 0;
+  for (let p = 0, i = 0; p < totalPixels; p++, i += 4) {
+    const g = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+    lum[p] = g;
+    if (g < minL) minL = g;
+    if (g > maxL) maxL = g;
+  }
+
+  const range = maxL - minL;
+  const scale = range > 18 ? 255 / range : 1;
+
+  for (let p = 0, i = 0; p < totalPixels; p++, i += 4) {
+    const stretched = Math.min(255, Math.max(0, (lum[p] - minL) * scale));
+    // Gentle paper lift without deleting light pen strokes
+    const val = stretched > 215 ? 255 : stretched;
+    data[i] = val;
+    data[i + 1] = val;
+    data[i + 2] = val;
+  }
+
+  ctx.putImageData(imgData, 0, 0);
+}
+
+/**
+ * Decodes and prepares a prescription image canvas with quality assessment and shadow-safe normalization.
+ */
+export async function preparePrescriptionCanvas(imageFile) {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    throw new Error('preparePrescriptionCanvas requires a browser DOM environment.');
+  }
+
+  let imageBitmap = null;
+  if (typeof createImageBitmap !== 'undefined') {
+    try {
+      imageBitmap = await createImageBitmap(imageFile);
+    } catch {
+      // Fallback below
+    }
+  }
+
+  let sourceElement = imageBitmap;
+  let sourceWidth = 0;
+  let sourceHeight = 0;
+  if (!imageBitmap) {
+    sourceElement = await loadImageElement(imageFile);
+    sourceWidth = sourceElement.naturalWidth || sourceElement.width;
+    sourceHeight = sourceElement.naturalHeight || sourceElement.height;
+  } else {
+    sourceWidth = imageBitmap.width;
+    sourceHeight = imageBitmap.height;
+  }
+
+  if (!sourceWidth || !sourceHeight) {
+    throw new Error('Unable to read image dimensions for prescription OCR.');
+  }
+
+  const MAX_DIMENSION = 2400;
+  const MIN_TARGET_DIMENSION = 1200;
+  let targetWidth = sourceWidth;
+  let targetHeight = sourceHeight;
+
+  const maxEdge = Math.max(sourceWidth, sourceHeight);
+  const minEdge = Math.min(sourceWidth, sourceHeight);
+  if (maxEdge > MAX_DIMENSION) {
+    const ratio = MAX_DIMENSION / maxEdge;
+    targetWidth = Math.round(sourceWidth * ratio);
+    targetHeight = Math.round(sourceHeight * ratio);
+  } else if (minEdge < 800) {
+    const ratio = Math.min(2.2, MIN_TARGET_DIMENSION / minEdge);
+    targetWidth = Math.round(sourceWidth * ratio);
+    targetHeight = Math.round(sourceHeight * ratio);
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = targetWidth;
+  canvas.height = targetHeight;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) {
+    throw new Error('Failed to create rendering context for prescription canvas.');
+  }
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, targetWidth, targetHeight);
+  ctx.drawImage(sourceElement, 0, 0, targetWidth, targetHeight);
+
+  const quality = assessCanvasQuality(ctx, targetWidth, targetHeight);
+  try {
+    normalizePrescriptionCanvasLighting(ctx, targetWidth, targetHeight);
+  } catch (err) {
+    console.warn('Prescription lighting normalization skipped:', err.message);
+  }
+
+  return {
+    canvas,
+    width: targetWidth,
+    height: targetHeight,
+    quality,
+    cleanup: () => {
+      if (imageBitmap && typeof imageBitmap.close === 'function') {
+        imageBitmap.close();
+      }
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+  };
 }
 

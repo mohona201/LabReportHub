@@ -9,11 +9,13 @@ Modular, reproducible Python & ONNX pipeline for handwritten medical prescriptio
 - `scripts/inspect_datasets.py` — Structural, image-header, EXIF, SHA-256/dHash duplicate, and JSONL schema inspection + contact sheet generator
 - `scripts/prepare_dataset.py` — Container normalization (JPEG/WEBP/PNG/GIF/BMP -> RGB PNG), quality metrics, duplicate clustering, and leakage-free grouped train/val/test splitting
 - `scripts/build_lexicon.py` — Optional CC BY-NC-SA 4.0 US Medicare medication extractor (`allow_in_production: false`)
-- `scripts/generate_annotations.py` — Generates `annotation_schema.json`, CSV/JSON templates, optional unverified TrOCR draft pseudo-labels, and `annotator.html`
-- `scripts/train.py` — Verified-only TrOCR fine-tuning with on-the-fly realistic handwriting augmentation and checkpoint saving
-- `scripts/evaluate.py` — Computes CER, WER, Exact Match, Medication Recognition P/R/F1, breakdowns, and operational Tesseract vs TrOCR benchmarks
-- `scripts/export_model.py` — Benchmarks parameters/latency/memory and exports encoder ONNX for deployment analysis
-- `inference/pipeline.py` & `inference/server.py` — Modular preprocessing, line cropping, recognition, confidence gating, and optional authenticated microservice scaffold
+- `scripts/generate_annotations.py` — Generates `v2.0.0` `annotation_schema.json`, CSV/JSON templates, optional unverified TrOCR draft pseudo-labels, and offline zoom/pan/rotate Bangla+English `annotator.html`
+- `scripts/annotate_server.py` — Strict loopback (`127.0.0.1:8092`) local server persisting verified human annotations to `annotations_verified.json` & `.csv`
+- `scripts/validate_annotations.py` — Annotation QC validator enforcing ID uniqueness, image integrity, enum validity, empty-verified blocking, split leakage detection, and verified training manifest generation
+- `scripts/train.py` — Verified-only TrOCR fine-tuning with hardware logging, Epoch 0 validation CER/WER baseline, early stopping (`patience=3`), overfitting diagnostics, and on-the-fly augmentation
+- `scripts/evaluate.py` — Computes CER, WER, Exact Match, Medication Recognition P/R/F1, breakdowns, small-sample statistical warnings, hardware telemetry, and operational Tesseract vs TrOCR benchmarks
+- `scripts/export_model.py` — Exports complete encoder + decoder ONNX FP32 and Dynamic INT8 models and benchmarks latency/footprint/exact decode fidelity vs PyTorch
+- `inference/pipeline.py`, `inference/onnx_runner.py` & `inference/server.py` — Modular preprocessing, line cropping, end-to-end `OnnxTrOCRRunner`, confidence gating, and optional authenticated microservice scaffold
 - `tests/test_ml_pipeline.py` — Unit & safety tests
 
 ## Reproducing the Workflow
@@ -34,15 +36,22 @@ python ml/ocr/scripts/prepare_dataset.py
 # 5. Extract research-only Dataset 2 lexicon (excluded from production)
 python ml/ocr/scripts/build_lexicon.py
 
-# 6. Prepare annotation files + optional draft pseudo-labels
+# 6. Prepare v2.0.0 annotation studio + optional draft pseudo-labels
 python ml/ocr/scripts/generate_annotations.py --pseudo-label-limit 6
 
-# 7. Annotate prescriptions manually in browser using ml/ocr/data/annotations/annotator.html
-#    Save verified JSON and pass it to supervised training & held-out evaluation:
+# 7. Annotate prescriptions manually offline (run local server or open annotator.html directly):
+python ml/ocr/scripts/annotate_server.py
+#    Then validate QC rules before training:
+python ml/ocr/scripts/validate_annotations.py --annotations ml/ocr/data/annotations/annotations_verified.json
+
+# 8. Fine-tune (requires >= 30 human-verified records) & evaluate held-out test split:
 python ml/ocr/scripts/train.py --annotations ml/ocr/data/annotations/annotations_verified.json
 python ml/ocr/scripts/evaluate.py --annotations ml/ocr/data/annotations/annotations_verified.json --trained-model ml/ocr/checkpoints/trocr-prescription/best
 
-# 8. Run ML pipeline unit & safety tests
+# 9. Export & benchmark full encoder + decoder ONNX FP32 & Dynamic INT8:
+python ml/ocr/scripts/export_model.py
+
+# 10. Run ML pipeline unit & safety tests
 python -m unittest discover -s ml/ocr/tests -v
 ```
 

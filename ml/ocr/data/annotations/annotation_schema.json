@@ -1,11 +1,18 @@
 {
   "title": "LabReportHub Prescription OCR Annotation Schema",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "allowed_annotation_statuses": [
     "unverified",
     "pseudo_label_unverified",
     "needs_review",
     "verified",
+    "rejected"
+  ],
+  "allowed_review_statuses": [
+    "pending",
+    "in_review",
+    "approved",
+    "needs_correction",
     "rejected"
   ],
   "allowed_languages": [
@@ -21,23 +28,33 @@
     "Devanagari",
     "Unknown"
   ],
+  "allowed_text_styles": [
+    "handwritten",
+    "printed",
+    "mixed"
+  ],
   "rules": [
-    "Only records with annotation_status == 'verified' and non-empty ground-truth transcription may enter supervised fine-tuning.",
-    "Illegible segments must use the explicit '[UNREADABLE]' token rather than guessing drug names, dosages, or frequencies.",
-    "Duplicate clusters must stay within their assigned proposed_split to prevent data leakage."
+    "Only records with annotation_status == 'verified' (and review_status != 'rejected') with non-empty ground-truth transcription may enter supervised fine-tuning.",
+    "Illegible segments must use the explicit '[illegible]' token rather than guessing drug names, dosages, or frequencies.",
+    "Preserve original wording, Bangla/English characters, and exact written medication spellings; never replace names with Dataset 2 entries.",
+    "Grouped document/duplicate cluster IDs must stay strictly isolated within train, val, or test splits."
   ],
   "required_fields": [
-    "document_id",
+    "image_id",
     "image_path",
     "processed_image_path",
+    "document_id",
     "duplicate_cluster_id",
     "proposed_split",
     "language",
     "script",
+    "text_style",
     "transcription",
+    "line_transcriptions",
     "draft_ocr_text",
     "draft_ocr_confidence",
     "annotation_status",
+    "review_status",
     "unreadable_segments_present",
     "annotator_id",
     "annotator_notes",

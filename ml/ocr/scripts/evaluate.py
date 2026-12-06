@@ -20,6 +20,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import platform
 import re
 import subprocess
 import sys
@@ -39,6 +41,26 @@ from ml.ocr.inference.pipeline import PrescriptionOcrPipeline  # noqa: E402
 ANNOTATIONS_DEFAULT = REPO_ROOT / "ml" / "ocr" / "data" / "annotations" / "annotations_template.json"
 MANIFEST_DEFAULT = REPO_ROOT / "ml" / "ocr" / "data" / "manifests" / "prepared_dataset_manifest.json"
 REPORT_OUT = REPO_ROOT / "ml" / "ocr" / "reports" / "EVALUATION_BASELINE_VS_TRAINED.json"
+
+
+def inspect_runtime_hardware() -> dict[str, Any]:
+    info: dict[str, Any] = {
+        "python_version": platform.python_version(),
+        "platform": platform.platform(),
+        "cpu_count": os.cpu_count() or 1,
+        "cuda_available": False,
+        "device_name": f"CPU ({os.cpu_count() or 1} logical cores)",
+    }
+    try:
+        import torch  # noqa: WPS433
+
+        info["torch_version"] = torch.__version__
+        info["cuda_available"] = bool(torch.cuda.is_available())
+        if torch.cuda.is_available():
+            info["device_name"] = torch.cuda.get_device_name(0)
+    except Exception:  # noqa: BLE001
+        pass
+    return info
 
 
 def normalize_ocr_text(text: str) -> str:
@@ -147,6 +169,11 @@ def evaluate_predictions(
 
     return {
         "sample_count": len(pairs),
+        "small_sample_warning": (
+            f"Sample count ({len(pairs)}) is below 30; accuracy metrics carry high statistical variance."
+            if len(pairs) < 30
+            else None
+        ),
         "cer": round(float(np.mean(cers)), 4),
         "wer": round(float(np.mean(wers)), 4),
         "exact_match_rate": round(exact_matches / len(pairs), 4),
@@ -181,6 +208,7 @@ for (const imgPath of input.images) {
   try {
     worker = await createWorker(input.lang || 'eng', 1, {
       langPath: path.resolve('public/ocr/lang-data'),
+      cacheMethod: 'none',
       gzip: true,
       errorHandler: () => {},
     });
@@ -259,11 +287,17 @@ def benchmark_unlabeled_test_split(limit: int = 8, model_name: str = "microsoft/
         "evaluation_mode": "unlabeled_operational_benchmark",
         "supervised_accuracy_available": False,
         "verified_test_pairs": 0,
+        "hardware": inspect_runtime_hardware(),
         "reason": (
             "Dataset 1 has 0 verified ground-truth transcriptions. Exact CER, WER, Exact Match, and Medication-Name F1 "
             "cannot be measured honestly until human annotators verify the held-out test split."
         ),
         "test_split_sample_size": len(test_rows),
+        "small_sample_warning": (
+            f"Benchmark covers {len(test_rows)} unlabeled test-split sample(s) (target >= 30 verified test documents for statistical confidence)."
+            if len(test_rows) < 30
+            else None
+        ),
         "tesseract_raw_container_failures": sum(1 for r in raw_tess if r["error"]),
         "tesseract_normalized_mean_confidence": round(float(np.mean([r["confidence"] for r in norm_tess])), 2) if norm_tess else 0.0,
         "tesseract_normalized_mean_latency_ms": round(float(np.mean([r["latency_ms"] for r in norm_tess])), 2) if norm_tess else 0.0,
@@ -278,6 +312,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Evaluate baseline vs trained Prescription OCR.")
     parser.add_argument("--annotations", type=Path, default=ANNOTATIONS_DEFAULT)
     parser.add_argument("--trained-model", type=str, default="microsoft/trocr-small-handwritten")
+    parser.add_argument("--training-history", type=Path, default=None)
     parser.add_argument("--benchmark-unlabeled", action="store_true")
     parser.add_argument("--limit", type=int, default=8)
     args = parser.parse_args()
@@ -328,9 +363,26 @@ def main() -> int:
         baseline_pairs.append({**common, "prediction": tp["text"]})
         trained_pairs.append({**common, "prediction": mp["raw_text"]})
 
+    training_meta: dict[str, Any] | None = None
+    if args.training_history and args.training_history.exists():
+        hist_raw = json.loads(args.training_history.read_text(encoding="utf-8"))
+        training_meta = {
+            "duration_sec": hist_raw.get("training_duration_sec"),
+            "best_val_cer": hist_raw.get("best_val_cer"),
+            "stopped_early": hist_raw.get("stopped_early"),
+            "overfitting": hist_raw.get("overfitting"),
+        }
+
     report = {
         "supervised_accuracy_available": True,
         "verified_test_pairs": len(verified_test),
+        "hardware": inspect_runtime_hardware(),
+        "training_metadata": training_meta,
+        "statistical_sample_warning": (
+            f"Only {len(verified_test)} verified test documents evaluated (< 30 minimum statistical sample threshold); interpret CER/WER with wide confidence intervals."
+            if len(verified_test) < 30
+            else None
+        ),
         "baseline_tesseract": {
             **evaluate_predictions(baseline_pairs),
             "mean_latency_ms": round(float(np.mean([x["latency_ms"] for x in tess_preds])), 2),

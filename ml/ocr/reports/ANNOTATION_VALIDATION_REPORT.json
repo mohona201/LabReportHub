@@ -1,0 +1,31 @@
+{
+  "annotations_source": "ml/ocr/data/annotations/annotations_template.json",
+  "total_records": 129,
+  "annotation_status_counts": {
+    "pseudo_label_unverified": 6,
+    "unverified": 123
+  },
+  "review_status_counts": {
+    "pending": 129
+  },
+  "verified_count": 0,
+  "verified_split_counts": {
+    "train": 0,
+    "val": 0,
+    "test": 0
+  },
+  "verified_script_counts": {},
+  "verified_style_counts": {},
+  "min_verified_required": 30,
+  "ready_for_supervised_training": false,
+  "qc_error_count": 0,
+  "qc_warning_count": 1,
+  "errors": [],
+  "warnings": [
+    {
+      "record": "dataset",
+      "rule": "insufficient_verified_annotations",
+      "detail": "Only 0 verified pairs present; minimum 30 required (target 121 unique clusters) before supervised training."
+    }
+  ]
+}

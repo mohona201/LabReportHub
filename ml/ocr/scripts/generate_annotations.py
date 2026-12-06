@@ -1,16 +1,13 @@
 #!/usr/bin/env python3
 """
-Annotation Preparation & Draft Pseudo-Labeling Workflow for Dataset 1.
+Annotation Preparation & Offline Human-Review Application Generator for Dataset 1.
 
 Critical Guarantees:
   - Dataset 1 (mehaksingal/illegible-medical-prescription-images-dataset) contains 0 ground-truth labels.
-  - Draft OCR outputs (--with-trocr-drafts) are strictly labeled "pseudo_label_unverified".
+  - Draft OCR outputs (--pseudo-label-limit) are strictly marked "pseudo_label_unverified".
   - Never fabricates medicine names, dosages, strengths, or frequencies.
-  - Outputs:
-      * ml/ocr/data/annotations/annotation_schema.json
-      * ml/ocr/data/annotations/annotations_template.json
-      * ml/ocr/data/annotations/annotations_template.csv
-      * ml/ocr/data/annotations/annotator.html (standalone offline human-review UI)
+  - Supports English, Bengali (UTF-8), mixed Bangla-English, line-level optional annotations,
+    [illegible] markers, printed vs handwritten distinction, separate review_status, and offline resume.
 """
 
 from __future__ import annotations
@@ -25,34 +22,41 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT))
 
-from ml.ocr.inference.pipeline import LOW_CONFIDENCE_BANNER, PrescriptionOcrPipeline, normalize_image_for_ocr, preprocess_prescription_image, segment_text_lines  # noqa: E402
+from ml.ocr.inference.pipeline import PrescriptionOcrPipeline  # noqa: E402
 
 MANIFEST_PATH = REPO_ROOT / "ml" / "ocr" / "data" / "manifests" / "prepared_dataset_manifest.json"
 ANNOTATIONS_DIR = REPO_ROOT / "ml" / "ocr" / "data" / "annotations"
 
 ANNOTATION_SCHEMA = {
     "title": "LabReportHub Prescription OCR Annotation Schema",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "allowed_annotation_statuses": ["unverified", "pseudo_label_unverified", "needs_review", "verified", "rejected"],
+    "allowed_review_statuses": ["pending", "in_review", "approved", "needs_correction", "rejected"],
     "allowed_languages": ["en", "bn", "mixed", "unknown"],
     "allowed_scripts": ["Latin", "Bengali", "Mixed", "Devanagari", "Unknown"],
+    "allowed_text_styles": ["handwritten", "printed", "mixed"],
     "rules": [
-        "Only records with annotation_status == 'verified' and non-empty ground-truth transcription may enter supervised fine-tuning.",
-        "Illegible segments must use the explicit '[UNREADABLE]' token rather than guessing drug names, dosages, or frequencies.",
-        "Duplicate clusters must stay within their assigned proposed_split to prevent data leakage.",
+        "Only records with annotation_status == 'verified' (and review_status != 'rejected') with non-empty ground-truth transcription may enter supervised fine-tuning.",
+        "Illegible segments must use the explicit '[illegible]' token rather than guessing drug names, dosages, or frequencies.",
+        "Preserve original wording, Bangla/English characters, and exact written medication spellings; never replace names with Dataset 2 entries.",
+        "Grouped document/duplicate cluster IDs must stay strictly isolated within train, val, or test splits.",
     ],
     "required_fields": [
-        "document_id",
+        "image_id",
         "image_path",
         "processed_image_path",
+        "document_id",
         "duplicate_cluster_id",
         "proposed_split",
         "language",
         "script",
+        "text_style",
         "transcription",
+        "line_transcriptions",
         "draft_ocr_text",
         "draft_ocr_confidence",
         "annotation_status",
+        "review_status",
         "unreadable_segments_present",
         "annotator_id",
         "annotator_notes",
@@ -66,71 +70,130 @@ def build_annotator_html() -> str:
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>LabReportHub Prescription Ground-Truth Annotation Tool</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LabReportHub Prescription Ground-Truth Annotation Studio</title>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #F5F1E9; color: #161616; }
-    header { background: #151515; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
-    .badge { background: #D46A1F; color: #fff; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
-    .banner { background: #FFF4E5; border-bottom: 1px solid #F2C99B; color: #7B3E09; padding: 10px 24px; font-size: 13px; }
-    main { max-width: 1360px; margin: 20px auto; padding: 0 20px; display: grid; grid-template-columns: 1.15fr 1fr; gap: 20px; }
-    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
-    .card { background: #fff; border: 1px solid #E4DDD2; border-radius: 12px; padding: 18px; }
-    .img-wrap { background: #1f1f1f; border-radius: 8px; padding: 12px; text-align: center; min-height: 480px; display: flex; align-items: center; justify-content: center; overflow: auto; }
-    .img-wrap img { max-width: 100%; max-height: 70vh; object-fit: contain; }
-    label { display: block; font-size: 12px; font-weight: 700; margin: 12px 0 4px; color: #333; }
-    input, select, textarea { width: 100%; box-sizing: border-box; padding: 9px 11px; border: 1px solid #D8CFC2; border-radius: 8px; font-size: 13.5px; }
-    textarea { min-height: 180px; font-family: ui-monospace, monospace; }
-    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-    button { border: none; border-radius: 8px; padding: 9px 14px; font-weight: 700; cursor: pointer; font-size: 13px; }
-    .btn-primary { background: #1D1D1D; color: #fff; }
-    .btn-verify { background: #2D6A4F; color: #fff; }
-    .btn-orange { background: #D46A1F; color: #fff; }
-    .btn-muted { background: #EAE3D7; color: #222; }
-    .meta { font-size: 12px; color: #555; margin-bottom: 10px; }
+    :root { --bg:#F5F1E9; --card:#FFFFFF; --ink:#171717; --muted:#5A5349; --border:#DFD7CA; --orange:#D46A1F; --green:#2D6A4F; --warn:#9B2C2C; }
+    * { box-sizing:border-box; }
+    body { font-family:'Plus Jakarta Sans','Segoe UI','Nirmala UI','Noto Sans Bengali',system-ui,sans-serif; margin:0; background:var(--bg); color:var(--ink); }
+    header { background:#151515; color:#fff; padding:12px 20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; position:sticky; top:0; z-index:20; }
+    .pill { background:var(--orange); color:#fff; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:700; }
+    .pill-muted { background:#2A2A2A; color:#E8E2D7; padding:4px 10px; border-radius:999px; font-size:12px; }
+    .banner { background:#FFF4E5; border-bottom:1px solid #F2C99B; color:#7B3E09; padding:9px 20px; font-size:12.5px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
+    .toolbar { max-width:1460px; margin:12px auto 0; padding:0 16px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; }
+    main { max-width:1460px; margin:12px auto 24px; padding:0 16px; display:grid; grid-template-columns:1.25fr 1fr; gap:16px; }
+    @media (max-width:1024px){ main { grid-template-columns:1fr; } }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; }
+    .img-toolbar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:10px; padding-bottom:10px; border-bottom:1px solid var(--border); }
+    .img-viewport { position:relative; background:#1c1c1c; border-radius:8px; height:64vh; min-height:420px; overflow:hidden; cursor:grab; user-select:none; display:flex; align-items:center; justify-content:center; }
+    .img-viewport.dragging { cursor:grabbing; }
+    .img-viewport img { max-width:none; transform-origin:center center; transition:transform 0.05s linear; pointer-events:none; }
+    label { display:block; font-size:12px; font-weight:700; margin:10px 0 4px; color:#2C2C2C; }
+    input, select, textarea { width:100%; padding:8px 10px; border:1px solid #CFC6B7; border-radius:8px; font-size:13.5px; font-family:inherit; background:#fff; }
+    textarea.rx-editor { min-height:190px; font-family:'Noto Sans Bengali','Nirmala UI',ui-monospace,monospace; font-size:14px; line-height:1.55; }
+    .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .grid3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+    .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    button { border:none; border-radius:8px; padding:8px 12px; font-weight:700; cursor:pointer; font-size:12.5px; background:#EAE3D7; color:#222; }
+    button:hover { filter:brightness(0.95); }
+    .btn-primary { background:#1D1D1D; color:#fff; }
+    .btn-verify { background:var(--green); color:#fff; }
+    .btn-orange { background:var(--orange); color:#fff; }
+    .btn-warn { background:var(--warn); color:#fff; }
+    .meta { font-size:12px; color:var(--muted); display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    .line-card { border:1px solid var(--border); border-radius:8px; padding:8px; margin-top:6px; background:#FAF7F1; display:grid; grid-template-columns:1fr 130px auto; gap:6px; align-items:center; }
+    .qc-box { margin-top:10px; padding:10px 12px; border-radius:8px; font-size:12px; display:none; }
+    .qc-ok { background:#EDF7F1; border:1px solid #A8D5BA; color:#1E563A; display:block; }
+    .qc-err { background:#FDF2F2; border:1px solid #F5B7B1; color:#8A2A1A; display:block; }
   </style>
 </head>
 <body>
   <header>
-    <div><strong>LabReportHub ML</strong> — Prescription Ground-Truth Verifier</div>
-    <div><span id="counterBadge" class="badge">Load annotations_template.json to start</span></div>
+    <div>
+      <strong>LabReportHub</strong> — Offline Prescription Ground-Truth Annotator (129 Images / 121 Clusters)
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <span id="modeBadge" class="pill-muted">Offline Mode</span>
+      <span id="dirtyBadge" class="pill-muted">All Changes Saved Locally</span>
+      <span id="counterBadge" class="pill">Verified: 0 / 129</span>
+    </div>
   </header>
+
   <div class="banner">
-    <strong>Clinical Labeling Rule:</strong> Pre-filled draft OCR is unverified pseudo-label text. Never guess blurred drug names, dosages, frequencies, or durations — type <code>[UNREADABLE]</code> for illegible handwriting and only mark <strong>Verified</strong> once fully checked against the image.
+    <div>
+      <strong>Strict Clinical Ground-Truth Rule:</strong> Never guess illegible medications, strengths, or frequencies — insert <code>[illegible]</code>. Preserve Bangla &amp; English characters verbatim. Unverified pseudo-labels cannot enter fine-tuning.
+    </div>
+    <div>100% Local &amp; Offline • Zero External Image Uploads</div>
   </div>
+
+  <div class="toolbar card" style="padding:10px 14px;">
+    <div class="meta">
+      <span><strong>Load JSON:</strong> <input type="file" id="jsonLoader" accept=".json" style="width:auto;display:inline-block" /></span>
+      <span><strong>Image Folder:</strong> <input type="file" id="imgDirLoader" webkitdirectory directory multiple style="width:auto;display:inline-block" /></span>
+      <button onclick="restoreFromStorage()">Resume Draft</button>
+    </div>
+    <div class="meta">
+      <select id="filterSelect" style="width:auto;" onchange="applyFilter()">
+        <option value="all">All Images (129)</option>
+        <option value="primary">Deduplicated Clusters (121)</option>
+        <option value="pending">Unverified / Pending</option>
+        <option value="pseudo_label_unverified">Pseudo-label Drafts</option>
+        <option value="needs_review">Needs Review</option>
+        <option value="verified">Verified Only</option>
+        <option value="train">Split: Train</option>
+        <option value="val">Split: Validation</option>
+        <option value="test">Split: Held-out Test</option>
+      </select>
+      <select id="jumpSelect" style="width:185px;" onchange="jumpToSelected()"></select>
+    </div>
+  </div>
+
   <main>
     <section class="card">
-      <div class="meta">
-        1. Load <code>annotations_template.json</code>: <input type="file" id="jsonLoader" accept=".json" style="width:auto;display:inline-block" />
-        &nbsp; 2. Select image folder (<code>ml/ocr/data/processed/normalized_images</code>):
-        <input type="file" id="imgDirLoader" webkitdirectory directory multiple style="width:auto;display:inline-block" />
+      <div class="img-toolbar">
+        <button onclick="step(-1)">&larr; Prev</button>
+        <button onclick="step(1)">Next &rarr;</button>
+        <button onclick="zoomBy(1.25)">Zoom +</button>
+        <button onclick="zoomBy(0.8)">Zoom &minus;</button>
+        <button onclick="resetView()">Reset View</button>
+        <button onclick="rotateBy(-90)">Rotate &minus;90&deg;</button>
+        <button onclick="rotateBy(90)">Rotate +90&deg;</button>
+        <span class="meta">
+          Tilt: <input type="range" id="fineAngle" min="-15" max="15" value="0" style="width:75px" oninput="renderTransform()" />
+          Contrast: <input type="range" id="contrastSlider" min="80" max="200" value="100" style="width:75px" oninput="renderTransform()" />
+        </span>
       </div>
-      <div class="img-wrap">
-        <img id="previewImg" alt="Prescription preview" style="display:none" />
-        <span id="noImgMsg" style="color:#bbb">Select JSON and normalized_images folder to preview prescriptions locally (100% offline).</span>
+
+      <div id="imgViewport" class="img-viewport">
+        <img id="previewImg" alt="Medical prescription image preview" style="display:none" />
+        <div id="noImgMsg" style="color:#ccc;padding:24px;text-align:center;max-width:460px;line-height:1.5;">
+          Open via <code>python ml/ocr/scripts/annotate_server.py</code> to auto-load all 129 images, OR select <code>annotations_template.json</code> and your image folder (<code>normalized_images</code> or <code>raw/.../data</code>) above.
+        </div>
       </div>
-      <div class="actions">
-        <button class="btn-muted" onclick="step(-1)">&larr; Previous</button>
-        <button class="btn-muted" onclick="step(1)">Next &rarr;</button>
-        <button class="btn-muted" onclick="insertToken('[UNREADABLE]')">Insert [UNREADABLE]</button>
+      <div class="meta" style="margin-top:8px;justify-content:space-between;">
+        <span id="zoomStatus">Zoom: 100% | Rotation: 0&deg; (Drag image to pan, wheel to zoom)</span>
+        <span id="dupWarning" style="color:#7B3E09;font-weight:700;"></span>
       </div>
     </section>
 
     <section class="card">
-      <div class="meta" id="recordMeta">No record loaded.</div>
-      <div class="row">
+      <div class="meta" id="recordMeta" style="padding-bottom:8px;border-bottom:1px solid var(--border);margin-bottom:8px;">
+        No record loaded yet.
+      </div>
+
+      <div class="grid3">
         <div>
-          <label>Language</label>
-          <select id="langField">
+          <label for="langField">Language</label>
+          <select id="langField" onchange="markDirty()">
             <option value="en">English (en)</option>
-            <option value="bn">Bengali (bn)</option>
-            <option value="mixed">Mixed Script (mixed)</option>
+            <option value="bn">Bangla (bn)</option>
+            <option value="mixed">Mixed bn+en (mixed)</option>
             <option value="unknown">Unknown</option>
           </select>
         </div>
         <div>
-          <label>Script</label>
-          <select id="scriptField">
+          <label for="scriptField">Script</label>
+          <select id="scriptField" onchange="markDirty()">
             <option value="Latin">Latin</option>
             <option value="Bengali">Bengali</option>
             <option value="Mixed">Mixed</option>
@@ -138,18 +201,38 @@ def build_annotator_html() -> str:
             <option value="Unknown">Unknown</option>
           </select>
         </div>
+        <div>
+          <label for="styleField">Text Style</label>
+          <select id="styleField" onchange="markDirty()">
+            <option value="handwritten">Handwritten</option>
+            <option value="printed">Printed</option>
+            <option value="mixed">Mixed (Printed+Handwritten)</option>
+          </select>
+        </div>
       </div>
 
-      <label>Draft Pseudo-Label OCR (Read-only Reference)</label>
-      <textarea id="draftField" readonly style="min-height:85px;background:#F7F4EE"></textarea>
+      <label for="draftField">Unverified Draft OCR Reference (Read-Only — Do NOT Submit Blindly)</label>
+      <textarea id="draftField" readonly style="min-height:68px;background:#F7F4EE;color:#555;font-size:12px;"></textarea>
 
-      <label>Verified Ground-Truth Transcription *</label>
-      <textarea id="transField" placeholder="Transcribe line by line exactly as written. Use [UNREADABLE] for illegible spans..."></textarea>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;">
+        <label for="transField" style="margin:0;">Human Transcription (English, বাংলা &amp; Mixed UTF-8) *</label>
+        <div style="display:flex;gap:6px;">
+          <button type="button" onclick="insertToken('[illegible]')" style="padding:4px 9px;font-size:11.5px;">+ Insert [illegible]</button>
+          <button type="button" onclick="syncLinesFromFull()" style="padding:4px 9px;font-size:11.5px;">Sync Line Rows</button>
+        </div>
+      </div>
+      <textarea id="transField" class="rx-editor" oninput="markDirty()" placeholder="Type exact lines visible on the prescription. Preserve original spellings and use [illegible] for unreadable spans..."></textarea>
 
-      <div class="row">
+      <details style="margin-top:8px;">
+        <summary style="cursor:pointer;font-size:12px;font-weight:700;color:#444;">Optional Line-Level Transcription &amp; Printed/Handwritten Tags (<span id="lineCount">0</span>)</summary>
+        <div id="linesContainer"></div>
+        <button type="button" onclick="addLineRow()" style="margin-top:6px;padding:5px 10px;font-size:11.5px;">+ Add Line Row</button>
+      </details>
+
+      <div class="grid3">
         <div>
-          <label>Annotation Status</label>
-          <select id="statusField">
+          <label for="statusField">Annotation Status</label>
+          <select id="statusField" onchange="markDirty()">
             <option value="unverified">unverified</option>
             <option value="pseudo_label_unverified">pseudo_label_unverified</option>
             <option value="needs_review">needs_review</option>
@@ -158,129 +241,389 @@ def build_annotator_html() -> str:
           </select>
         </div>
         <div>
-          <label>Annotator ID</label>
-          <input id="annotatorField" placeholder="e.g. clinician_01" />
+          <label for="reviewField">Review Status</label>
+          <select id="reviewField" onchange="markDirty()">
+            <option value="pending">pending</option>
+            <option value="in_review">in_review</option>
+            <option value="approved">approved</option>
+            <option value="needs_correction">needs_correction</option>
+            <option value="rejected">rejected</option>
+          </select>
+        </div>
+        <div>
+          <label for="annotatorField">Annotator Initials / ID</label>
+          <input id="annotatorField" placeholder="e.g. Dr_A / SA" oninput="markDirty()" />
         </div>
       </div>
 
-      <label>Notes / Ambiguities</label>
-      <input id="notesField" placeholder="e.g. cropped top header, faded ink on dosage..." />
+      <label for="notesField">Uncertain Text / QA Notes</label>
+      <input id="notesField" placeholder="Note blurry strengths, skewed header, mixed printed letterhead, etc." oninput="markDirty()" />
 
       <div class="actions">
-        <button class="btn-verify" onclick="markStatus('verified')">Save & Mark Verified</button>
-        <button class="btn-orange" onclick="markStatus('needs_review')">Mark Needs Review</button>
-        <button class="btn-muted" onclick="markStatus('rejected')">Reject Unusable Image</button>
+        <button class="btn-verify" onclick="quickSet('verified','approved',true)">Verify &amp; Next</button>
+        <button class="btn-orange" onclick="quickSet('needs_review','needs_correction',false)">Needs Review</button>
+        <button class="btn-warn" onclick="quickSet('rejected','rejected',true)">Reject Image</button>
+        <button class="btn-primary" onclick="saveProgress()">Save Draft</button>
+        <button onclick="runQcCheck()">Run QC Check</button>
         <button class="btn-primary" onclick="exportJson()">Export Verified JSON</button>
-        <button class="btn-primary" onclick="exportCsv()">Export Verified CSV</button>
+        <button class="btn-primary" onclick="exportCsv()">Export UTF-8 CSV</button>
       </div>
+
+      <div id="qcBox" class="qc-box"></div>
     </section>
   </main>
 
   <script>
-    let records = [];
-    let current = 0;
-    const imageMap = new Map();
+    const STORAGE_KEY = 'labreporthub_rx_annotator_v2';
+    let allRecords = [];
+    let filteredIndices = [];
+    let viewPos = 0;
+    let isDirty = false;
+    let serverConnected = false;
+    const localImgMap = new Map();
+
+    // Pan & Zoom state
+    let scale = 1, rot90 = 0, panX = 0, panY = 0, dragging = false, startX = 0, startY = 0;
+
+    function markDirty() {
+      isDirty = true;
+      document.getElementById('dirtyBadge').textContent = 'Unsaved Edits (Click Save Draft)';
+      document.getElementById('dirtyBadge').style.background = '#9B510E';
+    }
+
+    function markClean(msg = 'Saved Locally') {
+      isDirty = false;
+      document.getElementById('dirtyBadge').textContent = msg;
+      document.getElementById('dirtyBadge').style.background = '#2D6A4F';
+    }
+
+    window.addEventListener('beforeunload', (e) => {
+      if (isDirty) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+
+    const vp = document.getElementById('imgViewport');
+    vp.addEventListener('mousedown', (e) => {
+      dragging = true; startX = e.clientX - panX; startY = e.clientY - panY; vp.classList.add('dragging');
+    });
+    window.addEventListener('mouseup', () => { dragging = false; vp.classList.remove('dragging'); });
+    window.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      panX = e.clientX - startX; panY = e.clientY - startY; renderTransform();
+    });
+    vp.addEventListener('wheel', (e) => {
+      e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.12 : 0.9);
+    }, { passive: false });
+
+    function zoomBy(factor) { scale = Math.max(0.25, Math.min(4.0, scale * factor)); renderTransform(); }
+    function rotateBy(deg) { rot90 = (rot90 + deg) % 360; renderTransform(); }
+    function resetView() {
+      const img = document.getElementById('previewImg');
+      if (img.naturalWidth && vp.clientWidth) {
+        scale = Math.min(vp.clientWidth / img.naturalWidth, vp.clientHeight / img.naturalHeight, 1.0);
+      } else { scale = 1; }
+      rot90 = 0; panX = 0; panY = 0;
+      document.getElementById('fineAngle').value = 0;
+      document.getElementById('contrastSlider').value = 100;
+      renderTransform();
+    }
+    function renderTransform() {
+      const img = document.getElementById('previewImg');
+      const fine = Number(document.getElementById('fineAngle').value || 0);
+      const ctr = Number(document.getElementById('contrastSlider').value || 100);
+      const totalRot = rot90 + fine;
+      img.style.transform = `translate(${panX}px, ${panY}px) rotate(${totalRot}deg) scale(${scale})`;
+      img.style.filter = `contrast(${ctr}%)`;
+      document.getElementById('zoomStatus').textContent = `Zoom: ${Math.round(scale * 100)}% | Rotation: ${totalRot}° | Contrast: ${ctr}%`;
+    }
 
     document.getElementById('imgDirLoader').addEventListener('change', (e) => {
-      imageMap.clear();
-      for (const f of e.target.files) {
-        imageMap.set(f.name, URL.createObjectURL(f));
-      }
-      render();
+      localImgMap.clear();
+      for (const f of e.target.files) localImgMap.set(f.name, URL.createObjectURL(f));
+      renderCurrent();
     });
 
     document.getElementById('jsonLoader').addEventListener('change', async (e) => {
-      const f = e.target.files[0];
-      if (!f) return;
-      records = JSON.parse(await f.text());
-      current = 0;
-      render();
+      const f = e.target.files[0]; if (!f) return;
+      loadRecords(JSON.parse(await f.text()));
     });
 
-    function persistCurrent() {
-      const rec = records[current];
+    function loadRecords(rows) {
+      allRecords = rows;
+      applyFilter();
+      markClean('Loaded Dataset');
+    }
+
+    function applyFilter() {
+      const mode = document.getElementById('filterSelect').value;
+      filteredIndices = [];
+      allRecords.forEach((r, idx) => {
+        if (mode === 'all') filteredIndices.push(idx);
+        else if (mode === 'primary' && r.is_primary_in_cluster !== false) filteredIndices.push(idx);
+        else if (mode === 'pending' && ['unverified', 'pseudo_label_unverified'].includes(r.annotation_status)) filteredIndices.push(idx);
+        else if (mode === r.annotation_status || mode === r.proposed_split) filteredIndices.push(idx);
+      });
+      viewPos = 0;
+      rebuildJumpMenu();
+      renderCurrent();
+    }
+
+    function rebuildJumpMenu() {
+      const sel = document.getElementById('jumpSelect');
+      sel.innerHTML = '';
+      filteredIndices.forEach((recIdx, i) => {
+        const r = allRecords[recIdx];
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = `${i + 1}. ${r.image_id || r.document_id} [${r.annotation_status}]`;
+        sel.appendChild(opt);
+      });
+      sel.value = String(viewPos);
+    }
+
+    function jumpToSelected() {
+      persistCurrentToMemory();
+      viewPos = Number(document.getElementById('jumpSelect').value || 0);
+      renderCurrent();
+    }
+
+    function currentRecord() {
+      if (!filteredIndices.length) return null;
+      return allRecords[filteredIndices[viewPos]];
+    }
+
+    function persistCurrentToMemory() {
+      const rec = currentRecord();
       if (!rec) return;
       rec.language = document.getElementById('langField').value;
       rec.script = document.getElementById('scriptField').value;
+      rec.text_style = document.getElementById('styleField').value;
       rec.transcription = document.getElementById('transField').value;
       rec.annotation_status = document.getElementById('statusField').value;
+      rec.review_status = document.getElementById('reviewField').value;
       rec.annotator_id = document.getElementById('annotatorField').value.trim();
       rec.annotator_notes = document.getElementById('notesField').value.trim();
-      rec.unreadable_segments_present = rec.transcription.includes('[UNREADABLE]');
+      rec.unreadable_segments_present = /\\[illegible\\]|\\[UNREADABLE\\]/i.test(rec.transcription);
+
+      // Persist line rows
+      const lineCards = document.querySelectorAll('#linesContainer .line-card');
+      rec.line_transcriptions = Array.from(lineCards).map((card, i) => {
+        const txt = card.querySelector('.ln-txt').value;
+        const st = card.querySelector('.ln-style').value;
+        return { line_no: i + 1, text: txt, text_style: st, is_illegible: /\\[illegible\\]/i.test(txt) };
+      }).filter(l => l.text.trim().length > 0);
     }
 
-    function render() {
-      const verified = records.filter(r => r.annotation_status === 'verified').length;
-      document.getElementById('counterBadge').textContent = records.length
-        ? `Record ${current + 1}/${records.length} | Verified: ${verified}`
-        : 'Load annotations_template.json to start';
+    function renderLineRows(rec) {
+      const container = document.getElementById('linesContainer');
+      container.innerHTML = '';
+      const lines = rec.line_transcriptions || [];
+      document.getElementById('lineCount').textContent = lines.length;
+      lines.forEach((ln, idx) => {
+        const div = document.createElement('div');
+        div.className = 'line-card';
+        div.innerHTML = `<input class="ln-txt" placeholder="Line ${idx + 1}" />
+          <select class="ln-style">
+            <option value="handwritten">Handwritten</option>
+            <option value="printed">Printed</option>
+            <option value="mixed">Mixed</option>
+          </select>
+          <button type="button" onclick="this.parentElement.remove(); markDirty();">✕</button>`;
+        div.querySelector('.ln-txt').value = ln.text || '';
+        div.querySelector('.ln-style').value = ln.text_style || 'handwritten';
+        div.querySelector('.ln-txt').addEventListener('input', markDirty);
+        div.querySelector('.ln-style').addEventListener('change', markDirty);
+        container.appendChild(div);
+      });
+    }
 
-      const rec = records[current];
-      if (!rec) return;
+    function addLineRow(text = '', style = 'handwritten') {
+      persistCurrentToMemory();
+      const rec = currentRecord(); if (!rec) return;
+      rec.line_transcriptions = rec.line_transcriptions || [];
+      rec.line_transcriptions.push({ line_no: rec.line_transcriptions.length + 1, text, text_style: style, is_illegible: false });
+      renderLineRows(rec);
+      markDirty();
+    }
 
-      document.getElementById('recordMeta').textContent =
-        `ID: ${rec.document_id} | Cluster: ${rec.duplicate_cluster_id} | Split: ${rec.proposed_split} | Raw: ${rec.image_path}`;
+    function syncLinesFromFull() {
+      const rec = currentRecord(); if (!rec) return;
+      const lines = document.getElementById('transField').value.split(/\\r?\\n/).map(s => s.trim()).filter(Boolean);
+      const style = document.getElementById('styleField').value || 'handwritten';
+      rec.line_transcriptions = lines.map((text, i) => ({ line_no: i + 1, text, text_style: style, is_illegible: /\\[illegible\\]/i.test(text) }));
+      renderLineRows(rec);
+      markDirty();
+    }
+
+    function renderCurrent() {
+      const verified = allRecords.filter(r => r.annotation_status === 'verified').length;
+      document.getElementById('counterBadge').textContent = `Verified: ${verified} / ${allRecords.length}`;
+      const rec = currentRecord();
+      if (!rec) {
+        document.getElementById('recordMeta').textContent = 'No matching images in current filter.';
+        document.getElementById('previewImg').style.display = 'none';
+        document.getElementById('noImgMsg').style.display = 'block';
+        return;
+      }
+      document.getElementById('jumpSelect').value = String(viewPos);
+      document.getElementById('recordMeta').innerHTML =
+        `<strong>${rec.image_id}</strong> &bull; Doc: <code>${rec.document_id}</code> &bull; Cluster: <code>${rec.duplicate_cluster_id}</code> &bull; Split: <strong>${rec.proposed_split}</strong> &bull; File: <code>${rec.image_path}</code>`;
+      document.getElementById('dupWarning').textContent =
+        rec.is_primary_in_cluster === false ? `Exact/Near duplicate in cluster ${rec.duplicate_cluster_id}` : '';
       document.getElementById('langField').value = rec.language || 'en';
       document.getElementById('scriptField').value = rec.script || 'Latin';
+      document.getElementById('styleField').value = rec.text_style || 'handwritten';
       document.getElementById('draftField').value = rec.draft_ocr_text || '';
       document.getElementById('transField').value = rec.transcription || '';
       document.getElementById('statusField').value = rec.annotation_status || 'unverified';
+      document.getElementById('reviewField').value = rec.review_status || 'pending';
       document.getElementById('annotatorField').value = rec.annotator_id || '';
       document.getElementById('notesField').value = rec.annotator_notes || '';
+      renderLineRows(rec);
 
-      const baseName = (rec.processed_image_path || rec.image_path || '').split('/').pop();
-      const url = imageMap.get(baseName);
-      const imgEl = document.getElementById('previewImg');
+      const procName = (rec.processed_image_path || '').split('/').pop();
+      const rawName = (rec.image_path || '').split('/').pop();
+      const img = document.getElementById('previewImg');
       const noImg = document.getElementById('noImgMsg');
-      if (url) {
-        imgEl.src = url;
-        imgEl.style.display = 'block';
+
+      const blobUrl = localImgMap.get(procName) || localImgMap.get(rawName);
+      if (blobUrl) {
+        img.onload = () => resetView();
+        img.src = blobUrl;
+        img.style.display = 'block';
+        noImg.style.display = 'none';
+      } else if (serverConnected) {
+        img.onload = () => resetView();
+        img.src = `/api/image/${encodeURIComponent(procName)}`;
+        img.style.display = 'block';
         noImg.style.display = 'none';
       } else {
-        imgEl.style.display = 'none';
+        img.style.display = 'none';
         noImg.style.display = 'block';
       }
     }
 
     function step(delta) {
-      if (!records.length) return;
-      persistCurrent();
-      current = Math.max(0, Math.min(records.length - 1, current + delta));
-      render();
+      if (!filteredIndices.length) return;
+      persistCurrentToMemory();
+      viewPos = Math.max(0, Math.min(filteredIndices.length - 1, viewPos + delta));
+      renderCurrent();
     }
 
-    function markStatus(st) {
-      if (!records.length) return;
-      document.getElementById('statusField').value = st;
-      persistCurrent();
-      step(1);
+    function quickSet(status, review, advance) {
+      if (!filteredIndices.length) return;
+      if (status === 'verified' && !document.getElementById('transField').value.trim()) {
+        alert('Quality Check: Cannot mark Verified with an empty transcription. Enter verified text or [illegible], or Reject Image.');
+        return;
+      }
+      document.getElementById('statusField').value = status;
+      document.getElementById('reviewField').value = review;
+      persistCurrentToMemory();
+      saveProgress();
+      if (advance) step(1); else renderCurrent();
     }
 
     function insertToken(tok) {
       const ta = document.getElementById('transField');
       const start = ta.selectionStart ?? ta.value.length;
       ta.value = ta.value.slice(0, start) + tok + ta.value.slice(ta.selectionEnd ?? start);
+      markDirty();
     }
 
-    function downloadFile(content, name, mime) {
+    async function saveProgress() {
+      persistCurrentToMemory();
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(allRecords)); } catch {}
+      if (serverConnected) {
+        const res = await fetch('/api/save', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(allRecords)
+        });
+        if (res.ok) { markClean('Saved to annotations_verified.json'); rebuildJumpMenu(); return; }
+      }
+      markClean('Saved Draft in Browser Storage');
+      rebuildJumpMenu();
+    }
+
+    function restoreFromStorage() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (!saved) { alert('No browser draft found yet.'); return; }
+      loadRecords(JSON.parse(saved));
+    }
+
+    function validateBeforeExport() {
+      persistCurrentToMemory();
+      const errors = [];
+      const seenIds = new Set();
+      const clusterSplits = new Map();
+      const validLangs = new Set(['en', 'bn', 'mixed', 'unknown']);
+
+      allRecords.forEach((r) => {
+        if (!r.image_id || !r.document_id) errors.push(`Missing ID on entry ${r.image_path}`);
+        if (seenIds.has(r.image_id)) errors.push(`Duplicate image_id: ${r.image_id}`);
+        seenIds.add(r.image_id);
+        if (!validLangs.has(r.language)) errors.push(`Invalid language "${r.language}" on ${r.image_id}`);
+        const cid = r.duplicate_cluster_id || r.document_id;
+        if (clusterSplits.has(cid) && clusterSplits.get(cid) !== r.proposed_split) {
+          errors.push(`Cluster ${cid} split leakage across train/val/test!`);
+        }
+        clusterSplits.set(cid, r.proposed_split);
+        if (r.annotation_status === 'verified' && !(r.transcription || '').trim()) {
+          errors.push(`Verified record ${r.image_id} has empty transcription`);
+        }
+      });
+
+      const qcBox = document.getElementById('qcBox');
+      if (errors.length) {
+        qcBox.className = 'qc-box qc-err';
+        qcBox.innerHTML = `<strong>QC Errors (${errors.length}):</strong> ` + errors.slice(0, 6).join(' | ');
+        return false;
+      }
+      const verified = allRecords.filter(r => r.annotation_status === 'verified').length;
+      qcBox.className = 'qc-box qc-ok';
+      qcBox.textContent = `QC Validation Passed (${allRecords.length} records checked, ${verified} verified).`;
+      return true;
+    }
+
+    function runQcCheck() { validateBeforeExport(); }
+
+    function triggerDownload(content, filename, mime) {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([content], { type: mime }));
-      a.download = name;
+      a.download = filename;
       a.click();
     }
 
     function exportJson() {
-      persistCurrent();
-      downloadFile(JSON.stringify(records, null, 2), 'annotations_verified.json', 'application/json');
+      if (!validateBeforeExport()) return;
+      saveProgress();
+      triggerDownload(JSON.stringify(allRecords, null, 2), 'annotations_verified.json', 'application/json;charset=utf-8');
     }
 
     function exportCsv() {
-      persistCurrent();
-      const cols = ['document_id','image_path','duplicate_cluster_id','proposed_split','language','script','transcription','annotation_status','unreadable_segments_present','annotator_id','annotator_notes','source_dataset'];
+      if (!validateBeforeExport()) return;
+      const cols = ['image_id','image_path','processed_image_path','document_id','duplicate_cluster_id','proposed_split','language','script','text_style','transcription','annotation_status','review_status','unreadable_segments_present','annotator_id','annotator_notes','source_dataset'];
       const esc = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-      const lines = [cols.join(','), ...records.map(r => cols.map(c => esc(r[c])).join(','))];
-      downloadFile(lines.join('\\n'), 'annotations_verified.csv', 'text/csv');
+      const lines = [cols.join(','), ...allRecords.map(r => cols.map(c => esc(r[c])).join(','))];
+      // UTF-8 BOM preserves Bengali characters in Excel cleanly
+      triggerDownload('\uFEFF' + lines.join('\\n'), 'annotations_verified.csv', 'text/csv;charset=utf-8');
     }
+
+    // Detect optional loopback Python annotate_server cleanly (zero external calls)
+    (async () => {
+      if (window.location.protocol.startsWith('http') && ['127.0.0.1', 'localhost'].includes(window.location.hostname)) {
+        try {
+          const resp = await fetch('/api/records');
+          if (resp.ok) {
+            serverConnected = true;
+            document.getElementById('modeBadge').textContent = 'Local Loopback Save Ready';
+            document.getElementById('modeBadge').style.background = '#2D6A4F';
+            loadRecords(await resp.json());
+          }
+        } catch {}
+      }
+    })();
   </script>
 </body>
 </html>
@@ -290,12 +633,23 @@ def build_annotator_html() -> str:
 def generate_annotation_artifacts(
     pseudo_label_limit: int = 0,
     model_name: str = "microsoft/trocr-small-handwritten",
+    preserve_existing_drafts: bool = True,
 ) -> dict[str, Any]:
     if not MANIFEST_PATH.exists():
         raise FileNotFoundError(f"Prepared manifest missing: {MANIFEST_PATH}. Run prepare_dataset.py first.")
 
     manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
     ANNOTATIONS_DIR.mkdir(parents=True, exist_ok=True)
+
+    existing_by_doc: dict[str, dict[str, Any]] = {}
+    template_json_path = ANNOTATIONS_DIR / "annotations_template.json"
+    if preserve_existing_drafts and template_json_path.exists():
+        try:
+            for item in json.loads(template_json_path.read_text(encoding="utf-8")):
+                if item.get("document_id"):
+                    existing_by_doc[item["document_id"]] = item
+        except Exception:
+            existing_by_doc = {}
 
     pipeline: PrescriptionOcrPipeline | None = None
     if pseudo_label_limit > 0:
@@ -304,13 +658,16 @@ def generate_annotation_artifacts(
     annotation_rows: list[dict[str, Any]] = []
     pseudo_labeled_count = 0
 
-    for idx, rec in enumerate(manifest.get("records", [])):
-        draft_text = ""
-        draft_conf = 0.0
-        status = "unverified"
-        note = "Ground-truth human transcription required before training."
+    for idx, rec in enumerate(manifest.get("records", []), start=1):
+        prev = existing_by_doc.get(rec["document_id"], {})
+        draft_text = prev.get("draft_ocr_text", "")
+        draft_conf = prev.get("draft_ocr_confidence", 0.0)
+        status = prev.get("annotation_status", "unverified")
+        note = prev.get("annotator_notes", "Ground-truth human transcription required before training.")
 
-        if pipeline is not None and pseudo_labeled_count < pseudo_label_limit and rec.get("is_primary_in_cluster", True):
+        if draft_text and status == "pseudo_label_unverified":
+            pseudo_labeled_count += 1
+        elif pipeline is not None and pseudo_labeled_count < pseudo_label_limit and rec.get("is_primary_in_cluster", True) and not draft_text:
             img_path = REPO_ROOT / rec["processed_image_path"]
             res = pipeline.recognize_prescription(img_path, max_lines=10)
             draft_text = res.get("raw_text", "")
@@ -320,19 +677,24 @@ def generate_annotation_artifacts(
             pseudo_labeled_count += 1
 
         row = {
-            "document_id": rec["document_id"],
+            "image_id": f"img_{idx:03d}",
             "image_path": rec["raw_image_path"],
             "processed_image_path": rec["processed_image_path"],
+            "document_id": rec["document_id"],
             "duplicate_cluster_id": rec["duplicate_cluster_id"],
+            "is_primary_in_cluster": bool(rec.get("is_primary_in_cluster", True)),
             "proposed_split": rec["proposed_split"],
-            "language": "en",
-            "script": "Latin",
-            "transcription": "",
+            "language": prev.get("language", "en"),
+            "script": prev.get("script", "Latin"),
+            "text_style": prev.get("text_style", "handwritten"),
+            "transcription": prev.get("transcription", ""),
+            "line_transcriptions": prev.get("line_transcriptions", []),
             "draft_ocr_text": draft_text,
             "draft_ocr_confidence": draft_conf,
-            "annotation_status": status,
-            "unreadable_segments_present": False,
-            "annotator_id": "",
+            "annotation_status": status if prev.get("annotation_status") in ANNOTATION_SCHEMA["allowed_annotation_statuses"] else "unverified",
+            "review_status": prev.get("review_status", "pending"),
+            "unreadable_segments_present": bool(prev.get("unreadable_segments_present", False)),
+            "annotator_id": prev.get("annotator_id", ""),
             "annotator_notes": note,
             "source_dataset": rec["source_dataset"],
         }
@@ -341,26 +703,27 @@ def generate_annotation_artifacts(
     (ANNOTATIONS_DIR / "annotation_schema.json").write_text(
         json.dumps(ANNOTATION_SCHEMA, indent=2), encoding="utf-8"
     )
-    (ANNOTATIONS_DIR / "annotations_template.json").write_text(
-        json.dumps(annotation_rows, indent=2), encoding="utf-8"
+    template_json_path.write_text(
+        json.dumps(annotation_rows, indent=2, ensure_ascii=False), encoding="utf-8"
     )
 
-    csv_fields = list(annotation_rows[0].keys()) if annotation_rows else ANNOTATION_SCHEMA["required_fields"]
-    with (ANNOTATIONS_DIR / "annotations_template.csv").open("w", newline="", encoding="utf-8") as f:
+    csv_fields = [k for k in annotation_rows[0].keys() if k != "line_transcriptions"] if annotation_rows else ANNOTATION_SCHEMA["required_fields"]
+    with (ANNOTATIONS_DIR / "annotations_template.csv").open("w", newline="", encoding="utf-8-sig") as f:
         writer = csv.DictWriter(f, fieldnames=csv_fields)
         writer.writeheader()
         for r in annotation_rows:
-            writer.writerow(r)
+            writer.writerow({k: r[k] for k in csv_fields})
 
     (ANNOTATIONS_DIR / "annotator.html").write_text(build_annotator_html(), encoding="utf-8")
 
+    verified_count = sum(1 for r in annotation_rows if r["annotation_status"] == "verified" and r["transcription"].strip())
     return {
         "total_annotation_records": len(annotation_rows),
         "pseudo_labeled_drafts": pseudo_labeled_count,
-        "verified_pairs": 0,
-        "ready_for_supervised_training": False,
-        "recommended_min_verified_documents": 80,
-        "recommended_target_verified_documents": manifest.get("unique_duplicate_clusters", 124),
+        "verified_pairs": verified_count,
+        "ready_for_supervised_training": verified_count >= 30,
+        "recommended_min_verified_documents": 30,
+        "recommended_target_verified_documents": manifest.get("unique_duplicate_clusters", 121),
         "files_written": [
             "ml/ocr/data/annotations/annotation_schema.json",
             "ml/ocr/data/annotations/annotations_template.json",
@@ -372,15 +735,17 @@ def generate_annotation_artifacts(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Prepare annotation templates & optional unverified pseudo-labels.")
-    parser.add_argument("--pseudo-label-limit", type=int, default=0, help="Number of primary cluster images to pseudo-label with pretrained TrOCR.")
-    parser.add_argument("--model", type=str, default="microsoft/trocr-small-handwritten", help="Pretrained HuggingFace TrOCR checkpoint for drafts.")
+    parser.add_argument("--pseudo-label-limit", type=int, default=0)
+    parser.add_argument("--model", type=str, default="microsoft/trocr-small-handwritten")
+    parser.add_argument("--no-preserve-drafts", action="store_true")
     args = parser.parse_args()
 
     result = generate_annotation_artifacts(
         pseudo_label_limit=args.pseudo_label_limit,
         model_name=args.model,
+        preserve_existing_drafts=not args.no_preserve_drafts,
     )
-    print(json.dumps(result, indent=2))
+    print(json.dumps(result, indent=2, ensure_ascii=False))
     return 0
 
 

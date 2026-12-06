@@ -17,6 +17,7 @@ from PIL import Image, ImageDraw
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT))
 
+from ml.ocr.inference.onnx_runner import OnnxTrOCRRunner  # noqa: E402
 from ml.ocr.inference.pipeline import (  # noqa: E402
     LOW_CONFIDENCE_BANNER,
     assess_prescription_quality,
@@ -26,9 +27,10 @@ from ml.ocr.inference.pipeline import (  # noqa: E402
     segment_text_lines,
 )
 from ml.ocr.scripts.build_lexicon import clean_drug_name  # noqa: E402
-from ml.ocr.scripts.evaluate import compute_cer, compute_wer, evaluate_predictions  # noqa: E402
+from ml.ocr.scripts.evaluate import compute_cer, compute_wer, evaluate_predictions, inspect_runtime_hardware  # noqa: E402
 from ml.ocr.scripts.prepare_dataset import assign_grouped_splits  # noqa: E402
-from ml.ocr.scripts.train import load_verified_records, train_trocr  # noqa: E402
+from ml.ocr.scripts.train import check_overfitting_signal, load_verified_records, train_trocr  # noqa: E402
+from ml.ocr.scripts.validate_annotations import validate_annotations_file  # noqa: E402
 
 
 class TestPrescriptionOcrPipeline(unittest.TestCase):
@@ -149,6 +151,149 @@ class TestPrescriptionOcrPipeline(unittest.TestCase):
             )
             self.assertEqual(load_optional_lexicon_safe(lex_path), [])
         self.assertIn("Unable to confidently recognize", LOW_CONFIDENCE_BANNER)
+
+    def test_07_validate_annotations_catches_qc_errors(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bad_path = Path(tmp) / "bad_annotations.json"
+            bad_path.write_text(
+                json.dumps([
+                    {
+                        "image_id": "img_1",
+                        "document_id": "rx_001",
+                        "duplicate_cluster_id": "c1",
+                        "proposed_split": "train",
+                        "image_path": "ml/ocr/data/processed/normalized_images/does_not_exist.png",
+                        "language": "invalid_lang",
+                        "script": "BadScript",
+                        "text_style": "handwritten",
+                        "annotation_status": "verified",
+                        "review_status": "rejected",
+                        "transcription": "",
+                    },
+                    {
+                        "image_id": "img_1",
+                        "document_id": "rx_001",
+                        "duplicate_cluster_id": "c1",
+                        "proposed_split": "test",
+                        "image_path": "ml/ocr/data/processed/normalized_images/does_not_exist.png",
+                        "language": "en",
+                        "script": "Latin",
+                        "text_style": "handwritten",
+                        "annotation_status": "verified",
+                        "review_status": "approved",
+                        "transcription": "Tab Paracetamol 500mg",
+                    },
+                ]),
+                encoding="utf-8",
+            )
+            qc = validate_annotations_file(bad_path, min_verified_required=1, verify_images_on_disk=True)
+            rules = {e["rule"] for e in qc["errors"]}
+            self.assertIn("duplicate_image_id", rules)
+            self.assertIn("duplicate_document_id", rules)
+            self.assertIn("invalid_language", rules)
+            self.assertIn("invalid_script", rules)
+            self.assertIn("missing_image_file", rules)
+            self.assertIn("empty_transcription_verified", rules)
+            self.assertIn("split_overlap_leakage", rules)
+            self.assertFalse(qc["ready_for_supervised_training"])
+
+    def test_08_validate_annotations_preserves_bangla_utf8_and_illegible(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            img_a = tmp_dir / "rx_a.png"
+            img_b = tmp_dir / "rx_b.png"
+            for im_p in (img_a, img_b):
+                Image.new("RGB", (128, 64), (255, 255, 255)).save(im_p)
+
+            ann_path = tmp_dir / "utf8_annotations.json"
+            sample_bangla = "ট্যাব নাপা ৫০০মিগ্রা ১+০+১ [illegible]"
+            ann_path.write_text(
+                json.dumps(
+                    [
+                        {
+                            "image_id": "rx_a",
+                            "document_id": "rx_a",
+                            "duplicate_cluster_id": "c_a",
+                            "proposed_split": "train",
+                            "image_path": str(img_a),
+                            "language": "bn",
+                            "script": "Bengali",
+                            "text_style": "handwritten",
+                            "annotation_status": "verified",
+                            "review_status": "approved",
+                            "transcription": sample_bangla,
+                        },
+                        {
+                            "image_id": "rx_b",
+                            "document_id": "rx_b",
+                            "duplicate_cluster_id": "c_b",
+                            "proposed_split": "val",
+                            "image_path": str(img_b),
+                            "language": "mixed",
+                            "script": "Mixed",
+                            "text_style": "printed",
+                            "annotation_status": "verified",
+                            "review_status": "approved",
+                            "transcription": "Rx Tab Napa 500mg প্রতিদিন [illegible]",
+                        },
+                    ],
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+            qc = validate_annotations_file(ann_path, min_verified_required=2, verify_images_on_disk=True)
+            self.assertEqual(qc["qc_error_count"], 0)
+            self.assertTrue(qc["ready_for_supervised_training"])
+            self.assertEqual(qc["verified_records"][0]["transcription"], sample_bangla)
+            self.assertIn("[illegible]", qc["verified_records"][0]["transcription"])
+
+    def test_09_check_overfitting_signal_detects_divergence_and_gap(self) -> None:
+        healthy = [
+            {"epoch": 1, "train_loss": 2.4, "val_loss": 2.2},
+            {"epoch": 2, "train_loss": 1.6, "val_loss": 1.7},
+            {"epoch": 3, "train_loss": 1.1, "val_loss": 1.25},
+        ]
+        self.assertFalse(check_overfitting_signal(healthy)["overfitting_detected"])
+
+        diverging = [
+            {"epoch": 1, "train_loss": 1.5, "val_loss": 1.4},
+            {"epoch": 2, "train_loss": 0.9, "val_loss": 1.6},
+            {"epoch": 3, "train_loss": 0.4, "val_loss": 1.9},
+        ]
+        sig = check_overfitting_signal(diverging)
+        self.assertTrue(sig["overfitting_detected"])
+        self.assertTrue(sig["consecutive_val_loss_rise"])
+
+    def test_10_onnx_full_encoder_decoder_runner_end_to_end(self) -> None:
+        enc_path = REPO_ROOT / "ml" / "ocr" / "models" / "trocr_encoder.onnx"
+        dec_path = REPO_ROOT / "ml" / "ocr" / "models" / "trocr_decoder.onnx"
+        if not (enc_path.is_file() and dec_path.is_file()):
+            self.skipTest("Exported ONNX encoder/decoder artifacts not present in ml/ocr/models/")
+
+        runner = OnnxTrOCRRunner(enc_path, dec_path, "microsoft/trocr-small-handwritten")
+        sample = Image.new("RGB", (320, 80), (255, 255, 255))
+        draw = ImageDraw.Draw(sample)
+        draw.text((20, 25), "Rx Tab Napa 500mg", fill=(10, 10, 10))
+        out = runner.recognize(sample, max_new_tokens=16)
+        self.assertIn("text", out)
+        self.assertGreaterEqual(out["token_count"], 1)
+        self.assertGreater(out["latency_ms"], 0.0)
+
+    def test_11_evaluate_reports_small_sample_warning_and_hardware(self) -> None:
+        hw = inspect_runtime_hardware()
+        self.assertIn("python_version", hw)
+        self.assertIn("device_name", hw)
+
+        small = evaluate_predictions([
+            {"document_id": "d1", "ground_truth": "Tab Napa 500mg", "prediction": "Tab Napa 500mg"}
+        ])
+        self.assertIsNotNone(small["small_sample_warning"])
+
+        adequate = evaluate_predictions([
+            {"document_id": f"d{i}", "ground_truth": "Tab Napa 500mg", "prediction": "Tab Napa 500mg"}
+            for i in range(30)
+        ])
+        self.assertIsNone(adequate["small_sample_warning"])
 
 
 if __name__ == "__main__":

@@ -23,6 +23,8 @@ import argparse
 import io
 import json
 import math
+import os
+import platform
 import random
 import sys
 import time
@@ -30,6 +32,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import jiwer
 import numpy as np
 from PIL import Image, ImageEnhance, ImageFilter
 
@@ -102,9 +105,10 @@ def load_verified_records(annotations_path: Path) -> tuple[list[dict[str, Any]],
 
     for row in raw_rows:
         st = row.get("annotation_status", "unverified")
+        rev = row.get("review_status", "pending")
         status_counts[st] = status_counts.get(st, 0) + 1
         text = str(row.get("transcription") or "").strip()
-        if st == "verified" and text:
+        if st == "verified" and rev != "rejected" and text:
             verified.append(row)
 
     # Leakage verification across grouped clusters
@@ -176,6 +180,70 @@ def build_torch_datasets(verified_rows: list[dict[str, Any]], processor: Any, se
     return PrescriptionLineDataset(train_rows, augment=True), PrescriptionLineDataset(val_rows, augment=False)
 
 
+def inspect_hardware_profile() -> dict[str, Any]:
+    import torch  # noqa: WPS433
+
+    cuda = torch.cuda.is_available()
+    return {
+        "python_version": platform.python_version(),
+        "torch_version": torch.__version__,
+        "cuda_available": cuda,
+        "device_name": torch.cuda.get_device_name(0) if cuda else f"CPU ({os.cpu_count()} logical cores)",
+        "cpu_count": os.cpu_count(),
+    }
+
+
+def evaluate_validation_split(model: Any, val_loader: Any, processor: Any, device: Any) -> dict[str, float]:
+    import torch  # noqa: WPS433
+
+    model.eval()
+    val_losses: list[float] = []
+    refs: list[str] = []
+    hyps: list[str] = []
+
+    with torch.no_grad():
+        for batch in val_loader:
+            pixel_values = batch["pixel_values"].to(device)
+            labels = batch["labels"].to(device)
+            outputs = model(pixel_values=pixel_values, labels=labels)
+            val_losses.append(float(outputs.loss.item()))
+
+            gen_ids = model.generate(pixel_values, max_new_tokens=64)
+            decoded = processor.batch_decode(gen_ids, skip_special_tokens=True)
+
+            pad_id = processor.tokenizer.pad_token_id
+            for lbl_row, hyp in zip(batch["labels"], decoded):
+                clean_lbl = lbl_row.clone()
+                clean_lbl[clean_lbl == -100] = pad_id
+                ref_text = " ".join(processor.tokenizer.decode(clean_lbl, skip_special_tokens=True).split())
+                hyp_text = " ".join((hyp or "").split())
+                if ref_text:
+                    refs.append(ref_text)
+                    hyps.append(hyp_text)
+
+    avg_loss = float(np.mean(val_losses)) if val_losses else math.nan
+    val_cer = float(jiwer.cer(refs, hyps)) if refs else 1.0
+    val_wer = float(jiwer.wer(refs, hyps)) if refs else 1.0
+    return {
+        "val_loss": round(avg_loss, 5),
+        "val_cer": round(val_cer, 4),
+        "val_wer": round(val_wer, 4),
+    }
+
+
+def check_overfitting_signal(history: list[dict[str, Any]], gap_threshold: float = 0.65) -> dict[str, Any]:
+    if not history:
+        return {"overfitting_detected": False, "generalization_gap": 0.0}
+    last = history[-1]
+    gap = round(float(last.get("val_loss", 0.0) - last.get("train_loss", 0.0)), 4)
+    diverging = len(history) >= 3 and (history[-1]["val_loss"] > history[-2]["val_loss"] > history[-3]["val_loss"]) and (history[-1]["train_loss"] < history[-3]["train_loss"])
+    return {
+        "overfitting_detected": bool(gap > gap_threshold or diverging),
+        "generalization_gap": gap,
+        "consecutive_val_loss_rise": diverging,
+    }
+
+
 def train_trocr(
     annotations_path: Path,
     model_name: str,
@@ -184,12 +252,15 @@ def train_trocr(
     batch_size: int = 4,
     lr: float = 3e-5,
     min_verified_required: int = 30,
+    patience: int = 3,
     seed: int = 42,
 ) -> dict[str, Any]:
+    hardware = inspect_hardware_profile()
     verified_rows, summary = load_verified_records(annotations_path)
     if len(verified_rows) < min_verified_required:
         return {
             "status": "blocked_insufficient_verified_data",
+            "hardware": hardware,
             "verified_count": len(verified_rows),
             "min_verified_required": min_verified_required,
             "summary": summary,
@@ -204,7 +275,11 @@ def train_trocr(
     from torch.utils.data import DataLoader  # noqa: WPS433
     from transformers import TrOCRProcessor, VisionEncoderDecoderModel, get_cosine_schedule_with_warmup  # noqa: WPS433
 
+    random.seed(seed)
+    np.random.seed(seed)
     torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     processor = TrOCRProcessor.from_pretrained(model_name)
@@ -221,12 +296,18 @@ def train_trocr(
     train_loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True)
     val_loader = DataLoader(val_ds, batch_size=batch_size, shuffle=False)
 
+    # Pretrained Epoch-0 baseline metrics strictly on validation set (never test set!)
+    baseline_val = evaluate_validation_split(model, val_loader, processor, device)
+
     optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=0.01)
     total_steps = max(1, len(train_loader) * epochs)
     scheduler = get_cosine_schedule_with_warmup(optimizer, num_warmup_steps=max(1, total_steps // 10), num_training_steps=total_steps)
 
     output_dir.mkdir(parents=True, exist_ok=True)
-    best_val_loss = math.inf
+    best_val_cer = baseline_val["val_cer"]
+    best_val_loss = baseline_val["val_loss"]
+    best_epoch = 0
+    no_improve_epochs = 0
     history: list[dict[str, Any]] = []
     t_start = time.perf_counter()
 
@@ -245,37 +326,51 @@ def train_trocr(
             scheduler.step()
             train_losses.append(float(loss.item()))
 
-        model.eval()
-        val_losses: list[float] = []
-        with torch.no_grad():
-            for batch in val_loader:
-                pixel_values = batch["pixel_values"].to(device)
-                labels = batch["labels"].to(device)
-                outputs = model(pixel_values=pixel_values, labels=labels)
-                val_losses.append(float(outputs.loss.item()))
-
+        val_metrics = evaluate_validation_split(model, val_loader, processor, device)
         avg_train = float(np.mean(train_losses)) if train_losses else math.nan
-        avg_val = float(np.mean(val_losses)) if val_losses else math.nan
-        epoch_log = {"epoch": epoch, "train_loss": round(avg_train, 5), "val_loss": round(avg_val, 5)}
+        epoch_log = {
+            "epoch": epoch,
+            "train_loss": round(avg_train, 5),
+            **val_metrics,
+        }
         history.append(epoch_log)
 
-        if avg_val < best_val_loss:
-            best_val_loss = avg_val
+        improved = (val_metrics["val_cer"] < best_val_cer - 1e-4) or (
+            abs(val_metrics["val_cer"] - best_val_cer) <= 1e-4 and val_metrics["val_loss"] < best_val_loss
+        )
+        if improved:
+            best_val_cer = val_metrics["val_cer"]
+            best_val_loss = val_metrics["val_loss"]
+            best_epoch = epoch
+            no_improve_epochs = 0
             best_dir = output_dir / "best"
             model.save_pretrained(best_dir)
             processor.save_pretrained(best_dir)
+        else:
+            no_improve_epochs += 1
+            if no_improve_epochs >= patience:
+                break
 
+    overfit_info = check_overfitting_signal(history)
     duration_s = round(time.perf_counter() - t_start, 2)
     run_report = {
         "status": "completed",
         "model_base": model_name,
+        "hardware": hardware,
         "device": str(device),
-        "epochs": epochs,
+        "seed": seed,
+        "epochs_completed": len(history),
+        "early_stopping_patience": patience,
+        "stopped_early": no_improve_epochs >= patience,
         "batch_size": batch_size,
         "learning_rate": lr,
         "real_train_samples": len(train_ds),
         "real_val_samples": len(val_ds),
+        "epoch_0_pretrained_val_baseline": baseline_val,
+        "best_epoch": best_epoch,
+        "best_val_cer": round(best_val_cer, 4),
         "best_val_loss": round(best_val_loss, 5),
+        "overfitting_diagnostics": overfit_info,
         "training_duration_sec": duration_s,
         "history": history,
         "best_checkpoint_dir": str(output_dir / "best"),
@@ -293,6 +388,8 @@ def main() -> int:
     parser.add_argument("--batch-size", type=int, default=4)
     parser.add_argument("--lr", type=float, default=3e-5)
     parser.add_argument("--min-verified", type=int, default=30)
+    parser.add_argument("--patience", type=int, default=3)
+    parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 
     result = train_trocr(
@@ -303,6 +400,8 @@ def main() -> int:
         batch_size=args.batch_size,
         lr=args.lr,
         min_verified_required=args.min_verified,
+        patience=args.patience,
+        seed=args.seed,
     )
     print(json.dumps(result, indent=2))
     return 0 if result["status"] == "completed" else 2

@@ -1,0 +1,35 @@
+{
+  "model": "microsoft/trocr-small-handwritten",
+  "total_parameters": 61596672,
+  "estimated_fp32_size_mb": 234.97,
+  "pytorch_fp32": {
+    "latency_ms": 337.91,
+    "traced_peak_py_mb": 0.15,
+    "decoded_text": "A man in the fifty years were a few"
+  },
+  "pytorch_dynamic_int8": {
+    "latency_ms": 270.52,
+    "decoded_text": "A new relationship for the most successful government",
+    "matches_pytorch_fp32": false
+  },
+  "onnx_full_fp32": {
+    "status": "exported_full_encoder_decoder",
+    "encoder_mb": 83.93,
+    "decoder_mb": 151.44,
+    "total_onnx_fp32_mb": 235.37,
+    "latency_ms": 228.21,
+    "decoded_text": "A man in the fifty years were a few",
+    "matches_pytorch_fp32": true
+  },
+  "onnx_full_int8": {
+    "status": "quantized_full_encoder_decoder_int8",
+    "encoder_int8_mb": 22.06,
+    "decoder_int8_mb": 38.29,
+    "total_onnx_int8_mb": 60.35,
+    "latency_ms": 168.05,
+    "decoded_text": "I want to know they have been interested in the",
+    "matches_pytorch_fp32": false
+  },
+  "browser_wasm_practical": false,
+  "deployment_decision": "Hold from client/Vercel bundle: Full ONNX INT8 (60.35 MB) and FP32 (235.37 MB) exceed practical mobile download/memory budgets and still lack supervised prescription fine-tuning. Keep Tesseract WASM in-browser as default and host verified fine-tuned TrOCR ONNX behind authenticated ml/ocr/inference/server.py."
+}

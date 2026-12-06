@@ -1,0 +1,14 @@
+{
+  "source_annotations": "ml/ocr/data/annotations/annotations_template.json",
+  "ready_for_supervised_training": false,
+  "min_verified_required": 30,
+  "verified_count": 0,
+  "verified_split_counts": {
+    "train": 0,
+    "val": 0,
+    "test": 0
+  },
+  "verified_script_counts": {},
+  "verified_style_counts": {},
+  "records": []
+}

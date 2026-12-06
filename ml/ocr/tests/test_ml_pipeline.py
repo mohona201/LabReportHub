@@ -353,6 +353,95 @@ class TestPrescriptionOcrPipeline(unittest.TestCase):
         self.assertTrue(doc["review_required"])
         self.assertGreaterEqual(len(doc["lines"]), 1)
 
+    def test_14_external_manifests_zero_cross_split_leakage(self) -> None:
+        rx_path = REPO_ROOT / "ml" / "ocr" / "data" / "external" / "manifests" / "rxhandbd_manifest.json"
+        bi_path = REPO_ROOT / "ml" / "ocr" / "data" / "external" / "manifests" / "bilingual_prescriptions_manifest.json"
+        if not (rx_path.is_file() and bi_path.is_file()):
+            self.skipTest("External Mendeley manifests not prepared")
+
+        rx = json.loads(rx_path.read_text(encoding="utf-8"))
+        self.assertEqual(rx["summary"]["sha256_cross_split_overlaps"], 0)
+        self.assertEqual(rx["summary"]["train_val_cluster_overlaps"], 0)
+        self.assertEqual(rx["summary"]["test_count"], 1115)
+
+        by_split_shas = {"train": set(), "val": set(), "test": set()}
+        for r in rx["records"]:
+            by_split_shas[r["split"]].add(r["sha256"])
+        self.assertFalse(by_split_shas["train"] & by_split_shas["val"])
+        self.assertFalse(by_split_shas["train"] & by_split_shas["test"])
+        self.assertFalse(by_split_shas["val"] & by_split_shas["test"])
+
+        bi = json.loads(bi_path.read_text(encoding="utf-8"))
+        self.assertEqual(bi["summary"]["sha256_cross_split_overlaps"], 0)
+        self.assertEqual(bi["summary"]["cluster_cross_split_overlaps"], 0)
+        self.assertGreater(len(bi["summary"]["quarantined_stems"]), 0)
+        # Ensure UTF-8 Bangla descriptions preserve real Unicode characters cleanly
+        has_bangla = any("\u0980" <= ch <= "\u09ff" for r in bi["records"][:25] for ch in r.get("description_bangla", ""))
+        self.assertTrue(has_bangla)
+
+    def test_15_word_preprocess_and_adaptive_detector(self) -> None:
+        from ml.ocr.inference.word_preprocess import (  # noqa: WPS433
+            detect_prescription_word_boxes,
+            normalize_word_for_crnn,
+            normalize_word_for_trocr,
+            segment_line_into_words,
+        )
+
+        blank = Image.new("RGB", (300, 120), (255, 255, 255))
+        norm = normalize_word_for_trocr(blank)
+        self.assertEqual(norm.size, (384, 384))
+        crnn_arr = normalize_word_for_crnn(blank)
+        self.assertEqual(crnn_arr.shape, (1, 64, 256))
+
+        sheet = Image.new("RGB", (800, 600), (255, 255, 255))
+        draw = ImageDraw.Draw(sheet)
+        draw.line([(20, 90), (780, 90)], fill=(40, 40, 40), width=2)
+        draw.text((80, 160), "Dexter 500mg", fill=(20, 20, 20))
+        draw.text((80, 240), "Montair 10mg", fill=(20, 20, 20))
+        boxes = detect_prescription_word_boxes(sheet, max_boxes=20)
+        self.assertGreaterEqual(len(boxes), 2)
+        words = segment_line_into_words(sheet.crop((60, 145, 320, 195)))
+        self.assertGreaterEqual(len(words), 1)
+
+    def test_16_crnn_ctc_vocab_and_onnx_runner(self) -> None:
+        from ml.ocr.inference.crnn_model import CtcVocab  # noqa: WPS433
+        from ml.ocr.inference.onnx_runner import OnnxCrnnRunner  # noqa: WPS433
+
+        vocab = CtcVocab()
+        self.assertEqual(vocab.blank_idx, 0)
+        self.assertEqual(vocab.encode("Napa 500")[:4], [vocab.char_to_idx[c] for c in "Napa"])
+
+        crnn_onnx = REPO_ROOT / "ml" / "ocr" / "models" / "onnx" / "crnn_ctc" / "crnn_ctc.onnx"
+        vocab_json = REPO_ROOT / "ml" / "ocr" / "models" / "onnx" / "crnn_ctc" / "vocab.json"
+        if not (crnn_onnx.is_file() and vocab_json.is_file()):
+            self.skipTest("Trained CRNN ONNX artifacts absent")
+
+        runner = OnnxCrnnRunner(crnn_onnx, vocab_json)
+        sample_img = Image.new("RGB", (240, 80), (255, 255, 255))
+        ImageDraw.Draw(sample_img).text((30, 25), "Dexter", fill=(10, 10, 10))
+        out = runner.recognize(sample_img)
+        self.assertIn("text", out)
+        self.assertIn("latency_ms", out)
+
+    def test_17_finetuned_trocr_onnx_and_server_safety(self) -> None:
+        from ml.ocr.inference.server import get_pipeline, verify_supabase_bearer  # noqa: WPS433
+
+        self.assertIsNone(verify_supabase_bearer(None))
+        self.assertIsNone(verify_supabase_bearer("InvalidToken"))
+
+        enc_path = REPO_ROOT / "ml" / "ocr" / "models" / "onnx" / "trocr" / "encoder_model.onnx"
+        dec_path = REPO_ROOT / "ml" / "ocr" / "models" / "onnx" / "trocr" / "decoder_model.onnx"
+        if not (enc_path.is_file() and dec_path.is_file()):
+            self.skipTest("Fine-tuned TrOCR ONNX artifacts absent")
+
+        runner = OnnxTrOCRRunner(enc_path, dec_path, enc_path.parent, lexicon_terms=["DEXTER", "MONTAIR"])
+        page = Image.new("RGB", (600, 480), (255, 255, 255))
+        ImageDraw.Draw(page).text((80, 140), "Dexter", fill=(15, 15, 15))
+        doc = runner.recognize_prescription(page, max_lines=4, max_new_tokens=16)
+        self.assertTrue(doc["review_required"])
+        self.assertEqual(doc["backend"], "onnxruntime_full_encoder_decoder")
+        self.assertIsNotNone(get_pipeline())
+
 
 if __name__ == "__main__":
     unittest.main()

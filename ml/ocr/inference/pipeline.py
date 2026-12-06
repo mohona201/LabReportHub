@@ -265,10 +265,12 @@ class PrescriptionOcrPipeline:
 
     def recognize_line(self, line_image: Image.Image) -> tuple[str, float]:
         import torch  # noqa: WPS433
+        from ml.ocr.inference.word_preprocess import normalize_word_for_trocr  # noqa: WPS433
 
         self.load()
         assert self._processor is not None and self._model is not None
-        pixel_values = self._processor(images=line_image.convert("RGB"), return_tensors="pt").pixel_values.to(self._device)
+        normalized_crop = normalize_word_for_trocr(line_image)
+        pixel_values = self._processor(images=normalized_crop, return_tensors="pt").pixel_values.to(self._device)
 
         with torch.no_grad():
             outputs = self._model.generate(
@@ -301,11 +303,20 @@ class PrescriptionOcrPipeline:
         return decoded, round(confidence, 4)
 
     def recognize_prescription(self, image_input: str | Path | Image.Image, max_lines: int = 16) -> dict[str, Any]:
+        from ml.ocr.inference.word_preprocess import detect_prescription_word_boxes  # noqa: WPS433
+
         t0 = time.perf_counter()
         rgb = normalize_image_for_ocr(image_input)
         quality = assess_prescription_quality(rgb)
         pre = preprocess_prescription_image(rgb)
         segments = segment_text_lines(pre, max_lines=max_lines)
+        if len(segments) < 3 and max(rgb.size) > 450:
+            word_boxes = detect_prescription_word_boxes(pre, max_boxes=max(max_lines, 32))
+            if len(word_boxes) > len(segments):
+                segments = [
+                    {"line_index": b["word_index"], "bbox": b["bbox"], "image": b["image"]}
+                    for b in word_boxes
+                ]
 
         recognized_lines: list[RecognizedLine] = []
         for seg in segments:

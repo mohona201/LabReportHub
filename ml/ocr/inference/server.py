@@ -22,17 +22,51 @@ from typing import Any
 
 from PIL import Image
 
+from pathlib import Path
+
+from .onnx_runner import OnnxTrOCRRunner
 from .pipeline import PrescriptionOcrPipeline
 
+REPO_ROOT = Path(__file__).resolve().parents[3]
 MAX_PAYLOAD_BYTES = 12 * 1024 * 1024
-_PIPELINE: PrescriptionOcrPipeline | None = None
+_PIPELINE: PrescriptionOcrPipeline | OnnxTrOCRRunner | None = None
 
 
-def get_pipeline() -> PrescriptionOcrPipeline:
+def _load_cc_by_train_lexicon() -> list[str]:
+    lex_path = REPO_ROOT / "ml" / "ocr" / "checkpoints" / "full_page" / "medication_lexicon_train.json"
+    if not lex_path.exists():
+        return []
+    try:
+        data = json.loads(lex_path.read_text(encoding="utf-8"))
+        return [t for t in data.get("terms", []) if isinstance(t, str)]
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def get_pipeline() -> PrescriptionOcrPipeline | OnnxTrOCRRunner:
     global _PIPELINE
     if _PIPELINE is None:
-        model_path = os.environ.get("PRESCRIPTION_OCR_MODEL_PATH", "microsoft/trocr-small-handwritten")
-        _PIPELINE = PrescriptionOcrPipeline(model_name_or_path=model_path)
+        explicit_path = os.environ.get("PRESCRIPTION_OCR_MODEL_PATH")
+        lexicon_terms = _load_cc_by_train_lexicon()
+        if explicit_path:
+            _PIPELINE = PrescriptionOcrPipeline(model_name_or_path=explicit_path, lexicon_terms=lexicon_terms)
+            return _PIPELINE
+
+        onnx_dir = REPO_ROOT / "ml" / "ocr" / "models" / "onnx" / "trocr"
+        enc_onnx = onnx_dir / "encoder_model.onnx"
+        dec_onnx = onnx_dir / "decoder_model.onnx"
+        if enc_onnx.exists() and dec_onnx.exists():
+            _PIPELINE = OnnxTrOCRRunner(
+                encoder_onnx=enc_onnx,
+                decoder_onnx=dec_onnx,
+                processor_dir_or_name=onnx_dir,
+                lexicon_terms=lexicon_terms,
+            )
+            return _PIPELINE
+
+        trained_ckpt = REPO_ROOT / "ml" / "ocr" / "checkpoints" / "word_recognition" / "trocr" / "best"
+        model_path = str(trained_ckpt) if trained_ckpt.exists() else "microsoft/trocr-small-handwritten"
+        _PIPELINE = PrescriptionOcrPipeline(model_name_or_path=model_path, lexicon_terms=lexicon_terms)
     return _PIPELINE
 
 

@@ -11,6 +11,7 @@ import {
   extractPrescriptionMetadata,
   parseHandwrittenPrescription
 } from '../src/services/ocr/prescriptionParser.js';
+import { trySpecializedPrescriptionEndpoint } from '../src/services/ocr/prescriptionOcrService.js';
 import { parseMedicalDocument } from '../src/services/ocr/medicalReportParser.js';
 
 test('Specialized Handwritten Prescription OCR & Safety Unit Tests', async (t) => {
@@ -101,5 +102,10 @@ test('Specialized Handwritten Prescription OCR & Safety Unit Tests', async (t) =
     assert.equal(labParsed.metadataCandidates.reportTitle, 'Complete Blood Count');
     assert.equal(labParsed.resultCandidates[0].parameterName, 'Hemoglobin');
     assert.equal(labParsed.resultCandidates[0].value, '13.8');
+  });
+
+  await t.test('6. Optional specialized OCR endpoint bridge returns null safely when unconfigured or offline without breaking WebAssembly fallback', async () => {
+    assert.equal(await trySpecializedPrescriptionEndpoint(null, {}), null);
+    assert.equal(await trySpecializedPrescriptionEndpoint({ toDataURL: () => 'data:image/png;base64,' }, { specializedServerUrl: 'http://127.0.0.1:8091' }), null);
   });
 });

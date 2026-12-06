@@ -1,0 +1,1338 @@
+{
+  "task_a_rxhandbd": {
+    "test_set_count": 1115,
+    "baseline_trocr_zeroshot": {
+      "overall": {
+        "count": 1115,
+        "cer": 0.6773,
+        "wer": 1.5174,
+        "exact_acc": 0.0861,
+        "ci_acc": 0.1022
+      },
+      "seen_in_train_words": {
+        "count": 561,
+        "cer": 0.6888,
+        "wer": 1.5209,
+        "exact_acc": 0.0909,
+        "ci_acc": 0.1087
+      },
+      "unseen_exact_words": {
+        "count": 554,
+        "cer": 0.6668,
+        "wer": 1.5141,
+        "exact_acc": 0.0812,
+        "ci_acc": 0.0957
+      },
+      "near_dup_filtered": {
+        "count": 1101,
+        "cer": 0.6774,
+        "wer": 1.5152,
+        "exact_acc": 0.0854,
+        "ci_acc": 0.1017
+      },
+      "latency_ms": {
+        "mean": 132.12,
+        "p95": 186.38
+      },
+      "worst_errors_sample": [
+        {
+          "image": "P0013.jpg",
+          "ref": "T-Cef",
+          "pred": "' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' '",
+          "cer": 9.0
+        },
+        {
+          "image": "P0574.jpg",
+          "ref": "Dexnaaf",
+          "pred": "' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' '",
+          "cer": 6.714
+        },
+        {
+          "image": "P0518.jpg",
+          "ref": "Normens",
+          "pred": "Normens . Normen's . Normen's .",
+          "cer": 3.429
+        },
+        {
+          "image": "P1096.jpg",
+          "ref": "Napa",
+          "pred": "National Dx . .",
+          "cer": 3.0
+        },
+        {
+          "image": "P0979.jpg",
+          "ref": "Xinc",
+          "pred": "x . \" \" . C",
+          "cer": 2.75
+        },
+        {
+          "image": "P0021.jpg",
+          "ref": "Napa",
+          "pred": "Graloetonthia",
+          "cer": 2.75
+        },
+        {
+          "image": "P1093.jpg",
+          "ref": "Asynta",
+          "pred": "Algeria . A Syreta .",
+          "cer": 2.667
+        },
+        {
+          "image": "P0801.jpg",
+          "ref": "Barbit",
+          "pred": "waterproofs for a",
+          "cer": 2.5
+        },
+        {
+          "image": "P0424.jpg",
+          "ref": "Atoz",
+          "pred": "# Atoz premium",
+          "cer": 2.5
+        },
+        {
+          "image": "P0069.jpg",
+          "ref": "Sergel",
+          "pred": "\" Nud.it \" I've",
+          "cer": 2.5
+        },
+        {
+          "image": "P0918.jpg",
+          "ref": "Neuro",
+          "pred": "voters . Never",
+          "cer": 2.4
+        },
+        {
+          "image": "P0912.jpg",
+          "ref": "Algin",
+          "pred": "argen . Argen .",
+          "cer": 2.4
+        },
+        {
+          "image": "P0365.jpg",
+          "ref": "Apeclo",
+          "pred": "modern country .",
+          "cer": 2.333
+        },
+        {
+          "image": "P0075.jpg",
+          "ref": "Tenocab",
+          "pred": "\" Merrill \"16 ...",
+          "cer": 2.286
+        },
+        {
+          "image": "P0498.jpg",
+          "ref": "Napa",
+          "pred": "Napa . Napa .",
+          "cer": 2.25
+        }
+      ]
+    },
+    "rxhand_crnn_ctc": {
+      "overall": {
+        "count": 1115,
+        "cer": 0.5162,
+        "wer": 0.9289,
+        "exact_acc": 0.0987,
+        "ci_acc": 0.1166
+      },
+      "seen_in_train_words": {
+        "count": 561,
+        "cer": 0.4269,
+        "wer": 0.8497,
+        "exact_acc": 0.1854,
+        "ci_acc": 0.2086
+      },
+      "unseen_exact_words": {
+        "count": 554,
+        "cer": 0.5974,
+        "wer": 1.0031,
+        "exact_acc": 0.0108,
+        "ci_acc": 0.0235
+      },
+      "near_dup_filtered": {
+        "count": 1101,
+        "cer": 0.5175,
+        "wer": 0.9312,
+        "exact_acc": 0.0963,
+        "ci_acc": 0.1144
+      },
+      "latency_ms": {
+        "mean": 8.78,
+        "p95": 8.97
+      },
+      "worst_errors_sample": [
+        {
+          "image": "P0231.jpg",
+          "ref": "Atoz",
+          "pred": "Mmeprazlaos",
+          "cer": 2.5
+        },
+        {
+          "image": "P1096.jpg",
+          "ref": "Napa",
+          "pred": "Calboral 0",
+          "cer": 2.0
+        },
+        {
+          "image": "P0668.jpg",
+          "ref": "DON A",
+          "pred": "Ralbonl Dix",
+          "cer": 2.0
+        },
+        {
+          "image": "P0045.jpg",
+          "ref": "???",
+          "pred": "Derpep",
+          "cer": 2.0
+        },
+        {
+          "image": "P0424.jpg",
+          "ref": "Atoz",
+          "pred": "Nepralos",
+          "cer": 1.75
+        },
+        {
+          "image": "P0021.jpg",
+          "ref": "Napa",
+          "pred": "Caboroix",
+          "cer": 1.75
+        },
+        {
+          "image": "P0788.jpg",
+          "ref": "Nexum",
+          "pred": "Espraaoo",
+          "cer": 1.6
+        },
+        {
+          "image": "P0765.jpg",
+          "ref": "lecor",
+          "pred": "Nlextexelos",
+          "cer": 1.6
+        },
+        {
+          "image": "P0057.jpg",
+          "ref": "RUPIN",
+          "pred": "Aaltotin",
+          "cer": 1.6
+        },
+        {
+          "image": "P0442.jpg",
+          "ref": "Bilau",
+          "pred": "Nauotin",
+          "cer": 1.4
+        },
+        {
+          "image": "P0365.jpg",
+          "ref": "Apeclo",
+          "pred": "mebex olim",
+          "cer": 1.333
+        },
+        {
+          "image": "P0192.jpg",
+          "ref": "Limtab",
+          "pred": "Dotia ols",
+          "cer": 1.333
+        },
+        {
+          "image": "P0555.jpg",
+          "ref": "Seko",
+          "pred": "Ae-fae",
+          "cer": 1.25
+        },
+        {
+          "image": "P0056.jpg",
+          "ref": "Omep",
+          "pred": "Fagut",
+          "cer": 1.25
+        },
+        {
+          "image": "P0049.jpg",
+          "ref": "Omep",
+          "pred": "Rolac",
+          "cer": 1.25
+        }
+      ]
+    },
+    "finetuned_trocr": {
+      "overall": {
+        "count": 1115,
+        "cer": 0.329,
+        "wer": 0.7138,
+        "exact_acc": 0.3211,
+        "ci_acc": 0.461
+      },
+      "seen_in_train_words": {
+        "count": 561,
+        "cer": 0.2645,
+        "wer": 0.571,
+        "exact_acc": 0.4706,
+        "ci_acc": 0.6257
+      },
+      "unseen_exact_words": {
+        "count": 554,
+        "cer": 0.3877,
+        "wer": 0.848,
+        "exact_acc": 0.1697,
+        "ci_acc": 0.2942
+      },
+      "near_dup_filtered": {
+        "count": 1101,
+        "cer": 0.3285,
+        "wer": 0.715,
+        "exact_acc": 0.3188,
+        "ci_acc": 0.4596
+      },
+      "latency_ms": {
+        "mean": 117.36,
+        "p95": 129.89
+      },
+      "worst_errors_sample": [
+        {
+          "image": "P0045.jpg",
+          "ref": "???",
+          "pred": "Doxycap",
+          "cer": 2.333
+        },
+        {
+          "image": "P1096.jpg",
+          "ref": "Napa",
+          "pred": "Kalboral Dx",
+          "cer": 2.25
+        },
+        {
+          "image": "P0424.jpg",
+          "ref": "Atoz",
+          "pred": "Ato2 preminy",
+          "cer": 2.25
+        },
+        {
+          "image": "P0021.jpg",
+          "ref": "Napa",
+          "pred": "Galortomixa",
+          "cer": 2.25
+        },
+        {
+          "image": "P0192.jpg",
+          "ref": "Limtab",
+          "pred": "Dueblock 5150",
+          "cer": 2.167
+        },
+        {
+          "image": "P0231.jpg",
+          "ref": "Atoz",
+          "pred": "Ato2 premin",
+          "cer": 2.0
+        },
+        {
+          "image": "P0174.jpg",
+          "ref": "Nexemig",
+          "pred": "Suppa voltally",
+          "cer": 2.0
+        },
+        {
+          "image": "P0158.jpg",
+          "ref": "Rifagut",
+          "pred": "Bexidol Fexicep",
+          "cer": 2.0
+        },
+        {
+          "image": "P0788.jpg",
+          "ref": "Nexum",
+          "pred": "Bz-mazole",
+          "cer": 1.8
+        },
+        {
+          "image": "P0765.jpg",
+          "ref": "lecor",
+          "pred": "Montenelong",
+          "cer": 1.8
+        },
+        {
+          "image": "P0182.jpg",
+          "ref": "Bilax",
+          "pred": "Injection",
+          "cer": 1.8
+        },
+        {
+          "image": "P0552.jpg",
+          "ref": "Seko",
+          "pred": "Retritory",
+          "cer": 1.75
+        },
+        {
+          "image": "P0455.jpg",
+          "ref": "Rivo",
+          "pred": "Ardance",
+          "cer": 1.75
+        },
+        {
+          "image": "P0071.jpg",
+          "ref": "Etorix",
+          "pred": "Indeveril 10",
+          "cer": 1.667
+        },
+        {
+          "image": "P0050.jpg",
+          "ref": "CORTAN",
+          "pred": "Omeprazole",
+          "cer": 1.667
+        }
+      ]
+    },
+    "finetuned_trocr_plus_train_lexicon": {
+      "overall": {
+        "count": 1115,
+        "cer": 0.3282,
+        "wer": 0.709,
+        "exact_acc": 0.3265,
+        "ci_acc": 0.4691
+      },
+      "seen_in_train_words": {
+        "count": 561,
+        "cer": 0.2605,
+        "wer": 0.5526,
+        "exact_acc": 0.4902,
+        "ci_acc": 0.6453
+      },
+      "unseen_exact_words": {
+        "count": 554,
+        "cer": 0.3898,
+        "wer": 0.8558,
+        "exact_acc": 0.1606,
+        "ci_acc": 0.2906
+      },
+      "near_dup_filtered": {
+        "count": 1101,
+        "cer": 0.3277,
+        "wer": 0.7101,
+        "exact_acc": 0.3243,
+        "ci_acc": 0.4678
+      },
+      "latency_ms": {
+        "mean": 117.36,
+        "p95": 129.89
+      },
+      "worst_errors_sample": [
+        {
+          "image": "P0045.jpg",
+          "ref": "???",
+          "pred": "Doxycap",
+          "cer": 2.333
+        },
+        {
+          "image": "P1096.jpg",
+          "ref": "Napa",
+          "pred": "Calboral Dx",
+          "cer": 2.25
+        },
+        {
+          "image": "P0424.jpg",
+          "ref": "Atoz",
+          "pred": "Ato2 preminy",
+          "cer": 2.25
+        },
+        {
+          "image": "P0021.jpg",
+          "ref": "Napa",
+          "pred": "Galortomixa",
+          "cer": 2.25
+        },
+        {
+          "image": "P0192.jpg",
+          "ref": "Limtab",
+          "pred": "Dueblock 5150",
+          "cer": 2.167
+        },
+        {
+          "image": "P0231.jpg",
+          "ref": "Atoz",
+          "pred": "Ato2 premin",
+          "cer": 2.0
+        },
+        {
+          "image": "P0174.jpg",
+          "ref": "Nexemig",
+          "pred": "Suppa voltally",
+          "cer": 2.0
+        },
+        {
+          "image": "P0158.jpg",
+          "ref": "Rifagut",
+          "pred": "Bexidol Fexicep",
+          "cer": 2.0
+        },
+        {
+          "image": "P0788.jpg",
+          "ref": "Nexum",
+          "pred": "Bz-mazole",
+          "cer": 1.8
+        },
+        {
+          "image": "P0765.jpg",
+          "ref": "lecor",
+          "pred": "Montenelong",
+          "cer": 1.8
+        },
+        {
+          "image": "P0182.jpg",
+          "ref": "Bilax",
+          "pred": "Injection",
+          "cer": 1.8
+        },
+        {
+          "image": "P0552.jpg",
+          "ref": "Seko",
+          "pred": "Retritory",
+          "cer": 1.75
+        },
+        {
+          "image": "P0455.jpg",
+          "ref": "Rivo",
+          "pred": "Ardance",
+          "cer": 1.75
+        },
+        {
+          "image": "P0071.jpg",
+          "ref": "Etorix",
+          "pred": "Indeveril 10",
+          "cer": 1.667
+        },
+        {
+          "image": "P0050.jpg",
+          "ref": "CORTAN",
+          "pred": "Omeprazole",
+          "cer": 1.667
+        }
+      ]
+    },
+    "finetuned_trocr_plus_consensus": {
+      "overall": {
+        "count": 1115,
+        "cer": 0.33,
+        "wer": 0.7114,
+        "exact_acc": 0.3148,
+        "ci_acc": 0.4628
+      },
+      "seen_in_train_words": {
+        "count": 561,
+        "cer": 0.2691,
+        "wer": 0.576,
+        "exact_acc": 0.4563,
+        "ci_acc": 0.6239
+      },
+      "unseen_exact_words": {
+        "count": 554,
+        "cer": 0.3854,
+        "wer": 0.8386,
+        "exact_acc": 0.1715,
+        "ci_acc": 0.2996
+      },
+      "near_dup_filtered": {
+        "count": 1101,
+        "cer": 0.3295,
+        "wer": 0.7125,
+        "exact_acc": 0.3124,
+        "ci_acc": 0.4614
+      },
+      "latency_ms": {
+        "mean": 117.05,
+        "p95": 124.85
+      },
+      "worst_errors_sample": [
+        {
+          "image": "P0231.jpg",
+          "ref": "Atoz",
+          "pred": "his premin",
+          "cer": 2.5
+        },
+        {
+          "image": "P0045.jpg",
+          "ref": "???",
+          "pred": "Doxycap",
+          "cer": 2.333
+        },
+        {
+          "image": "P1096.jpg",
+          "ref": "Napa",
+          "pred": "Kalboral Dx",
+          "cer": 2.25
+        },
+        {
+          "image": "P0424.jpg",
+          "ref": "Atoz",
+          "pred": "Ato2 preminy",
+          "cer": 2.25
+        },
+        {
+          "image": "P0021.jpg",
+          "ref": "Napa",
+          "pred": "Galortomina",
+          "cer": 2.25
+        },
+        {
+          "image": "P0192.jpg",
+          "ref": "Limtab",
+          "pred": "Dueblock 5140",
+          "cer": 2.167
+        },
+        {
+          "image": "P0174.jpg",
+          "ref": "Nexemig",
+          "pred": "suppu voltally",
+          "cer": 2.0
+        },
+        {
+          "image": "P0158.jpg",
+          "ref": "Rifagut",
+          "pred": "Bexilol Fexicep",
+          "cer": 2.0
+        },
+        {
+          "image": "P0765.jpg",
+          "ref": "lecor",
+          "pred": "Montenelong",
+          "cer": 1.8
+        },
+        {
+          "image": "P0182.jpg",
+          "ref": "Bilax",
+          "pred": "Injection",
+          "cer": 1.8
+        },
+        {
+          "image": "P0552.jpg",
+          "ref": "Seko",
+          "pred": "Retritory",
+          "cer": 1.75
+        },
+        {
+          "image": "P0455.jpg",
+          "ref": "Rivo",
+          "pred": "Ardance",
+          "cer": 1.75
+        },
+        {
+          "image": "P0072.jpg",
+          "ref": "Traxyl",
+          "pred": "Nexital (5)",
+          "cer": 1.667
+        },
+        {
+          "image": "P0071.jpg",
+          "ref": "Etorix",
+          "pred": "Indeveril 10",
+          "cer": 1.667
+        },
+        {
+          "image": "P0050.jpg",
+          "ref": "CORTAN",
+          "pred": "Omeprazole",
+          "cer": 1.667
+        }
+      ]
+    }
+  },
+  "task_b_dataset_a_pages": {
+    "test_pages_evaluated": 50,
+    "total_documented_med_mentions": 155,
+    "baseline_trocr_med_recall": 0.1032,
+    "finetuned_raw_med_recall": 0.2194,
+    "finetuned_lexicon_med_recall": 0.2258,
+    "mean_page_latency_ms": 5829.44,
+    "sample_pages": [
+      {
+        "id": "bilingual_0022",
+        "documented_meds": [
+          "azee",
+          "tusq",
+          "lan",
+          "dolo"
+        ],
+        "baseline_lines_sample": [
+          "mm",
+          "#",
+          "a",
+          "man",
+          "mi"
+        ],
+        "finetuned_lines_sample": [
+          "Num",
+          "Injection",
+          "Due",
+          "Napa",
+          "m"
+        ],
+        "matched_raw": 0,
+        "matched_with_lexicon": 0
+      },
+      {
+        "id": "bilingual_0031",
+        "documented_meds": [
+          "eye",
+          "luvio"
+        ],
+        "baseline_lines_sample": [
+          "- I",
+          "0",
+          "n",
+          "0 000",
+          "n"
+        ],
+        "finetuned_lines_sample": [
+          "Injection",
+          "U",
+          "Injection",
+          "000",
+          "Injection"
+        ],
+        "matched_raw": 0,
+        "matched_with_lexicon": 0
+      },
+      {
+        "id": "bilingual_0033",
+        "documented_meds": [
+          "montax",
+          "cortan",
+          "xorel",
+          "omdon",
+          "citalam",
+          "pase"
+        ],
+        "baseline_lines_sample": [
+          "100",
+          "0",
+          "100 000",
+          "is",
+          "m"
+        ],
+        "finetuned_lines_sample": [
+          "Injection",
+          "Due",
+          "Napa",
+          "Injection",
+          "m"
+        ],
+        "matched_raw": 2,
+        "matched_with_lexicon": 2
+      },
+      {
+        "id": "bilingual_0035",
+        "documented_meds": [
+          "norinum",
+          "montaur"
+        ],
+        "baseline_lines_sample": [
+          "1",
+          "0",
+          "n",
+          "000",
+          "is"
+        ],
+        "finetuned_lines_sample": [
+          "t",
+          "",
+          "m",
+          "Napa",
+          "Napa"
+        ],
+        "matched_raw": 1,
+        "matched_with_lexicon": 1
+      },
+      {
+        "id": "bilingual_0038",
+        "documented_meds": [
+          "optimox"
+        ],
+        "baseline_lines_sample": [
+          "n",
+          "mm",
+          "m",
+          "can be",
+          "1"
+        ],
+        "finetuned_lines_sample": [
+          "Injection",
+          "max",
+          "m",
+          "Injection",
+          "Injection"
+        ],
+        "matched_raw": 0,
+        "matched_with_lexicon": 0
+      },
+      {
+        "id": "bilingual_0040",
+        "documented_meds": [
+          "fenadin",
+          "monocast"
+        ],
+        "baseline_lines_sample": [
+          "100",
+          "# 000",
+          "0",
+          "0",
+          "if"
+        ],
+        "finetuned_lines_sample": [
+          "Injection",
+          "Napa",
+          "Injection",
+          "Injection",
+          "t"
+        ],
+        "matched_raw": 0,
+        "matched_with_lexicon": 1
+      }
+    ]
+  },
+  "task_c_kaggle_unlabeled": {
+    "evaluated_unlabeled_clusters": 11,
+    "samples": [
+      {
+        "document_id": "rx_001",
+        "gemini_draft_note": "NON_GROUND_TRUTH_LLM_DRAFT",
+        "gemini_draft_meds": [
+          "Digoxin"
+        ],
+        "baseline_trocr_lines": [
+          "I DR. Who",
+          "I harmonized 12 .",
+          "I R.",
+          "1 vol. 1870 .",
+          "\" nor 1994",
+          "sixoxin .",
+          "0.125",
+          "taxes . Later",
+          "de la",
+          "woi",
+          "mg .",
+          "dd .",
+          "rather .",
+          "0'",
+          ". war .",
+          "afj",
+          "Panaws .",
+          "30",
+          "I assume",
+          "I abc :"
+        ],
+        "finetuned_trocr_lines": [
+          "D-B. Who",
+          "Parastinc",
+          "Injection",
+          "Tab. 1870",
+          "Tab. 1994",
+          "Zixoxin",
+          "0.25",
+          "tabace",
+          "du",
+          "No.F",
+          "mg",
+          "dd",
+          "ratcor",
+          "Injection",
+          "max",
+          "Injection",
+          "Panauf",
+          "30",
+          "Mexone",
+          "Iase"
+        ]
+      },
+      {
+        "document_id": "rx_002",
+        "gemini_draft_note": "NON_GROUND_TRUTH_LLM_DRAFT",
+        "gemini_draft_meds": [
+          "TAB OFLAZEST-OZ",
+          "TAB AZENAC-MR",
+          "TAB ANDIAL",
+          "TAB ZOFER"
+        ],
+        "baseline_trocr_lines": [
+          "#",
+          "was",
+          "100 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000",
+          "2 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000",
+          "100 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000",
+          "0 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000",
+          "100 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000",
+          "References",
+          "r",
+          "me-conscious",
+          "Das :",
+          "133rd",
+          "0 0",
+          "- go",
+          "a strike",
+          "we",
+          "\" \" Tas",
+          "armsorov",
+          "e",
+          "suspends ."
+        ],
+        "finetuned_trocr_lines": [
+          "Napa",
+          "max",
+          "Tab.A",
+          "Napa",
+          "Napa",
+          "Napa",
+          "Napa",
+          "Neurolin",
+          "R",
+          "Neuro-B",
+          "Devi",
+          "Nobre",
+          "",
+          "Injection",
+          "Alume",
+          "cee",
+          "Tab",
+          "Omeprazole",
+          "ele",
+          "Napad"
+        ]
+      },
+      {
+        "document_id": "rx_003",
+        "gemini_draft_note": "NON_GROUND_TRUTH_LLM_DRAFT",
+        "gemini_draft_meds": [
+          "Cocaine Hydrochlor",
+          "Adrenalin Chlor",
+          "Saline Sol. (Normal)"
+        ],
+        "baseline_trocr_lines": [
+          "cardiovascularisation",
+          "courses to"
+        ],
+        "finetuned_trocr_lines": [
+          "Tabemolin",
+          "Tab. Azo"
+        ]
+      },
+      {
+        "document_id": "rx_005",
+        "gemini_draft_note": "NON_GROUND_TRUTH_LLM_DRAFT",
+        "gemini_draft_meds": [
+          "Syp Crocin DS",
+          "Syp Meftal-P"
+        ],
+        "baseline_trocr_lines": [
+          "examiner .",
+          "315 mg.",
+          "#",
+          "sp",
+          "# 2nd",
+          "# 0",
+          "o o.",
+          "justice .",
+          "# hours",
+          "6",
+          "after ... .",
+          "eye",
+          "croen .",
+          "per",
+          "U.m.p.",
+          "______ a leg",
+          "to hang ?",
+          "- 98 cm :",
+          "0",
+          "\" 98"
+        ],
+        "finetuned_trocr_lines": [
+          "Capenduse",
+          "B150",
+          "Injection",
+          "Syrup",
+          "Injection",
+          "C",
+          "Do",
+          "Injection",
+          "Tablet",
+          "b",
+          "Plas",
+          "Syrup",
+          "Queen",
+          "Des",
+          "U Mups",
+          "Lly-alag",
+          "Lac. C. Mups",
+          "a bbcm",
+          "Injection",
+          "Injection"
+        ]
+      },
+      {
+        "document_id": "rx_006",
+        "gemini_draft_note": "NON_GROUND_TRUTH_LLM_DRAFT",
+        "gemini_draft_meds": [
+          "Inj Remdesivir"
+        ],
+        "baseline_trocr_lines": [
+          "men's",
+          "No",
+          "low",
+          "if",
+          "#",
+          "is a",
+          "#",
+          "# Singapore",
+          "window .",
+          "# #",
+          "100 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000",
+          "Name",
+          "Movielines - SE_MLS ,",
+          "de Louis O.",
+          "in Romania",
+          "307301",
+          "\" I assess",
+          "inac .",
+          "stet .",
+          "Try"
+        ],
+        "finetuned_trocr_lines": [
+          "Tab",
+          "dos",
+          "Napa",
+          "in",
+          "Napa",
+          "Tablet",
+          "Capsule",
+          "Felecommunication",
+          "Merdon",
+          "Napa",
+          "Tab.",
+          "Name",
+          "Tabuse. S.Dx",
+          "do Could Do",
+          "Pausinic",
+          "Barsol",
+          "Desrau",
+          "Unac",
+          "Estet",
+          "Injection"
+        ]
+      },
+      {
+        "document_id": "rx_007",
+        "gemini_draft_note": "NON_GROUND_TRUTH_LLM_DRAFT",
+        "gemini_draft_meds": [
+          "T-minic drops",
+          "Asthakind drops",
+          "Advent drops",
+          "Nasoclear nasal drops",
+          "HHZole cream"
+        ],
+        "baseline_trocr_lines": [
+          "#",
+          "ur .",
+          "0 .",
+          "Ravi",
+          "shankar .",
+          "m.d 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000",
+          "a pressreaders of the American",
+          "in accordance .",
+          "100 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000",
+          "#227870",
+          "ago more easier .",
+          "800 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000",
+          "0 000 000",
+          "Edwin Judy",
+          "m",
+          "T.",
+          "redey",
+          "\" since",
+          "2",
+          "so closely a cross"
+        ],
+        "finetuned_trocr_lines": [
+          "Tablet",
+          "Ux",
+          "d",
+          "Ravi",
+          "Shankar",
+          "Tab.",
+          "Tab. A M",
+          "Tabasco",
+          "Tab.Dx 10",
+          "m.200fast",
+          "Tab. M.Afon",
+          "Tab.Bups",
+          "Tab.A",
+          "Callin 2x",
+          "Nu",
+          "Tablet",
+          "Ardly",
+          "Insec",
+          "z",
+          "Tablylo-Bazole"
+        ]
+      },
+      {
+        "document_id": "rx_008",
+        "gemini_draft_note": "NON_GROUND_TRUTH_LLM_DRAFT",
+        "gemini_draft_meds": [
+          "T. SOMPRAZ",
+          "T. NORMAXIN-RT"
+        ],
+        "baseline_trocr_lines": [
+          "Dr. Susip Roy",
+          "0 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000",
+          "0 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000",
+          "gossip",
+          "1 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000",
+          "aceco",
+          "impersonal",
+          "ounycia .",
+          "lenivest",
+          "summons .",
+          "om",
+          "0",
+          "nsr",
+          "o",
+          "clo",
+          "\" I",
+          "fourmuras .",
+          "- surround",
+          "alcohol .",
+          "Bumly"
+        ],
+        "finetuned_trocr_lines": [
+          "Nudipex",
+          "Napa",
+          "Napa",
+          "Barista",
+          "Injection",
+          "Alclo",
+          "Neurosol",
+          "Omeix",
+          "Devivat",
+          "empros",
+          "om",
+          "Other",
+          "his",
+          "Other",
+          "clo",
+          "Injection",
+          "rocnum",
+          "Neuroxed",
+          "alvosol",
+          "Lumix"
+        ]
+      },
+      {
+        "document_id": "rx_009",
+        "gemini_draft_note": "NON_GROUND_TRUTH_LLM_DRAFT",
+        "gemini_draft_meds": [
+          "Azithromycin"
+        ],
+        "baseline_trocr_lines": [
+          "2SFL carsstreet",
+          "C.O. Jones .",
+          "peaceservice , on 1992O.",
+          "Date .",
+          "March",
+          "10 ,",
+          "2009",
+          "patient Name :",
+          "Joseph",
+          "McIntyre .",
+          "address :",
+          "DOB :",
+          "1272671998",
+          "allergies :",
+          "nxDA",
+          "weietti .",
+          "65",
+          "kg",
+          "RX :",
+          "azichronycin ."
+        ],
+        "finetuned_trocr_lines": [
+          "Zblica Street",
+          "C.o Jones",
+          "Tabumville. OH.Aqaz",
+          "date",
+          "March",
+          "10",
+          "2009",
+          "Patient Nameil",
+          "Joseph",
+          "meinc",
+          "address",
+          "Dob",
+          "N/267298",
+          "allergies",
+          "nxfa",
+          "Weishti",
+          "65",
+          "kg",
+          "Rx",
+          "Celecommunications"
+        ]
+      },
+      {
+        "document_id": "rx_010",
+        "gemini_draft_note": "NON_GROUND_TRUTH_LLM_DRAFT",
+        "gemini_draft_meds": [],
+        "baseline_trocr_lines": [
+          "GENERAL ASSORATION",
+          "a stance",
+          "displaystyle",
+          "References",
+          "a man who was",
+          "0 000",
+          "aylely",
+          "to",
+          "whom so ever sit many",
+          "concern .",
+          "This",
+          "to",
+          "in form",
+          "that",
+          "91r.",
+          "on Samuel",
+          "easy- ( male .",
+          "ins .",
+          "eis",
+          "Leavenworth ."
+        ],
+        "finetuned_trocr_lines": [
+          "Tab.m.A M",
+          "Tabum",
+          "Tab.A M A",
+          "Napa",
+          "Tab. Tx. A M A",
+          "Napa",
+          "Ayluk",
+          "to",
+          "WRON 50 CVCE SRT",
+          "concern",
+          "This",
+          "tab",
+          "Jenfon",
+          "Anat",
+          "Mfr",
+          "Ca-Samuel",
+          "Glyr Imala",
+          "Injection",
+          "his",
+          "Leavenworth"
+        ]
+      },
+      {
+        "document_id": "rx_011",
+        "gemini_draft_note": "NON_GROUND_TRUTH_LLM_DRAFT",
+        "gemini_draft_meds": [
+          "Syp. Sumol DS",
+          "Syp. Mucolite LS",
+          "Tab. Meftal-P"
+        ],
+        "baseline_trocr_lines": [
+          "570",
+          "3791ras",
+          "your",
+          "# # Personnel",
+          "MIMASSIPPY",
+          "MRS. MO",
+          "06 Nov 2019 .",
+          "100 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000",
+          "Court",
+          "# Northwestern",
+          "none no 32286",
+          "supio-",
+          "4a",
+          "Govind . Govind .",
+          "Pnni",
+          "References ,",
+          "fewer old ...",
+          "# We're",
+          "\" . me",
+          "in #"
+        ],
+        "finetuned_trocr_lines": [
+          "500",
+          "Algin",
+          "just",
+          "Tab. A protein",
+          "Tab. A bare Bx",
+          "M.B.M",
+          "Tab. 2019",
+          "Tab. M",
+          "ceoral",
+          "Neuro-Bazole",
+          "No. No. 32286",
+          "Injection",
+          "hp",
+          "gorind",
+          "Injection",
+          "Neurolin",
+          "Torax Cold",
+          "Tablet",
+          "Injection",
+          "Injection"
+        ]
+      },
+      {
+        "document_id": "rx_013",
+        "gemini_draft_note": "NON_GROUND_TRUTH_LLM_DRAFT",
+        "gemini_draft_meds": [
+          "Hypnodorm"
+        ],
+        "baseline_trocr_lines": [
+          "address .",
+          "post",
+          "over 3 18 0",
+          "code",
+          "# 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000",
+          "# PBS",
+          "# APBS .",
+          "10"
+        ],
+        "finetuned_trocr_lines": [
+          "address",
+          "Rost",
+          "Injection",
+          "Code",
+          "Tabromax",
+          "RBS",
+          "Capsule",
+          "Tab"
+        ]
+      }
+    ]
+  },
+  "onnx_verification": {
+    "crnn_ctc": {
+      "model": "RxHandCRNN",
+      "fp32_onnx_path": "ml/ocr/models/onnx/crnn_ctc/crnn_ctc.onnx",
+      "fp32_size_mb": 13.13,
+      "max_abs_logit_diff_pt_vs_fp32": 1.3e-05,
+      "decoded_agreement_pt_vs_fp32": 1.0,
+      "decoded_agreement_pt_vs_int8": 0.9833,
+      "int8_accepted": true,
+      "int8_size_mb": 13.06,
+      "latency_ms_mean": {
+        "pytorch_fp32": 38.67,
+        "onnx_fp32": 9.84,
+        "onnx_int8": 14.76
+      }
+    },
+    "trocr": {
+      "model": "TrOCR-Small",
+      "encoder_onnx_path": "ml/ocr/models/onnx/trocr/encoder_model.onnx",
+      "decoder_onnx_path": "ml/ocr/models/onnx/trocr/decoder_model.onnx",
+      "encoder_size_mb": 83.39,
+      "decoder_size_mb": 151.44,
+      "decoded_agreement_pt_vs_fp32": 1.0,
+      "decoded_agreement_pt_vs_int8": 0.8667,
+      "decoder_int8_accepted": false,
+      "decoder_int8_size_mb": null,
+      "latency_ms_mean": {
+        "pytorch_fp32": 164.29,
+        "onnx_fp32": 169.95,
+        "onnx_dec_int8": 146.72
+      }
+    }
+  }
+}

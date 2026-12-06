@@ -7,12 +7,20 @@ so full recognition (image -> tokens -> text) works independently of PyTorch at 
 
 from __future__ import annotations
 
+import difflib
+import json
 import time
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 from PIL import Image
+
+from ml.ocr.inference.word_preprocess import (
+    detect_prescription_word_boxes,
+    normalize_word_for_crnn,
+    normalize_word_for_trocr,
+)
 
 
 class OnnxTrOCRRunner:
@@ -26,6 +34,7 @@ class OnnxTrOCRRunner:
         decoder_start_token_id: int = 2,
         eos_token_id: int = 2,
         pad_token_id: int = 1,
+        lexicon_terms: list[str] | None = None,
     ) -> None:
         import onnxruntime as ort  # noqa: WPS433
         from transformers import TrOCRProcessor  # noqa: WPS433
@@ -38,10 +47,26 @@ class OnnxTrOCRRunner:
         self.decoder_start_token_id = decoder_start_token_id
         self.eos_token_id = eos_token_id
         self.pad_token_id = pad_token_id
+        self.lexicon_terms = [t.upper() for t in (lexicon_terms or []) if isinstance(t, str) and len(t) >= 3]
 
-    def recognize(self, image: Image.Image, max_new_tokens: int = 40) -> dict[str, Any]:
+    def _suggest_medications(self, text: str) -> list[str]:
+        if not self.lexicon_terms or not text.strip():
+            return []
+        suggestions: list[str] = []
+        for tok in text.split():
+            cleaned = "".join(ch for ch in tok if ch.isalpha()).upper()
+            if len(cleaned) < 4:
+                continue
+            for match in difflib.get_close_matches(cleaned, self.lexicon_terms, n=2, cutoff=0.82):
+                disp = match.title()
+                if disp not in suggestions:
+                    suggestions.append(disp)
+        return suggestions[:4]
+
+    def recognize(self, image: Image.Image, max_new_tokens: int = 40, apply_word_crop: bool = True) -> dict[str, Any]:
         t0 = time.perf_counter()
-        pixel_values = self.processor(images=image.convert("RGB"), return_tensors="np").pixel_values.astype(np.float32)
+        prepared_img = normalize_word_for_trocr(image) if apply_word_crop else image.convert("RGB")
+        pixel_values = self.processor(images=prepared_img, return_tensors="np").pixel_values.astype(np.float32)
 
         enc_in_name = self.encoder_sess.get_inputs()[0].name
         encoder_hidden_states = self.encoder_sess.run(None, {enc_in_name: pixel_values})[0]
@@ -97,6 +122,17 @@ class OnnxTrOCRRunner:
         quality = assess_prescription_quality(rgb)
         pre = preprocess_prescription_image(rgb)
         segments = segment_text_lines(pre, max_lines=max_lines)
+        if len(segments) < 3 and max(rgb.size) > 450:
+            word_boxes = detect_prescription_word_boxes(pre, max_boxes=max(max_lines, 32))
+            if len(word_boxes) > len(segments):
+                segments = [
+                    {
+                        "line_index": b["word_index"],
+                        "bbox": b["bbox"],
+                        "image": b["image"],
+                    }
+                    for b in word_boxes
+                ]
 
         lines_out: list[dict[str, Any]] = []
         for seg in segments:
@@ -108,6 +144,7 @@ class OnnxTrOCRRunner:
                 "confidence": rec["confidence"],
                 "bbox": seg["bbox"],
                 "low_confidence": low_conf,
+                "suggestions": self._suggest_medications(rec["text"]),
                 "token_count": rec["token_count"],
                 "latency_ms": rec["latency_ms"],
             })
@@ -131,3 +168,28 @@ class OnnxTrOCRRunner:
             "warnings": warnings,
             "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
         }
+
+
+class OnnxCrnnRunner:
+    """Fast sub-10ms ONNX Runtime word recognizer using trained `RxHandCRNN` CTC weights."""
+
+    def __init__(self, onnx_path: str | Path, vocab_path: str | Path) -> None:
+        import onnxruntime as ort  # noqa: WPS433
+        from ml.ocr.inference.crnn_model import CtcVocab  # noqa: WPS433
+
+        opts = ort.SessionOptions()
+        opts.intra_op_num_threads = 4
+        self.sess = ort.InferenceSession(str(onnx_path), sess_options=opts, providers=["CPUExecutionProvider"])
+        self.vocab = CtcVocab.load(Path(vocab_path))
+
+    def recognize(self, image: Image.Image) -> dict[str, Any]:
+        t0 = time.perf_counter()
+        arr = normalize_word_for_crnn(image)[None, ...]
+        logits = self.sess.run(["logits"], {"input": arr})[0]
+        text, conf = self.vocab.decode_logits_greedy(logits)[0]
+        return {
+            "text": text,
+            "confidence": conf,
+            "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+        }
+

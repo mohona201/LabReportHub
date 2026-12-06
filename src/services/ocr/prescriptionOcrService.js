@@ -49,11 +49,55 @@ function cropLineDataUrl(sourceCanvas, bbox) {
   }
 }
 
+export async function trySpecializedPrescriptionEndpoint(canvas, options = {}) {
+  const { specializedServerUrl = '', accessToken = '', timeoutMs = 15000 } = options;
+  if (!specializedServerUrl || !accessToken || !canvas || typeof fetch !== 'function') {
+    return null;
+  }
+
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  try {
+    const endpoint = `${String(specializedServerUrl).replace(/\/+$/, '')}/v1/ocr/prescription`;
+    const imageBase64 = canvas.toDataURL('image/png');
+    const resp = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`
+      },
+      body: JSON.stringify({ imageBase64 }),
+      signal: controller ? controller.signal : undefined
+    });
+    if (!resp.ok) return null;
+    const data = await resp.json();
+    if (!data || !Array.isArray(data.lines)) return null;
+    return {
+      text: data.raw_text || '',
+      confidence: Math.round(Number(data.average_confidence || 0) * 100),
+      lines: data.lines.map((ln) => ({
+        text: ln.text || '',
+        confidence: Math.round(Number(ln.confidence || 0) * 100),
+        bbox: ln.bbox || null,
+        suggestions: Array.isArray(ln.suggestions) ? ln.suggestions : []
+      })),
+      words: [],
+      sourceBackend: data.backend || 'specialized-ocr-server'
+    };
+  } catch {
+    return null;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 export async function processPrescriptionFile(file, options = {}) {
   const {
     lang = 'eng',
     onProgress = null,
-    confidenceThreshold = DEFAULT_PRESCRIPTION_CONFIDENCE_THRESHOLD
+    confidenceThreshold = DEFAULT_PRESCRIPTION_CONFIDENCE_THRESHOLD,
+    specializedServerUrl = '',
+    accessToken = ''
   } = options;
 
   isPrescriptionCancellationRequested = false;
@@ -93,7 +137,12 @@ export async function processPrescriptionFile(file, options = {}) {
           throw new Error('OCR operation cancelled by user.');
         }
 
-        const ocrResult = await recognizeCanvas(prepared.canvas, {
+        const specializedResult = await trySpecializedPrescriptionEndpoint(prepared.canvas, {
+          specializedServerUrl,
+          accessToken
+        });
+
+        const ocrResult = specializedResult || await recognizeCanvas(prepared.canvas, {
           lang,
           pageNumber: 1,
           onProgress,
@@ -109,7 +158,7 @@ export async function processPrescriptionFile(file, options = {}) {
         pages = [
           {
             pageNumber: 1,
-            source: 'image-prescription-ocr',
+            source: ocrResult.sourceBackend || 'image-prescription-ocr',
             text: ocrResult.text,
             confidence: ocrResult.confidence,
             lines: enrichedLines,
@@ -117,7 +166,7 @@ export async function processPrescriptionFile(file, options = {}) {
           }
         ];
         rawText = ocrResult.text;
-        source = 'image-prescription-ocr';
+        source = ocrResult.sourceBackend || 'image-prescription-ocr';
       } finally {
         prepared.cleanup();
       }
@@ -155,5 +204,6 @@ export async function processPrescriptionFile(file, options = {}) {
 
 export default {
   processPrescriptionFile,
-  cancelPrescriptionOcr
+  cancelPrescriptionOcr,
+  trySpecializedPrescriptionEndpoint
 };

@@ -10,14 +10,25 @@ Benefits:
 
 from __future__ import annotations
 
+import base64
 import csv
+import io
 import json
+import sys
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(REPO_ROOT))
+
+from ml.ocr.inference.pipeline import (  # noqa: E402
+    normalize_image_for_ocr,
+    preprocess_prescription_image,
+    segment_text_lines,
+)
+
 ANN_DIR = REPO_ROOT / "ml" / "ocr" / "data" / "annotations"
 IMG_DIR = REPO_ROOT / "ml" / "ocr" / "data" / "processed" / "normalized_images"
 
@@ -44,6 +55,29 @@ class LocalAnnotatorHandler(BaseHTTPRequestHandler):
             src = VERIFIED_JSON if VERIFIED_JSON.exists() else TEMPLATE_PATH
             self._send(200, src.read_bytes(), "application/json; charset=utf-8")
             return
+        if parsed.path.startswith("/api/lines/"):
+            doc_id = Path(urllib.parse.unquote(parsed.path[len("/api/lines/"):])).name
+            target = (IMG_DIR / f"{doc_id}.png").resolve()
+            if not target.is_relative_to(IMG_DIR.resolve()) or not target.is_file():
+                self._send(404, json.dumps({"lines": [], "error": "Image not found"}).encode("utf-8"), "application/json")
+                return
+            rgb = normalize_image_for_ocr(target, max_edge=1600)
+            pre = preprocess_prescription_image(rgb)
+            segments = segment_text_lines(pre, max_lines=20)
+            out_lines: list[dict[str, Any]] = []
+            for seg in segments:
+                buf = io.BytesIO()
+                seg["image"].save(buf, format="PNG")
+                b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+                out_lines.append({
+                    "line_index": seg["line_index"],
+                    "bbox": seg["bbox"],
+                    "width": seg["image"].width,
+                    "height": seg["image"].height,
+                    "data_url": f"data:image/png;base64,{b64}",
+                })
+            self._send(200, json.dumps({"document_id": doc_id, "lines": out_lines}).encode("utf-8"), "application/json")
+            return
         if parsed.path.startswith("/api/image/"):
             fname = Path(urllib.parse.unquote(parsed.path[len("/api/image/"):])).name
             target = (IMG_DIR / fname).resolve()
@@ -62,7 +96,12 @@ class LocalAnnotatorHandler(BaseHTTPRequestHandler):
         rows = json.loads(self.rfile.read(length).decode("utf-8"))
         VERIFIED_JSON.write_text(json.dumps(rows, indent=2, ensure_ascii=False), encoding="utf-8")
         if rows:
-            cols = [k for k in rows[0].keys() if k != "line_transcriptions"]
+            nested_keys = {"line_transcriptions", "gemini_draft_lines", "gemini_structured"}
+            cols: list[str] = []
+            for r in rows:
+                for k in r.keys():
+                    if k not in nested_keys and k not in cols:
+                        cols.append(k)
             with VERIFIED_CSV.open("w", newline="", encoding="utf-8-sig") as f:
                 w = csv.DictWriter(f, fieldnames=cols)
                 w.writeheader()

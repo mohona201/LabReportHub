@@ -41,6 +41,7 @@ sys.path.insert(0, str(REPO_ROOT))
 
 from ml.ocr.inference.pipeline import normalize_image_for_ocr, preprocess_prescription_image  # noqa: E402
 
+DEFAULT_VERIFIED = REPO_ROOT / "ml" / "ocr" / "data" / "annotations" / "annotations_verified.json"
 DEFAULT_ANNOTATIONS = REPO_ROOT / "ml" / "ocr" / "data" / "annotations" / "annotations_template.json"
 DEFAULT_OUTPUT_DIR = REPO_ROOT / "ml" / "ocr" / "checkpoints" / "trocr-prescription"
 
@@ -181,15 +182,30 @@ def build_torch_datasets(verified_rows: list[dict[str, Any]], processor: Any, se
 
 
 def inspect_hardware_profile() -> dict[str, Any]:
+    import ctypes
+    import shutil
     import torch  # noqa: WPS433
 
     cuda = torch.cuda.is_available()
+    mps = bool(getattr(torch.backends, "mps", None) and torch.backends.mps.is_available())
+    mem = ctypes.c_ulonglong(0)
+    ram_gb = None
+    try:
+        ctypes.windll.kernel32.GetPhysicallyInstalledSystemMemory(ctypes.byref(mem))
+        if mem.value > 0:
+            ram_gb = round(mem.value / (1024 * 1024), 2)
+    except Exception:
+        ram_gb = None
+    disk_free_gb = round(shutil.disk_usage(REPO_ROOT).free / (1024 ** 3), 2)
     return {
         "python_version": platform.python_version(),
         "torch_version": torch.__version__,
         "cuda_available": cuda,
+        "mps_available": mps,
         "device_name": torch.cuda.get_device_name(0) if cuda else f"CPU ({os.cpu_count()} logical cores)",
         "cpu_count": os.cpu_count(),
+        "system_ram_gb": ram_gb,
+        "disk_free_gb": disk_free_gb,
     }
 
 
@@ -249,29 +265,40 @@ def train_trocr(
     model_name: str,
     output_dir: Path,
     epochs: int = 8,
-    batch_size: int = 4,
+    batch_size: int = 2,
+    gradient_accumulation_steps: int = 2,
     lr: float = 3e-5,
     min_verified_required: int = 30,
+    min_train_required: int = 1,
+    min_val_required: int = 1,
+    freeze_encoder: bool = False,
     patience: int = 3,
     seed: int = 42,
 ) -> dict[str, Any]:
     hardware = inspect_hardware_profile()
     verified_rows, summary = load_verified_records(annotations_path)
-    if len(verified_rows) < min_verified_required:
+    split_counts = summary.get("verified_split_counts", {})
+    tr_cnt = int(split_counts.get("train", 0))
+    va_cnt = int(split_counts.get("val", 0))
+
+    if len(verified_rows) < min_verified_required or tr_cnt < min_train_required or va_cnt < min_val_required:
         return {
             "status": "blocked_insufficient_verified_data",
             "hardware": hardware,
             "verified_count": len(verified_rows),
             "min_verified_required": min_verified_required,
+            "min_train_required": min_train_required,
+            "min_val_required": min_val_required,
             "summary": summary,
             "message": (
-                f"Cannot run supervised fine-tuning: only {len(verified_rows)} verified transcriptions exist "
-                f"(minimum {min_verified_required} verified documents required; full dataset target is 121 unique clusters). "
-                "Complete human verification using ml/ocr/data/annotations/annotator.html first."
+                f"Cannot run supervised fine-tuning: verified_count={len(verified_rows)} "
+                f"(train={tr_cnt}, val={va_cnt}, test={split_counts.get('test', 0)}); requires >= {min_verified_required} total "
+                f"with train>={min_train_required} and val>={min_val_required}. Complete human verification at http://127.0.0.1:8092/ first."
             ),
         }
 
     import torch  # noqa: WPS433
+    import tracemalloc
     from torch.utils.data import DataLoader  # noqa: WPS433
     from transformers import TrOCRProcessor, VisionEncoderDecoderModel, get_cosine_schedule_with_warmup  # noqa: WPS433
 
@@ -280,27 +307,29 @@ def train_trocr(
     torch.manual_seed(seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = torch.device("cuda" if torch.cuda.is_available() else ("mps" if hardware.get("mps_available") else "cpu"))
 
     processor = TrOCRProcessor.from_pretrained(model_name)
     model = VisionEncoderDecoderModel.from_pretrained(model_name)
     model.config.decoder_start_token_id = processor.tokenizer.cls_token_id
     model.config.pad_token_id = processor.tokenizer.pad_token_id
     model.config.vocab_size = model.config.decoder.vocab_size
+    if freeze_encoder:
+        for param in model.encoder.parameters():
+            param.requires_grad = False
     model.to(device)
 
     train_ds, val_ds = build_torch_datasets(verified_rows, processor, seed=seed)
-    if len(train_ds) == 0 or len(val_ds) == 0:
-        raise ValueError(f"Verified records must cover both train ({len(train_ds)}) and val ({len(val_ds)}) splits.")
-
     train_loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True)
     val_loader = DataLoader(val_ds, batch_size=batch_size, shuffle=False)
 
     # Pretrained Epoch-0 baseline metrics strictly on validation set (never test set!)
     baseline_val = evaluate_validation_split(model, val_loader, processor, device)
 
-    optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=0.01)
-    total_steps = max(1, len(train_loader) * epochs)
+    trainable_params = [p for p in model.parameters() if p.requires_grad]
+    optimizer = torch.optim.AdamW(trainable_params, lr=lr, weight_decay=0.01)
+    accum = max(1, int(gradient_accumulation_steps))
+    total_steps = max(1, math.ceil(len(train_loader) / accum) * epochs)
     scheduler = get_cosine_schedule_with_warmup(optimizer, num_warmup_steps=max(1, total_steps // 10), num_training_steps=total_steps)
 
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -310,21 +339,25 @@ def train_trocr(
     no_improve_epochs = 0
     history: list[dict[str, Any]] = []
     t_start = time.perf_counter()
+    tracemalloc.start()
 
     for epoch in range(1, epochs + 1):
+        ep_t0 = time.perf_counter()
         model.train()
         train_losses: list[float] = []
-        for batch in train_loader:
-            optimizer.zero_grad()
+        optimizer.zero_grad()
+        for step_idx, batch in enumerate(train_loader, start=1):
             pixel_values = batch["pixel_values"].to(device)
             labels = batch["labels"].to(device)
             outputs = model(pixel_values=pixel_values, labels=labels)
-            loss = outputs.loss
-            loss.backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
-            optimizer.step()
-            scheduler.step()
-            train_losses.append(float(loss.item()))
+            raw_loss = outputs.loss
+            train_losses.append(float(raw_loss.item()))
+            (raw_loss / accum).backward()
+            if (step_idx % accum == 0) or (step_idx == len(train_loader)):
+                torch.nn.utils.clip_grad_norm_(trainable_params, max_norm=1.0)
+                optimizer.step()
+                scheduler.step()
+                optimizer.zero_grad()
 
         val_metrics = evaluate_validation_split(model, val_loader, processor, device)
         avg_train = float(np.mean(train_losses)) if train_losses else math.nan
@@ -332,8 +365,14 @@ def train_trocr(
             "epoch": epoch,
             "train_loss": round(avg_train, 5),
             **val_metrics,
+            "epoch_sec": round(time.perf_counter() - ep_t0, 2),
         }
         history.append(epoch_log)
+
+        # Save periodic epoch snapshot & history incrementally for safe CPU resume/audit
+        latest_dir = output_dir / "latest"
+        model.save_pretrained(latest_dir)
+        processor.save_pretrained(latest_dir)
 
         improved = (val_metrics["val_cer"] < best_val_cer - 1e-4) or (
             abs(val_metrics["val_cer"] - best_val_cer) <= 1e-4 and val_metrics["val_loss"] < best_val_loss
@@ -348,9 +387,16 @@ def train_trocr(
             processor.save_pretrained(best_dir)
         else:
             no_improve_epochs += 1
-            if no_improve_epochs >= patience:
-                break
 
+        (output_dir / "training_history.json").write_text(
+            json.dumps({"status": "in_progress", "epoch": epoch, "history": history}, indent=2),
+            encoding="utf-8",
+        )
+        if no_improve_epochs >= patience:
+            break
+
+    _, peak_py_bytes = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
     overfit_info = check_overfitting_signal(history)
     duration_s = round(time.perf_counter() - t_start, 2)
     run_report = {
@@ -359,10 +405,13 @@ def train_trocr(
         "hardware": hardware,
         "device": str(device),
         "seed": seed,
+        "freeze_encoder": freeze_encoder,
+        "trainable_parameter_count": sum(p.numel() for p in trainable_params),
         "epochs_completed": len(history),
         "early_stopping_patience": patience,
         "stopped_early": no_improve_epochs >= patience,
         "batch_size": batch_size,
+        "gradient_accumulation_steps": accum,
         "learning_rate": lr,
         "real_train_samples": len(train_ds),
         "real_val_samples": len(val_ds),
@@ -371,6 +420,7 @@ def train_trocr(
         "best_val_cer": round(best_val_cer, 4),
         "best_val_loss": round(best_val_loss, 5),
         "overfitting_diagnostics": overfit_info,
+        "peak_traced_py_mb": round(peak_py_bytes / (1024 * 1024), 2),
         "training_duration_sec": duration_s,
         "history": history,
         "best_checkpoint_dir": str(output_dir / "best"),
@@ -381,25 +431,34 @@ def train_trocr(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Fine-tune handwritten prescription TrOCR model on verified pairs.")
-    parser.add_argument("--annotations", type=Path, default=DEFAULT_ANNOTATIONS)
+    parser.add_argument("--annotations", type=Path, default=None)
     parser.add_argument("--model", type=str, default="microsoft/trocr-small-handwritten")
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
     parser.add_argument("--epochs", type=int, default=8)
-    parser.add_argument("--batch-size", type=int, default=4)
+    parser.add_argument("--batch-size", type=int, default=2)
+    parser.add_argument("--gradient-accumulation-steps", type=int, default=2)
     parser.add_argument("--lr", type=float, default=3e-5)
     parser.add_argument("--min-verified", type=int, default=30)
+    parser.add_argument("--min-train", type=int, default=1)
+    parser.add_argument("--min-val", type=int, default=1)
+    parser.add_argument("--freeze-encoder", action="store_true")
     parser.add_argument("--patience", type=int, default=3)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 
+    ann_path = args.annotations or (DEFAULT_VERIFIED if DEFAULT_VERIFIED.exists() else DEFAULT_ANNOTATIONS)
     result = train_trocr(
-        annotations_path=args.annotations,
+        annotations_path=ann_path,
         model_name=args.model,
         output_dir=args.output_dir,
         epochs=args.epochs,
         batch_size=args.batch_size,
+        gradient_accumulation_steps=args.gradient_accumulation_steps,
         lr=args.lr,
         min_verified_required=args.min_verified,
+        min_train_required=args.min_train,
+        min_val_required=args.min_val,
+        freeze_encoder=args.freeze_encoder,
         patience=args.patience,
         seed=args.seed,
     )

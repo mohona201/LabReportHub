@@ -15,10 +15,10 @@
   "small_sample_warning": "Benchmark covers 6 unlabeled test-split sample(s) (target >= 30 verified test documents for statistical confidence).",
   "tesseract_raw_container_failures": 0,
   "tesseract_normalized_mean_confidence": 42.0,
-  "tesseract_normalized_mean_latency_ms": 668.71,
+  "tesseract_normalized_mean_latency_ms": 695.8,
   "trocr_model": "microsoft/trocr-small-handwritten",
   "trocr_mean_confidence": 0.3372,
-  "trocr_mean_latency_ms": 2692.79,
+  "trocr_mean_latency_ms": 2795.72,
   "sample_comparisons": [
     {
       "document_id": "rx_102",
@@ -27,11 +27,11 @@
       "quality_tier": "standard",
       "tesseract_raw_container_error": null,
       "tesseract_normalized_confidence": 32,
-      "tesseract_normalized_latency_ms": 559.6,
+      "tesseract_normalized_latency_ms": 539.64,
       "tesseract_normalized_chars": 121,
       "tesseract_normalized_preview": "B ~ Shreds . ? LooA\"\" 7a ~ [grape\nqe Bem ww\nCop ID Shing Se,\n= {UD lest vd oo\n\u2014 . EE \u2014 - \u2014 Ppp - -\nVE SEAN Lap\nFDIC vase",
       "trocr_avg_confidence": 0.3851,
-      "trocr_latency_ms": 11398.93,
+      "trocr_latency_ms": 12354.16,
       "trocr_line_count": 5,
       "trocr_chars": 476,
       "trocr_preview": "4 Males : New States ___________________________________________________________________________________________________"
@@ -43,11 +43,11 @@
       "quality_tier": "low_quality",
       "tesseract_raw_container_error": null,
       "tesseract_normalized_confidence": 46,
-      "tesseract_normalized_latency_ms": 312.06,
+      "tesseract_normalized_latency_ms": 307.61,
       "tesseract_normalized_chars": 24,
       "tesseract_normalized_preview": "sia 149. y { STREET ps .",
       "trocr_avg_confidence": 0.3435,
-      "trocr_latency_ms": 1089.13,
+      "trocr_latency_ms": 1089.68,
       "trocr_line_count": 5,
       "trocr_chars": 109,
       "trocr_preview": "from these .\nthrough these\ndisplay for a low low .\nNot logged inTalkContributionsCreate accountLog in\n2W.S.D."
@@ -59,11 +59,11 @@
       "quality_tier": "standard",
       "tesseract_raw_container_error": null,
       "tesseract_normalized_confidence": 43,
-      "tesseract_normalized_latency_ms": 1245.91,
+      "tesseract_normalized_latency_ms": 1200.13,
       "tesseract_normalized_chars": 697,
       "tesseract_normalized_preview": "Fi Sy \u2014 a\n< of\nRg Sb Td\nEo my\nMob.:9899874855\nVT nay \u2019\n. 15.0.5 Dom) u,\n} CLINIC 1430, Qasimjan Street, Ballimaran  Delh",
       "trocr_avg_confidence": 0.1357,
-      "trocr_latency_ms": 1541.99,
+      "trocr_latency_ms": 1510.7,
       "trocr_line_count": 6,
       "trocr_chars": 169,
       "trocr_preview": "After the time he was made a successful interest in the United States in the\nSome were\n\" . . ' Sheber . ' Mr. Tyler ARE\n"
@@ -75,11 +75,11 @@
       "quality_tier": "standard",
       "tesseract_raw_container_error": null,
       "tesseract_normalized_confidence": 36,
-      "tesseract_normalized_latency_ms": 512.13,
+      "tesseract_normalized_latency_ms": 507.2,
       "tesseract_normalized_chars": 201,
       "tesseract_normalized_preview": "None Shy fell bse _itfio/).\nJ\nRr 5 ;\nPhp. Si Ged\n100.5 tf\nJoe ? ,, hl pg\nGeneric Substitution Permitted [LLM yan MD.\n[dl",
       "trocr_avg_confidence": 0.3971,
-      "trocr_latency_ms": 226.4,
+      "trocr_latency_ms": 246.3,
       "trocr_line_count": 1,
       "trocr_chars": 15,
       "trocr_preview": "I-young tid . I"
@@ -91,11 +91,11 @@
       "quality_tier": "standard",
       "tesseract_raw_container_error": null,
       "tesseract_normalized_confidence": 44,
-      "tesseract_normalized_latency_ms": 716.98,
+      "tesseract_normalized_latency_ms": 829.27,
       "tesseract_normalized_chars": 233,
       "tesseract_normalized_preview": "oo oo oo B PHARMACEUTICAL BENEFITS ENTITLEMENT NO. oo\ni [I [A] TT TTT [[]\n\nmb SE Oy ( @ WWE =\nPATIENT'S NAME fC fr [lie\n",
       "trocr_avg_confidence": 0.4037,
-      "trocr_latency_ms": 1325.73,
+      "trocr_latency_ms": 1015.0,
       "trocr_line_count": 4,
       "trocr_chars": 113,
       "trocr_preview": "1 Pharmaceutical benefits entitlement no ...\nI PBS I APPS ( Brand substitution not perm-TIME\nAA00554142 ,\nINNESSO"
@@ -107,14 +107,20 @@
       "quality_tier": "standard",
       "tesseract_raw_container_error": null,
       "tesseract_normalized_confidence": 51,
-      "tesseract_normalized_latency_ms": 665.57,
+      "tesseract_normalized_latency_ms": 790.98,
       "tesseract_normalized_chars": 293,
       "tesseract_normalized_preview": "~~ _~Doctors Urgent Care\n| of Walk-In Clinic 3\n4900 33rd Ave. N., St. Petersburg, FL 33710\n{ Je) Office (727) 520-7900 \u00ab",
       "trocr_avg_confidence": 0.3579,
-      "trocr_latency_ms": 574.57,
+      "trocr_latency_ms": 558.48,
       "trocr_line_count": 3,
       "trocr_chars": 40,
       "trocr_preview": ". Doctors Urgent Care\nREHIGUEM\na b c d ."
     }
-  ]
+  ],
+  "annotations_source": "ml/ocr/data/annotations/annotations_verified.json",
+  "annotation_status_summary": {
+    "rejected": 1,
+    "verified": 1,
+    "gemini_draft_unverified": 127
+  }
 }

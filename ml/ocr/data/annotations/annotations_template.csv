@@ -1,148 +1,1411 @@
-﻿image_id,image_path,processed_image_path,document_id,duplicate_cluster_id,is_primary_in_cluster,proposed_split,language,script,text_style,transcription,draft_ocr_text,draft_ocr_confidence,annotation_status,review_status,unreadable_segments_present,annotator_id,annotator_notes,source_dataset
-img_001,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/1.jpg,ml/ocr/data/processed/normalized_images/rx_001.png,rx_001,cluster_rx_001,True,val,en,Latin,handwritten,,"Farnsworth 12
-# # a wrong",0.2427,pseudo_label_unverified,pending,False,,Draft from microsoft/trocr-small-handwritten (latency 25910.83ms). UNVERIFIED PSEUDO-LABEL — requires clinical verification.,mehaksingal/illegible-medical-prescription-images-dataset
-img_002,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/10.jpg,ml/ocr/data/processed/normalized_images/rx_010.png,rx_010,cluster_rx_010,True,train,en,Latin,handwritten,,"a list of nonlinear representation
+﻿image_id,image_path,processed_image_path,document_id,duplicate_cluster_id,is_primary_in_cluster,proposed_split,language,script,text_style,transcription,gemini_draft_text,gemini_draft_source_doc,draft_ocr_text,draft_ocr_confidence,annotation_status,review_status,unreadable_segments_present,annotator_id,annotator_notes,source_dataset
+img_001,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/1.jpg,ml/ocr/data/processed/normalized_images/rx_001.png,rx_001,cluster_rx_001,True,val,en,Latin,mixed,,"Dr B. Who
+Farmstreet 12
+Kirkville
+tel. 3876
+R/ date 1 Nov 1994
+Digoxin 0.125 mg
+tablets da no. 7
+S 1 dd 1 tablet
+B. Who [signature]
+Ms/Mr Patient 30
+address:
+age: 70 years",rx_001,"Farnsworth 12
+# # a wrong",0.2427,gemini_draft_unverified,pending,False,,Clean binary/GIF synthetic-style prescription sheet with printed template labels and handwritten medication/date lines.,mehaksingal/illegible-medical-prescription-images-dataset
+img_002,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/10.jpg,ml/ocr/data/processed/normalized_images/rx_010.png,rx_010,cluster_rx_010,True,train,en,Latin,mixed,,"Dr. Naveen Polavarapu
+MRCP (UK), FRCP (Gastro), CCT (Gastro), Liver Transplant Fellowship
+Consultant Gastroenterologist and Transplant Hepatologist
+Regd.No. 46206
+P. 040 - 2360 7777, Extn 4005/1142
+For appointments call between 10 am - 6 pm : 7382778899
+Email : docpolav@gmail.com
+Apollo HOSPITALS | INSTITUTES OF GASTROENTEROLOGY
+24/8/21
+TO WHOM SO EVER IT MAY CONCERN
+This is to inform that Mr. CH. SAMUEL 62yr / Male
+is currently admitted under my care with IP.NO: 367588.
+He is currently undergoing treatment in ICU for
+severe sepsis with MODS (likely liver abscess with
+aspiration pneumonia). He further needs hospital stay
+for about 8-10 days for complete recovery. This is to
+inform and kindly do the needful.
+Thanking You.
+[signature]
+Dr. NAVEEN POLAVARAPU
+Regd. No:46206
+Apollo Hospitals, Jubilee Hills, Hyd-96.",rx_010,"a list of nonlinear representation
 I am a little
 To know wever it may conceded
 a g h
-a man",0.2315,pseudo_label_unverified,pending,False,,Draft from microsoft/trocr-small-handwritten (latency 1098.48ms). UNVERIFIED PSEUDO-LABEL — requires clinical verification.,mehaksingal/illegible-medical-prescription-images-dataset
-img_003,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/100.jpg,ml/ocr/data/processed/normalized_images/rx_100.png,rx_100,cluster_rx_100,True,train,en,Latin,handwritten,,"a b c d e f ( S. O. O. O. May 27 April 2000 The American Government was
+a man",0.2315,gemini_draft_unverified,pending,False,,Hospital medical certificate letter on Apollo Hospitals letterhead; no medications prescribed in document.,mehaksingal/illegible-medical-prescription-images-dataset
+img_003,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/100.jpg,ml/ocr/data/processed/normalized_images/rx_100.png,rx_100,cluster_rx_100,True,train,en,Latin,mixed,,"Phone, Ind. Columbia 36
+DR. W. P. BAKER
+Physician and Surgeon
+Office and Residence, Keefe Building Hillman City, Seattle
+R Sick headache For
+Ext. Cannabis Ind. gr iv
+Croton Chloral gr xvi M
+ft caps. no xvi.
+Sig Give one [illegible] & repeat in
+1/2 hour.
+M. D.
+COLUMBIA Columbia 84 | TAKE THIS TO CAMERON'S DRUG STORE | HILLMAN East 4390 Columbia 44",rx_100,"a b c d e f ( S. O. O. O. May 27 April 2000 The American Government was
 Groom was a few
 An dates , now ""
 y flower .
-After the last time that the film was made the first half of the time of the first time",0.2648,pseudo_label_unverified,pending,False,,Draft from microsoft/trocr-small-handwritten (latency 1912.38ms). UNVERIFIED PSEUDO-LABEL — requires clinical verification.,mehaksingal/illegible-medical-prescription-images-dataset
-img_004,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/101.jpg,ml/ocr/data/processed/normalized_images/rx_101.png,rx_101,cluster_rx_101,True,train,en,Latin,handwritten,,"In the time of the government was the chairman of the Senate of the Senate of the
+After the last time that the film was made the first half of the time of the first time",0.2648,gemini_draft_unverified,pending,False,,Historical apothecary prescription card in cursive Latin-English abbreviations.,mehaksingal/illegible-medical-prescription-images-dataset
+img_004,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/101.jpg,ml/ocr/data/processed/normalized_images/rx_101.png,rx_101,cluster_rx_101,True,train,en,Latin,mixed,,"Medicines Prescribed:
+S.no | Medicine (CAPITAL LETTERS PLEASE) | Strength | Days | Timings (Morning Afternoon Evening)
+1 | T Diclo [illegible] | | 3 days |
+2 | T. [illegible] | | |
+3 | T. [illegible] | | |
+4 | | | |
+5 | | | |
+Follow up advice:
+[signature] 8/9/21
+Doctor :",rx_101,"In the time of the government was the chairman of the Senate of the Senate of the
 # Philippines PREscribed 100 000
 The Times of the Government of the Government of the Government of the Government of the United States were
-a b c d e f g ht . It was also a",0.2065,pseudo_label_unverified,pending,False,,Draft from microsoft/trocr-small-handwritten (latency 1876.92ms). UNVERIFIED PSEUDO-LABEL — requires clinical verification.,mehaksingal/illegible-medical-prescription-images-dataset
-img_005,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/102.jpg,ml/ocr/data/processed/normalized_images/rx_102.png,rx_102,cluster_rx_102,True,test,en,Latin,handwritten,,"4 Males : New States _______________________________________________________________________________________________________________________
+a b c d e f g ht . It was also a",0.2065,gemini_draft_unverified,pending,False,,Printed medication grid with 3 abbreviated handwritten rows; brand names abbreviated and partially illegible so avoided guessing.,mehaksingal/illegible-medical-prescription-images-dataset
+img_005,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/102.jpg,ml/ocr/data/processed/normalized_images/rx_102.png,rx_102,cluster_rx_102,True,test,en,Latin,handwritten,,"[illegible]
+Menses: very light.
+Φ meds ; last PAP ~ 1 yr ago
+O/E Slim [illegible]
+PV: No IUD string seen
+IUD hook used
+Φ IUD
+P Ultrasound to check
+position of IUD
+RTC after USS
+± D&C for removal",rx_102,"4 Males : New States _______________________________________________________________________________________________________________________
 ... ... . . . . . . . Let . "" else . In
 # ( MO - IND String-six-
 ( ( Ultrasound to decide ...
-1 0 ft. 5 ft. 100 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000",0.3851,pseudo_label_unverified,pending,False,,Draft from microsoft/trocr-small-handwritten (latency 5342.4ms). UNVERIFIED PSEUDO-LABEL — requires clinical verification.,mehaksingal/illegible-medical-prescription-images-dataset
-img_006,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/103.jpg,ml/ocr/data/processed/normalized_images/rx_103.png,rx_103,cluster_rx_103,True,train,en,Latin,handwritten,,"0 000
+1 0 ft. 5 ft. 100 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000",0.3851,gemini_draft_unverified,pending,False,,BMP clinical chart note on lined paper; explicitly notes 'no meds' (Φ meds).,mehaksingal/illegible-medical-prescription-images-dataset
+img_006,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/103.jpg,ml/ocr/data/processed/normalized_images/rx_103.png,rx_103,cluster_rx_103,True,train,en,Latin,mixed,,"7-29-20 R. G. COMBS M. D. N [illegible]
+Wulfekuhler Bldg. Phone 170 | Res, 4th. & Olive St. Phone 518
+For [illegible] /25
+R
+Cocaine [illegible]
+Ung resorcin comp [illegible]
+M Apply 3 times a day.
+[signature]
+BRANDON'S PHARMACY
+PRESCRIPTION STORE
+5th. & Shawnee St. Phone 207 | U. S. Reg. 3365",rx_103,"0 000
 a b c d e f
-2nd century",0.1619,pseudo_label_unverified,pending,False,,Draft from microsoft/trocr-small-handwritten (latency 580.01ms). UNVERIFIED PSEUDO-LABEL — requires clinical verification.,mehaksingal/illegible-medical-prescription-images-dataset
-img_007,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/104.jpg,ml/ocr/data/processed/normalized_images/rx_104.png,rx_104,cluster_rx_104,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_008,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/105.jpg,ml/ocr/data/processed/normalized_images/rx_105.png,rx_105,cluster_rx_105,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_009,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/106.jpg,ml/ocr/data/processed/normalized_images/rx_106.png,rx_106,cluster_rx_106,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_010,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/107.jpg,ml/ocr/data/processed/normalized_images/rx_107.png,rx_107,cluster_rx_107,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_011,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/108.jpg,ml/ocr/data/processed/normalized_images/rx_108.png,rx_108,cluster_rx_108,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_012,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/109.jpg,ml/ocr/data/processed/normalized_images/rx_109.png,rx_109,cluster_rx_109,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_013,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/11.jpg,ml/ocr/data/processed/normalized_images/rx_011.png,rx_011,cluster_rx_011,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_014,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/110.jpg,ml/ocr/data/processed/normalized_images/rx_110.png,rx_110,cluster_rx_110,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_015,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/111.jpg,ml/ocr/data/processed/normalized_images/rx_111.png,rx_111,cluster_rx_111,True,val,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_016,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/112.jpg,ml/ocr/data/processed/normalized_images/rx_112.png,rx_112,cluster_rx_112,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_017,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/113.jpg,ml/ocr/data/processed/normalized_images/rx_113.png,rx_113,cluster_rx_113,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_018,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/114.jpg,ml/ocr/data/processed/normalized_images/rx_114.png,rx_114,cluster_rx_114,True,val,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_019,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/115.jpg,ml/ocr/data/processed/normalized_images/rx_115.png,rx_115,cluster_rx_115,True,val,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_020,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/116.jpg,ml/ocr/data/processed/normalized_images/rx_116.png,rx_116,cluster_rx_116,True,val,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_021,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/117.jpg,ml/ocr/data/processed/normalized_images/rx_117.png,rx_117,cluster_rx_117,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_022,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/118.jpg,ml/ocr/data/processed/normalized_images/rx_118.png,rx_118,cluster_rx_118,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_023,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/119.jpg,ml/ocr/data/processed/normalized_images/rx_119.png,rx_119,cluster_rx_119,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_024,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/12.jpg,ml/ocr/data/processed/normalized_images/rx_012.png,rx_012,cluster_rx_012,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_025,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/120.jpg,ml/ocr/data/processed/normalized_images/rx_120.png,rx_120,cluster_rx_120,True,test,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_026,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/121.jpg,ml/ocr/data/processed/normalized_images/rx_121.png,rx_121,cluster_rx_121,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_027,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/122.jpg,ml/ocr/data/processed/normalized_images/rx_122.png,rx_122,cluster_rx_122,True,val,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_028,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/123.jpg,ml/ocr/data/processed/normalized_images/rx_123.png,rx_123,cluster_rx_123,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_029,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/124.jpg,ml/ocr/data/processed/normalized_images/rx_124.png,rx_124,cluster_rx_124,True,val,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_030,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/125.jpg,ml/ocr/data/processed/normalized_images/rx_125.png,rx_125,cluster_rx_125,True,test,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_031,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/126.jpg,ml/ocr/data/processed/normalized_images/rx_126.png,rx_126,cluster_rx_126,True,test,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_032,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/127.jpg,ml/ocr/data/processed/normalized_images/rx_127.png,rx_127,cluster_rx_127,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_033,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/128.jpg,ml/ocr/data/processed/normalized_images/rx_128.png,rx_128,cluster_rx_119,False,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_034,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/129.jpg,ml/ocr/data/processed/normalized_images/rx_129.png,rx_129,cluster_rx_129,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_035,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/13.jpg,ml/ocr/data/processed/normalized_images/rx_013.png,rx_013,cluster_rx_013,True,test,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_036,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/14.jpg,ml/ocr/data/processed/normalized_images/rx_014.png,rx_014,cluster_rx_014,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_037,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/15.jpg,ml/ocr/data/processed/normalized_images/rx_015.png,rx_015,cluster_rx_015,True,test,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_038,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/16.jpg,ml/ocr/data/processed/normalized_images/rx_016.png,rx_016,cluster_rx_016,True,test,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_039,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/17.jpg,ml/ocr/data/processed/normalized_images/rx_017.png,rx_017,cluster_rx_017,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_040,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/18.jpg,ml/ocr/data/processed/normalized_images/rx_018.png,rx_018,cluster_rx_018,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_041,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/19.jpg,ml/ocr/data/processed/normalized_images/rx_019.png,rx_019,cluster_rx_019,True,test,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_042,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/2.jpg,ml/ocr/data/processed/normalized_images/rx_002.png,rx_002,cluster_rx_002,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_043,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/20.jpg,ml/ocr/data/processed/normalized_images/rx_020.png,rx_020,cluster_rx_020,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_044,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/21.jpg,ml/ocr/data/processed/normalized_images/rx_021.png,rx_021,cluster_rx_021,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_045,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/22.jpg,ml/ocr/data/processed/normalized_images/rx_022.png,rx_022,cluster_rx_022,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_046,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/23.jpg,ml/ocr/data/processed/normalized_images/rx_023.png,rx_023,cluster_rx_023,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_047,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/24.jpg,ml/ocr/data/processed/normalized_images/rx_024.png,rx_024,cluster_rx_024,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_048,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/25.jpg,ml/ocr/data/processed/normalized_images/rx_025.png,rx_025,cluster_rx_025,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_049,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/26.jpg,ml/ocr/data/processed/normalized_images/rx_026.png,rx_026,cluster_rx_026,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_050,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/27.jpg,ml/ocr/data/processed/normalized_images/rx_027.png,rx_027,cluster_rx_027,True,val,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_051,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/28.jpg,ml/ocr/data/processed/normalized_images/rx_028.png,rx_028,cluster_rx_028,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_052,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/29.jpg,ml/ocr/data/processed/normalized_images/rx_029.png,rx_029,cluster_rx_029,True,val,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_053,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/3.jpg,ml/ocr/data/processed/normalized_images/rx_003.png,rx_003,cluster_rx_003,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_054,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/30.jpg,ml/ocr/data/processed/normalized_images/rx_030.png,rx_030,cluster_rx_030,True,test,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_055,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/31.jpg,ml/ocr/data/processed/normalized_images/rx_031.png,rx_031,cluster_rx_031,True,val,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_056,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/32.jpg,ml/ocr/data/processed/normalized_images/rx_032.png,rx_032,cluster_rx_032,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_057,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/33.jpg,ml/ocr/data/processed/normalized_images/rx_033.png,rx_033,cluster_rx_033,True,test,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_058,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/34.jpg,ml/ocr/data/processed/normalized_images/rx_034.png,rx_034,cluster_rx_034,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_059,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/35.jpg,ml/ocr/data/processed/normalized_images/rx_035.png,rx_035,cluster_rx_035,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_060,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/36.jpg,ml/ocr/data/processed/normalized_images/rx_036.png,rx_036,cluster_rx_036,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_061,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/37.jpg,ml/ocr/data/processed/normalized_images/rx_037.png,rx_037,cluster_rx_100,False,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_062,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/38.jpg,ml/ocr/data/processed/normalized_images/rx_038.png,rx_038,cluster_rx_038,True,test,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_063,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/39.jpg,ml/ocr/data/processed/normalized_images/rx_039.png,rx_039,cluster_rx_039,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_064,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/4.jpg,ml/ocr/data/processed/normalized_images/rx_004.png,rx_004,cluster_rx_119,False,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_065,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/40.jpg,ml/ocr/data/processed/normalized_images/rx_040.png,rx_040,cluster_rx_040,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_066,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/41.jpg,ml/ocr/data/processed/normalized_images/rx_041.png,rx_041,cluster_rx_041,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_067,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/42.jpg,ml/ocr/data/processed/normalized_images/rx_042.png,rx_042,cluster_rx_042,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_068,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/43.jpg,ml/ocr/data/processed/normalized_images/rx_043.png,rx_043,cluster_rx_043,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_069,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/44.jpg,ml/ocr/data/processed/normalized_images/rx_044.png,rx_044,cluster_rx_044,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_070,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/45.jpg,ml/ocr/data/processed/normalized_images/rx_045.png,rx_045,cluster_rx_034,False,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_071,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/46.jpg,ml/ocr/data/processed/normalized_images/rx_046.png,rx_046,cluster_rx_046,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_072,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/47.jpg,ml/ocr/data/processed/normalized_images/rx_047.png,rx_047,cluster_rx_047,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_073,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/48.jpg,ml/ocr/data/processed/normalized_images/rx_048.png,rx_048,cluster_rx_048,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_074,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/49.jpg,ml/ocr/data/processed/normalized_images/rx_049.png,rx_049,cluster_rx_049,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_075,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/5.jpg,ml/ocr/data/processed/normalized_images/rx_005.png,rx_005,cluster_rx_005,True,test,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_076,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/50.jpg,ml/ocr/data/processed/normalized_images/rx_050.png,rx_050,cluster_rx_050,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_077,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/51.jpg,ml/ocr/data/processed/normalized_images/rx_051.png,rx_051,cluster_rx_051,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_078,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/52.jpg,ml/ocr/data/processed/normalized_images/rx_052.png,rx_052,cluster_rx_052,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_079,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/53.jpg,ml/ocr/data/processed/normalized_images/rx_053.png,rx_053,cluster_rx_053,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_080,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/54.jpg,ml/ocr/data/processed/normalized_images/rx_054.png,rx_054,cluster_rx_054,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_081,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/55.jpg,ml/ocr/data/processed/normalized_images/rx_055.png,rx_055,cluster_rx_055,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_082,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/56.jpg,ml/ocr/data/processed/normalized_images/rx_056.png,rx_056,cluster_rx_056,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_083,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/57.jpg,ml/ocr/data/processed/normalized_images/rx_057.png,rx_057,cluster_rx_057,True,val,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_084,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/58.jpg,ml/ocr/data/processed/normalized_images/rx_058.png,rx_058,cluster_rx_058,True,test,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_085,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/59.jpg,ml/ocr/data/processed/normalized_images/rx_059.png,rx_059,cluster_rx_059,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_086,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/6.jpg,ml/ocr/data/processed/normalized_images/rx_006.png,rx_006,cluster_rx_006,True,test,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_087,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/60.jpg,ml/ocr/data/processed/normalized_images/rx_060.png,rx_060,cluster_rx_060,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_088,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/61.jpg,ml/ocr/data/processed/normalized_images/rx_061.png,rx_061,cluster_rx_061,True,val,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_089,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/62.jpg,ml/ocr/data/processed/normalized_images/rx_062.png,rx_062,cluster_rx_062,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_090,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/63.jpg,ml/ocr/data/processed/normalized_images/rx_063.png,rx_063,cluster_rx_063,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_091,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/64.jpg,ml/ocr/data/processed/normalized_images/rx_064.png,rx_064,cluster_rx_064,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_092,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/65.jpg,ml/ocr/data/processed/normalized_images/rx_065.png,rx_065,cluster_rx_065,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_093,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/66.jpg,ml/ocr/data/processed/normalized_images/rx_066.png,rx_066,cluster_rx_066,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_094,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/67.jpg,ml/ocr/data/processed/normalized_images/rx_067.png,rx_067,cluster_rx_067,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_095,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/68.jpg,ml/ocr/data/processed/normalized_images/rx_068.png,rx_068,cluster_rx_068,True,val,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_096,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/69.jpg,ml/ocr/data/processed/normalized_images/rx_069.png,rx_069,cluster_rx_069,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_097,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/7.jpg,ml/ocr/data/processed/normalized_images/rx_007.png,rx_007,cluster_rx_007,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_098,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/70.jpg,ml/ocr/data/processed/normalized_images/rx_070.png,rx_070,cluster_rx_041,False,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_099,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/71.jpg,ml/ocr/data/processed/normalized_images/rx_071.png,rx_071,cluster_rx_071,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_100,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/72.jpg,ml/ocr/data/processed/normalized_images/rx_072.png,rx_072,cluster_rx_072,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_101,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/73.jpg,ml/ocr/data/processed/normalized_images/rx_073.png,rx_073,cluster_rx_073,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_102,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/74.jpg,ml/ocr/data/processed/normalized_images/rx_074.png,rx_074,cluster_rx_074,True,test,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_103,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/75.jpg,ml/ocr/data/processed/normalized_images/rx_075.png,rx_075,cluster_rx_075,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_104,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/76.jpg,ml/ocr/data/processed/normalized_images/rx_076.png,rx_076,cluster_rx_076,True,val,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_105,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/77.jpg,ml/ocr/data/processed/normalized_images/rx_077.png,rx_077,cluster_rx_077,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_106,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/78.jpg,ml/ocr/data/processed/normalized_images/rx_078.png,rx_078,cluster_rx_078,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_107,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/79.jpg,ml/ocr/data/processed/normalized_images/rx_079.png,rx_079,cluster_rx_079,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_108,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/8.jpg,ml/ocr/data/processed/normalized_images/rx_008.png,rx_008,cluster_rx_008,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_109,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/80.jpg,ml/ocr/data/processed/normalized_images/rx_080.png,rx_080,cluster_rx_080,True,test,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_110,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/81.jpg,ml/ocr/data/processed/normalized_images/rx_081.png,rx_081,cluster_rx_081,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_111,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/82.jpg,ml/ocr/data/processed/normalized_images/rx_082.png,rx_082,cluster_rx_082,True,val,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_112,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/83.jpg,ml/ocr/data/processed/normalized_images/rx_083.png,rx_083,cluster_rx_114,False,val,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_113,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/84.jpg,ml/ocr/data/processed/normalized_images/rx_084.png,rx_084,cluster_rx_084,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_114,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/85.jpg,ml/ocr/data/processed/normalized_images/rx_085.png,rx_085,cluster_rx_085,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_115,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/86.jpg,ml/ocr/data/processed/normalized_images/rx_086.png,rx_086,cluster_rx_086,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_116,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/87.jpg,ml/ocr/data/processed/normalized_images/rx_087.png,rx_087,cluster_rx_087,True,test,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_117,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/88.jpg,ml/ocr/data/processed/normalized_images/rx_088.png,rx_088,cluster_rx_088,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_118,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/89.jpg,ml/ocr/data/processed/normalized_images/rx_089.png,rx_089,cluster_rx_056,False,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_119,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/9.jpg,ml/ocr/data/processed/normalized_images/rx_009.png,rx_009,cluster_rx_009,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_120,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/90.jpg,ml/ocr/data/processed/normalized_images/rx_090.png,rx_090,cluster_rx_090,True,val,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_121,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/91.jpg,ml/ocr/data/processed/normalized_images/rx_091.png,rx_091,cluster_rx_091,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_122,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/92.jpg,ml/ocr/data/processed/normalized_images/rx_092.png,rx_092,cluster_rx_092,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_123,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/93.jpg,ml/ocr/data/processed/normalized_images/rx_093.png,rx_093,cluster_rx_093,True,test,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_124,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/94.jpg,ml/ocr/data/processed/normalized_images/rx_094.png,rx_094,cluster_rx_061,False,val,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_125,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/95.jpg,ml/ocr/data/processed/normalized_images/rx_095.png,rx_095,cluster_rx_095,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_126,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/96.jpg,ml/ocr/data/processed/normalized_images/rx_096.png,rx_096,cluster_rx_096,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_127,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/97.jpg,ml/ocr/data/processed/normalized_images/rx_097.png,rx_097,cluster_rx_097,True,val,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_128,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/98.jpg,ml/ocr/data/processed/normalized_images/rx_098.png,rx_098,cluster_rx_098,True,train,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
-img_129,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/99.jpg,ml/ocr/data/processed/normalized_images/rx_099.png,rx_099,cluster_rx_099,True,val,en,Latin,handwritten,,,0.0,unverified,pending,False,,Ground-truth human transcription required before training.,mehaksingal/illegible-medical-prescription-images-dataset
+2nd century",0.1619,gemini_draft_unverified,pending,False,,Vintage dark-bordered faded pencil prescription card; apothecary quantity symbols faded.,mehaksingal/illegible-medical-prescription-images-dataset
+img_007,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/104.jpg,ml/ocr/data/processed/normalized_images/rx_104.png,rx_104,cluster_rx_104,True,train,en,Latin,mixed,,"[illegible]
+CARE OUTPATIENT CENTRE
+Name of Consultant [illegible] Date 11/5/21
+CT. Temporal bone -> Erosion lat. SCC
+Retracted TM
+Sclerosed Mastoid
+Ossicle intact.
+PTA Impedance
+[illegible] CSOM
+[illegible] Cholesteatoma",rx_104,,0.0,gemini_draft_unverified,pending,False,,ENT outpatient CT temporal bone and clinical finding note; bottom-left and top clipped.,mehaksingal/illegible-medical-prescription-images-dataset
+img_008,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/105.jpg,ml/ocr/data/processed/normalized_images/rx_105.png,rx_105,cluster_rx_105,True,train,en,Latin,mixed,,"Sir Ganga Ram Hospital
+Sir Ganga Ram Hospital Marg, Rajinder Nagar,
+New Delhi-110060, INDIA Tel : +91-11-4225 4000
+Dr. Raj Kamal Agarwal
+Sr. Consultant Deptt. of Anaesthesiology Pain & Peri Operative Medicine
+Mobile : +91 98101 52201 E-mail : kamalagarwal300@gmail.com
+TO WHOM IT MAY CONCERN
+As per ICMR guideline, the contacts of
+COVID +ve cases should be put on HOME
+ISOLATION even with Mild Symptoms
+It is advised that everybody takes these
+preventive medication apart from following
+SOCIAL DISTANCING, HAND HYGIENE & WEARING
+MASK
+Rx
+• TAB HYDROXYCHLOROQUINE 400mg once a week
+• TAB VITAMIN C one gram once a day
+• TAB ZINC 50mg once a day
+In case of fever
+* • TAB CROCIN / CALPOL 650mg SOS
+In case of throat pain & cough
+* • TAB CETRIZINE 10mg once a day.
+• SYRUP ALEX 2/3 tea spoon 3 times a day.
+DR. RAJ KAMAL AGARWAL MBBS, DA
+SIR GANGA RAM HOSPITAL NEW DELHI-110060",rx_105,,0.0,gemini_draft_unverified,pending,False,,Very legible printed hospital letterhead with neat handwritten preventive advice; original spelling CETRIZINE preserved.,mehaksingal/illegible-medical-prescription-images-dataset
+img_009,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/106.jpg,ml/ocr/data/processed/normalized_images/rx_106.png,rx_106,cluster_rx_106,True,train,mixed,Mixed,mixed,,"[cropped top]
+Rp
+1. Cap. TRILOCK [illegible]
+[illegible] ৩ মাস
+2. Cap. [illegible]
+SEA-G03 1+0+1
+1 Tab. Norium 5 mg / 10 mg [illegible]
+2 Tab. [illegible] ২ মাস
+3 Tab. [illegible] 1+1+1 - ২/৩ দিন
+4 Tab. Eregut [illegible] 1+1+1 - ২/৩ দিন
+মাথা ব্যথা করলে
+5 [illegible] eye drop",rx_106,,0.0,gemini_draft_unverified,pending,False,,Low-resolution 443x249 Bangla+English prescription composite with heavy compression; left Bengali instruction reads 'মাথা ব্যথা করলে'.,mehaksingal/illegible-medical-prescription-images-dataset
+img_010,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/107.jpg,ml/ocr/data/processed/normalized_images/rx_107.png,rx_107,cluster_rx_107,True,train,en,Latin,mixed,,"R 78740 3. 23 '03 [illegible]
+Codeinae Sulph. gr. IV
+Ext. Sanguinariae Fl. ʒ IV
+Syrupi. Yerba. Sant. Arom. ad ℥ IV
+M. Sig: ʒ ss - ʒ I when
+necessary as. directed
+HARRIMAN & FOSTER,
+Registered Pharmacists,
+WHITINSVILLE, - MASS.
+No. | H. A. Brown M. D.
+Adams",rx_107,,0.0,gemini_draft_unverified,pending,False,,Very legible historical Mass. pharmacy compound prescription card (1903).,mehaksingal/illegible-medical-prescription-images-dataset
+img_011,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/108.jpg,ml/ocr/data/processed/normalized_images/rx_108.png,rx_108,cluster_rx_108,True,train,en,Latin,mixed,,"EMERGENCY/CASUALTY REGISTRATION CARD
+Bhagwan Mahavir Hospital, Pitampura, Delhi, 110034, Govt. Of NCT of Delhi
+ACCIDENT & EMERGENCY REGISTRATION CARD
+Name LAXMI | Sex: Female | Age: 52 Y/ 0 Mnt/ 0 Day | No. : 84169
+S/D/W of SH | Date : 13/7/2021 Time : 11 : 48 : 34 AM
+Address: PITAM PURA 9891596832 | Marital: Married
+Provisional Diagnosis K/C/O HTN. c/o - pain abdomen
+O/E
+GC - fair
+BP - 110/80 mmHg
+PR - 84 bpm
+Review in OPD (102)
+USG 23/3/2021
+- Cholecystitis c̄ cholelithiasis c̄ muco/pyocele of GB.
+Rx
+• Inj. diclo 1 amp i.m stat
+• Inj. Rantac 1 amp i.v stat
+• ORS in 1 L water
+• T. Diclo 1 tab BD
+• T. Rantac 1 tab OD BBF
+[signature]",rx_108,,0.0,gemini_draft_unverified,pending,False,,Clean hospital casualty card with repeated printed top header copy and clear Rx column.,mehaksingal/illegible-medical-prescription-images-dataset
+img_012,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/109.jpg,ml/ocr/data/processed/normalized_images/rx_109.png,rx_109,cluster_rx_109,True,train,en,Latin,mixed,,"Medicine: STALEVO 125/31.25/200 | 06⁰⁰ [circled] 10⁰⁰ [circled] 12⁰⁰ 14⁰⁰ [circled] 18⁰⁰ [circled] 22⁰⁰ [circled]
+Dose: 1 | Route PO | Start date 17/01/17 | Frequency X5
+Signature Docante | Bleep 1234 | GMC No. 1234567
+Indication & Additional Instructions
+LEVODOPA
+CARBIDOPA
+ENTACAPONE
+Medicines Reconciliation (circle) No change",rx_109,,0.0,gemini_draft_unverified,pending,False,,Low-res UK hospital drug chart snippet (299x169) but block-printed/block-handwritten text is crisp.,mehaksingal/illegible-medical-prescription-images-dataset
+img_013,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/11.jpg,ml/ocr/data/processed/normalized_images/rx_011.png,rx_011,cluster_rx_011,True,train,mixed,Mixed,mixed,,"डा० अशोक गुप्ता M.B.B.S., M.D. (बाल रोग विशेषज्ञ) Reg. No. 32286 | मोदीनगर (8445897172)
+Seerat 3yr / F. | दिनांक 04 NOV 2019 | R/o Govind Puri
+fever x 1d. ARI
+Rx
+• Syp. Sumol DS - 4 ml
+4 ml h hrly [SOS]
+✓ Syp. Mucolite LS
+2.5 ml tds
+- Tab. Meftal-P
+1 tab SOS
+- Review
+07 NOV 2019
+Rx
+- Tt. as adv.
+x 5d.
+- Review",rx_011,,0.0,gemini_draft_unverified,pending,False,,Pediatric outpatient slip with Devanagari header and English clinical prescription.,mehaksingal/illegible-medical-prescription-images-dataset
+img_014,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/110.jpg,ml/ocr/data/processed/normalized_images/rx_110.png,rx_110,cluster_rx_110,True,train,en,Latin,handwritten,,"Had: Leep May / 12 for LSIL
+last 2 PAP's -> July / 13 / -> Dec / 13 -> normal
+O/E [illegible]
+PAP deferred - will need
+PAP q 1 yr c̄ Hx
+A anovulatory cycles
+P Endocrine screen
+RTC 3 wks",rx_110,,0.0,gemini_draft_unverified,pending,False,,Gynecology clinical chart note on lined paper; no medications prescribed.,mehaksingal/illegible-medical-prescription-images-dataset
+img_015,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/111.jpg,ml/ocr/data/processed/normalized_images/rx_111.png,rx_111,cluster_rx_111,True,val,mixed,Mixed,mixed,,"डॉ० संजीव कुमार शर्मा Dr. Sanjeev Kumar Sharma M.B.B.S., M.D., (Ped.) Child Specialist CMO Regd. No. 2093/2623 | डॉ० भरत कुमार शर्मा Dr. Bharat Kumar Sharma
+Rx | Aarav | Date 11-11-19
+[illegible] 13/11/19
+• [illegible] 5 ml [illegible]
+• [illegible] 5 ml [illegible]
+• [illegible] 5 ml [illegible]
+• [illegible] 100 5 ml [illegible]
+13-11-19
+Nebul [illegible] 2ml ] BD
+[illegible]
+Inj [illegible] 2ml I.M [illegible]
+टीकाकरण शनिवार, इतवार तथा सोमवार को नहीं होता...",rx_111,,0.0,gemini_draft_unverified,pending,False,,Heavy cursive abbreviated drug names in faded ink alongside printed Hindi clinic footer; abstained from guessing uncertain drugs.,mehaksingal/illegible-medical-prescription-images-dataset
+img_016,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/112.jpg,ml/ocr/data/processed/normalized_images/rx_112.png,rx_112,cluster_rx_112,True,train,en,Latin,mixed,,"PRESCRIPTION
+NAME Melissa Austin AGE 7
+ADDRESS 4321 State St. DATE 5-4-xx
+Rx Amoxil Susp. 125mg
+Disp: # ℥ viii
+Sig: ʒ i qid x 10d
+REFILL NO TIMES | LIC. NO. | DEA NO 31-765432 | NO SUBSTITUTION | LABEL
+[signature] M. D.
+SIGNATURE OF DOCTOR",rx_112,,0.0,gemini_draft_unverified,pending,False,,Classic clear apothecary teaching prescription example.,mehaksingal/illegible-medical-prescription-images-dataset
+img_017,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/113.jpg,ml/ocr/data/processed/normalized_images/rx_113.png,rx_113,cluster_rx_113,True,train,en,Latin,mixed,,"Name: Lolita Alvarez
+Address: Bagong Ilog, Pasig City
+Age: 39 Sex: F Date: 2-5-13
+Rx
+FeSO4 tab # 30
+Sig: A. D.
+Ascorbic Acid # 30
+500mg tab
+Sig: Once a day
+Physician's Sig. JdelaCruz
+Lic. No. 12345
+PTR No. 1234567
+S2 No.",rx_113,,0.0,gemini_draft_unverified,pending,False,,Neat handwritten Philippine clinic prescription card.,mehaksingal/illegible-medical-prescription-images-dataset
+img_018,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/114.jpg,ml/ocr/data/processed/normalized_images/rx_114.png,rx_114,cluster_rx_114,True,val,en,Latin,mixed,,"Date: April 10, 2010 | Aptus Medical Arts W.E. Hansen 123 Homestead Pl. Suite 2 Searchlight, NV 89046
+Name: Harry Hypertensive M/F [M circled] Age: 59
+Address: 999 Gold Mine Rd Wt: 93.6 kg
+Rx Losartan 50 milligram Tabs, Dispense #30
+Sig: Take one by mouth daily in the morning for blood pressure control
+Refill 6 (six) times | Signature WE Hansen, MD
+Generic Substitution OK | DEA #:",rx_114,,0.0,gemini_draft_unverified,pending,False,,"Printed/script textbook template with Superscription, Inscription, Subscription bracket annotations.",mehaksingal/illegible-medical-prescription-images-dataset
+img_019,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/115.jpg,ml/ocr/data/processed/normalized_images/rx_115.png,rx_115,cluster_rx_115,True,val,en,Latin,mixed,,"Manipal Hospital INSPIRED BY LIFE
+Dr. Shalina Ray DLO, MS (ENT), MRCS (London), DOHNS (London) ENT Consultant
+VIJAYALAKSHMI 65yr.
+Hosp Nr: 5858934
+Inj LIPOSOMAL AMPHOTERECIN
+50mg x 2 wks. [6 VIALS / day]
+(dose 300 mg OD) OR
+Inj AMPHOTERICIN CONVENTIONAL
+50mg x 6-8 wks
+[1 VIAL / day]
+[signature]
+Head & Neck Surgery Manipal Hospital Bangalore",rx_115,,0.0,gemini_draft_unverified,pending,False,,Very clean prescription with scratched correction before 'x 2 wks' and '6-8 wks'; printed left/bottom margins slightly cropped.,mehaksingal/illegible-medical-prescription-images-dataset
+img_020,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/116.jpg,ml/ocr/data/processed/normalized_images/rx_116.png,rx_116,cluster_rx_116,True,val,en,Latin,mixed,,"KAMINENI HOSPITALS
+Rx
+Patient named Mr. Uday Kumar
+46/M is admitted in department
+of ENT with ID - 202114042.
+He is a case of mucormycosis
+of (L) paranasal sinus with
+meningitis. He is in urgent
+need of i.v liposomal Amphotericin B
+injections for 2 weeks. Kindly do
+the needful.
+Thanking You
+Dr. N. APOORVA REDDY Reg. No. 100275
+Consultant ENT Head & Neck Surgery Kamineni Hospitals, L.B. Nagar, Hyd-68.",rx_116,,0.0,gemini_draft_unverified,pending,False,,Clean handwritten requisition slip on Kamineni Hospitals pad.,mehaksingal/illegible-medical-prescription-images-dataset
+img_021,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/117.jpg,ml/ocr/data/processed/normalized_images/rx_117.png,rx_117,cluster_rx_117,True,train,en,Latin,mixed,,"Name of insulin: NOVORAPID.
+DEVICE: FLEXPEN.
+Signature: [illegible]
+Print name: F. ADLAM.
+Start date: 28/3/18.
+Date: | Time: | Units:
+8AM | 6
+12PM | 6
+6PM | 6
+Omitted doses of insulin",rx_117,,0.0,gemini_draft_unverified,pending,False,,Low-res UK insulin chart crop (328x153) with clear uppercase print.,mehaksingal/illegible-medical-prescription-images-dataset
+img_022,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/118.jpg,ml/ocr/data/processed/normalized_images/rx_118.png,rx_118,cluster_rx_118,True,train,en,Latin,mixed,,"[illegible] 7.5
+Gramocef [illegible]
+M -- N x 5 days
+3-5-1 / M-N
+[illegible] M -- N x 5 days
+[illegible] nasal drop
+2 drops nasally
+No. 76 & 77, Harrington Road, Chetpet, Chennai - 600 031. PRASHANTH SUPERSPECIALITY HOSPITAL",rx_118,,0.0,gemini_draft_unverified,pending,False,,Very faint slanted cursive penmanship; abstained on ambiguous tablet/nasal brand names.,mehaksingal/illegible-medical-prescription-images-dataset
+img_023,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/119.jpg,ml/ocr/data/processed/normalized_images/rx_119.png,rx_119,cluster_rx_119,True,train,mixed,Mixed,mixed,,"DR. BABA SAHEB AMBEDKAR HOSPITAL, ROHINI
+Govt of National Capital Territory of Delhi-110085
+EMERGENCY REGISTRATION CARD
+Date/Time: July 18, 2021 9:19:11 AM IST | Name: LAXMI | Age: 52 Y/0M/0D | Sex: Female | Address: PITAMPURA | Department: EMERGENCY/CASUALTY
+Pulse: 80 /min | B.P: 130/80 MM OF hg
+Complaints/History c/o- Pain in abdomen - vomiting No/H/O T2DM / HTN K/C/O -
+CVS CNS PA P/V WNL
+CT finding cholelithiasis with gall bladder malignancy choledocholithiasis with moderate dilatation of extrahepatic and intrahepatic [illegible] Multiple peripancreatic, periportal, pre-caval and pericholedochal lymph node - metastatic.
+Rx
+Inj Diclo[illegible] 75mg I/M Stat
+Inj Pantop 40mg IV Stat
+P/R Surg. SR",rx_119,,0.0,gemini_draft_unverified,pending,False,,Inverted white-on-black scan copy of hospital emergency card (includes printed Hindi alcohol warning).,mehaksingal/illegible-medical-prescription-images-dataset
+img_024,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/12.jpg,ml/ocr/data/processed/normalized_images/rx_012.png,rx_012,cluster_rx_012,True,train,unknown,Latin,handwritten,,"5.7. Re 20 Tropf. [illegible] Effortil
+LWSD 7844: - PCA ↑
+- Reserve wie verordnet
+15.04.05 Hp Novalgin fix 4 x 20 Tropf.",rx_012,,0.0,gemini_draft_unverified,pending,False,,German handwritten medication chart strip with ruled grid lines.,mehaksingal/illegible-medical-prescription-images-dataset
+img_025,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/120.jpg,ml/ocr/data/processed/normalized_images/rx_120.png,rx_120,cluster_rx_120,True,test,en,Latin,mixed,,"Wm. Burns
+160 N. La Salle,
+Chicago , Ill.
+Spit. Frumenti ℥ XXXII
+ʒ I q 4 hrs. (8 days)
+Thos. L. Dwyer M.D.
+232 W. 63rd St.",rx_120,,0.0,gemini_draft_unverified,pending,False,,1920s pink US Prohibition medicinal liquor blank on low-res 340x270 WEBP; lettering is large and readable.,mehaksingal/illegible-medical-prescription-images-dataset
+img_026,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/121.jpg,ml/ocr/data/processed/normalized_images/rx_121.png,rx_121,cluster_rx_121,True,train,en,Latin,handwritten,,"1 [illegible] 10mg
+1 nocte x 4 nights
+1/2 nocte x 4 nights
+[signature]",rx_121,,0.0,gemini_draft_unverified,pending,False,,Creased white slip with tapering bedtime regimen; strictly abstained on ambiguous Z-drug spelling.,mehaksingal/illegible-medical-prescription-images-dataset
+img_027,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/122.jpg,ml/ocr/data/processed/normalized_images/rx_122.png,rx_122,cluster_rx_122,True,val,en,Latin,handwritten,,"Nicardia R 20 tid
+• Lasix 40 BD
+• [illegible] 150 BD
+Emeset 4 mg tid.
+[illegible] 1 OD
+✓ Nodosin 1 BD.
+✓ Dompan 1 BD -",rx_122,,0.0,gemini_draft_unverified,pending,False,,Close-up handwritten tablet list; kept strictly legible tokens and abstained where compressed.,mehaksingal/illegible-medical-prescription-images-dataset
+img_028,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/123.jpg,ml/ocr/data/processed/normalized_images/rx_123.png,rx_123,cluster_rx_123,True,train,en,Latin,mixed,,"DR. G. R. COMBS No 13997
+U. S. REGISTER NO. 3365 / Office Phone 170 / Residence Phone 518 /15
+For Mrs Belinski Date 11/1/20
+R 413 Pott St
+Heroin Hydroch gr I
+Combs Creosote Emul qs ℥ IV
+M Sig ʒ I in H2O every
+3 hours for cough - G. R. Combs 3365
+MEHL & SCHOTT DRUG CO.",rx_123,,0.0,gemini_draft_unverified,pending,False,,1920 historical prescription from Dr. G. R. Combs.,mehaksingal/illegible-medical-prescription-images-dataset
+img_029,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/124.jpg,ml/ocr/data/processed/normalized_images/rx_124.png,rx_124,cluster_rx_124,True,val,en,Latin,mixed,,"NETAJI SUBHAS CHANDRA BOSE CANCER HOSPITAL
+Admission 12/2/21 | Doctor Prescription
+Patient Name : Dalia Kundu | MR No : NCRI/21/1427 | Sex : F | Age : 64
+Consultant Name : Tanmoy Kumar Mandal | Appointment Date : 10-02-2021
+MBC (8/5/3) (Bone / Lung / Liver)
+2D Echo - (N)
+Medicine Prescribed : Plan:-
+- 6# (P+H)
+- Inj Xgeva - alt # (120)
+Adv (1) CBC (2) Give C1 (P+H) on 10/2/21 (3) R/S on 3/3/21 c̄ CBC for C2
+Advice Prescribed : Adv on Dis
+- [illegible] - TDS
+- [illegible] - TDS
+- T. Dexa(4) - BD D2-D4
+- T. Ondan(4) - BD D2-D4
+- T. Ultracet - BD x 5 days
+Regn No: WBMC-63430",rx_124,,0.0,gemini_draft_unverified,pending,False,,Clean oncology hospital prescription; kept ambiguous abbreviations HMW/Closan marked [illegible].,mehaksingal/illegible-medical-prescription-images-dataset
+img_030,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/125.jpg,ml/ocr/data/processed/normalized_images/rx_125.png,rx_125,cluster_rx_125,True,test,en,Latin,mixed,,"Mob.:9899874855
+Dr. Talat Aziz M.B.B.S. (Delhi)
+CLINIC: 1430, Qasimjan Street, Ballimaran, Delhi-110006 Tel.: 23928493
+e-mail: azizclinic@hotmail.com | Date : 18-8-18
+Medical Certificate
+This is to certify that Ms
+Sheeba Malik, whose signature
+is given below is a follow up case
+of sciatica with Prolapse
+disc and is under my care. I
+[illegible] her complete bed rest for
+3 months i.e from 18-8-18 to 18-11-18
+Sheeba (Signature)
+Dr. TALAT AZIZ M.B.B.S. Regd. No. MCI 4809
+1430, Qasimjan St. Ballimaran Delhi-6",rx_125,,0.0,gemini_draft_unverified,pending,False,,Medical fitness/rest certificate; no medications prescribed.,mehaksingal/illegible-medical-prescription-images-dataset
+img_031,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/126.jpg,ml/ocr/data/processed/normalized_images/rx_126.png,rx_126,cluster_rx_126,True,test,en,Latin,mixed,,"Name Shorty Powell Date 11/16/10
+Address
+Rx
+Phenytoin Sodium Extended
+100 mg tid
+#90
+[X] LABEL | Refill 0-1-2-3-4-5-PRN [0 circled]
+Generic Substitution Permitted | [signature] MD M.D.",rx_126,,0.0,gemini_draft_unverified,pending,False,,Crisp black-and-white prescription pad from American Pharmacists Association library.,mehaksingal/illegible-medical-prescription-images-dataset
+img_032,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/127.jpg,ml/ocr/data/processed/normalized_images/rx_127.png,rx_127,cluster_rx_127,True,train,en,Latin,mixed,,"ARLINGTON ONCOLOGY CENTER
+NAME Garrison, Cassandra AGE
+ADDRESS DATE 11-11-03
+Rx
+Oxycontin 80mg
+# 90
+1 tab PO TID prn
+(Chrc pain)
+REFILL 0 TIMES | [illegible] Robert [illegible] M.D.
+DEA No BK3646556",rx_127,,0.0,gemini_draft_unverified,pending,False,,Low-resolution 196x257 image; large handwritten Rx lines are readable.,mehaksingal/illegible-medical-prescription-images-dataset
+img_033,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/128.jpg,ml/ocr/data/processed/normalized_images/rx_128.png,rx_128,cluster_rx_119,False,train,mixed,Mixed,mixed,,"DR. BABA SAHEB AMBEDKAR HOSPITAL, ROHINI
+Govt of National Capital Territory of Delhi-110085
+EMERGENCY REGISTRATION CARD
+Date/Time: July 18, 2021 9:19:11 AM IST | Name: LAXMI | Age: 52 Y/0M/0D | Sex: Female | Address: PITAMPURA | Department: EMERGENCY/CASUALTY
+Pulse: 80 /min | B.P: 130/80 MM OF hg
+Complaints/History c/o- Pain in abdomen - vomiting No/H/O T2DM / HTN K/C/O -
+CVS CNS PA P/V WNL
+CT finding cholelithiasis with gall bladder malignancy choledocholithiasis with moderate dilatation of extrahepatic and intrahepatic [illegible] Multiple peripancreatic, periportal, pre-caval and pericholedochal lymph node - metastatic.
+Rx
+Inj Diclo[illegible] 75mg I/M Stat
+Inj Pantop 40mg IV Stat
+P/R Surg. SR",rx_119,,0.0,gemini_draft_unverified,pending,False,,Inverted white-on-black scan copy of hospital emergency card (includes printed Hindi alcohol warning).,mehaksingal/illegible-medical-prescription-images-dataset
+img_034,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/129.jpg,ml/ocr/data/processed/normalized_images/rx_129.png,rx_129,cluster_rx_129,True,train,en,Latin,mixed,,"Dr B. Who
+Farmstreet 12
+Kirkville
+tel. 3876
+R/ date 1 nov 1994
+Tolbutamide 1000 mg
+tab. da no. 30
+S. 1 dd 1 tabl. before breakf.
+Rp morphine ten milligram
+tablet da no. thirty-five
+S. one tablet every six hours,
+two before the night
+(maximum 5 daily)
+Ms/Mr Patient 32 | B. Who [signature]",rx_129,,0.0,gemini_draft_unverified,pending,False,,Clean binary GIF matching Dr B. Who template style.,mehaksingal/illegible-medical-prescription-images-dataset
+img_035,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/13.jpg,ml/ocr/data/processed/normalized_images/rx_013.png,rx_013,cluster_rx_013,True,test,en,Latin,mixed,,"PHARMACEUTICAL BENEFITS ENTITLEMENT NO..
+SAFETY NET ENTITLEMENT CARD HOLDER | CONCESSIONAL OR DEPENDANT, RPBS BENEFICIARY
+PATIENT'S NAME John Beckworth
+ADDRESS | POST CODE | DATE 3 / 8 / 0
+PBS | RPBS | BRAND SUBSTITUTION NOT PERMITTED
+AA05564142
+Rx Hypnodorm 2mg",rx_013,,0.0,gemini_draft_unverified,pending,False,,Australian PBS prescription crop; handwritten drug line is clear except minor crop on bottom-right edge.,mehaksingal/illegible-medical-prescription-images-dataset
+img_036,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/14.jpg,ml/ocr/data/processed/normalized_images/rx_014.png,rx_014,cluster_rx_014,True,train,en,Latin,mixed,,"YOURGP Compassion. Care. Cure.
+DR. Ajay Sahdev | www.YourGp.in aj@yourgp.in +91-9810225050
+24/4/21
+MR. AJAY SETHI 62/M.
+c/c: COVID +ve.
+Adv: Inj REMDEC 200 mg STAT
+100 mg OD x 4 days.
+Inj Actemra 400 mg OD. x 2.
+with a gap of 2 days.
+[signature]
+DR. AJAY SAHDEV M.B.B.S. D.F.M. (R.C.G.P.) (U.K.) DMC - 5814
+Consultant Family Physician & Diabetologist
+www.yourgp.in E-37 A #15, Rajouri Garden, New Delhi-110027",rx_014,,0.0,gemini_draft_unverified,pending,False,,Very crisp printed/handwritten COVID-19 prescription.,mehaksingal/illegible-medical-prescription-images-dataset
+img_037,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/15.jpg,ml/ocr/data/processed/normalized_images/rx_015.png,rx_015,cluster_rx_015,True,test,en,Latin,mixed,,"Doctors Urgent Care
+Walk-In Clinic
+4900 33rd Ave. N., St. Petersburg, FL 33710
+Office (727) 520-7900 • Fax (727) 526-9179
+For Todd Brazis | Date 3-10-06
+Rx Methadone 40 mg
+1 TID prn pain
+# 90
+Substitution Allowed Refills 0-1-2-3 [0 circled]
+[bottom line cropped]",rx_015,,0.0,gemini_draft_unverified,pending,False,,Walk-in clinic prescription crop; body text legible.,mehaksingal/illegible-medical-prescription-images-dataset
+img_038,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/16.jpg,ml/ocr/data/processed/normalized_images/rx_016.png,rx_016,cluster_rx_016,True,test,en,Latin,mixed,,"Medicine: PARACETAMOL
+Dose: 1g | Route: PO | Start date: 17/01/17 | Frequency: QDS
+Signature: [illegible] | Max dose in 24 hrs: 4g
+Bleep: 1234 | GMC No. 1234567
+Special instructions/directions: 4 HOURLY PAIN
+Medicines Reconciliation (circle): No change",rx_016,,0.0,gemini_draft_unverified,pending,False,,UK inpatient drug chart block snippet.,mehaksingal/illegible-medical-prescription-images-dataset
+img_039,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/17.jpg,ml/ocr/data/processed/normalized_images/rx_017.png,rx_017,cluster_rx_017,True,train,en,Latin,mixed,,"Smile Designing | Teeth Whitening | Dental Implants | General Dentistry
+THE WHITE TUSK @/whitetuskdental
+12/10/22 | Mr. Sachin Sansare. 28/M
+Rx,
+after meals {
+  Tab. Augmentin 625mg
+  1 - 0 - 1 x 5 days
+  Tab. Enzoflam
+  1 - 0 - 1 x 5 days
+before meals {
+  Tab. Pan-D 40mg
+  1 - 0 - 0 x 5 days
+Adv: Hexigel gum paint
+massage
+1 - 0 - 1 x 1 week
+[signature]
+Ph: +91 8108112511 | Web: www.thewhitetusk.com | Email: info@thewhitetusk.com",rx_017,,0.0,gemini_draft_unverified,pending,False,,Exemplary clean dental prescription sheet with clear Indian dosing notation 1-0-1.,mehaksingal/illegible-medical-prescription-images-dataset
+img_040,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/18.jpg,ml/ocr/data/processed/normalized_images/rx_018.png,rx_018,cluster_rx_018,True,train,en,Latin,mixed,,"Name Shorty Powell Date 11/16/10
+Address
+Rx
+Phenytoin Sodium Extended
+100 mg tid
+#90
+[X] LABEL | Refill 0-1-2-3-4-5-PRN [0 circled]
+Generic Substitution Permitted | [signature] MD M.D.",rx_018,,0.0,gemini_draft_unverified,pending,False,,Tighter crop of Phenytoin 100 mg tid slip without bottom copyright footer.,mehaksingal/illegible-medical-prescription-images-dataset
+img_041,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/19.jpg,ml/ocr/data/processed/normalized_images/rx_019.png,rx_019,cluster_rx_019,True,test,en,Latin,mixed,,"Patient: Address: Age: Sex: Date: 4/26/2021
+Rx
+This is to certify that
+Patient [illegible redacted]
+[illegible] city, is under my
+care due to multiple
+physical injury 2° to motorcycle
+accident (4/23/2021).
+Patient under medication
+advised rest.",rx_019,,0.0,gemini_draft_unverified,pending,False,,Medical accident certificate; patient name intentionally blurred out in source image.,mehaksingal/illegible-medical-prescription-images-dataset
+img_042,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/2.jpg,ml/ocr/data/processed/normalized_images/rx_002.png,rx_002,cluster_rx_002,True,train,en,Latin,mixed,,"Dr. R. Keshwani M.B.B.S., PGDHS (Diabetology) General Physician and Diabetologist
+Mobile No: 98490 36918 Clinic: 9700807556
+Rx Ms. PRATHNA | Date: 15-03-17
+> Acute GE c̄ Dehydration
+1. TAB OFLAZEST-OZ - (6) 1 — 1
+2. TAB AZENAC-MR - (6) 1 — 1
+3. TAB ANDIAL - (5) 2 6hr 1 6hr 1
+4. TAB ZOFER [illegible] - (6) 1 — 1
+} 3 days
+[signature]
+Family Health Centre Secunderabad-500 003. A.P., INDIA",rx_002,,0.0,gemini_draft_unverified,pending,False,,Preserved exact TAB ZOFER [illegible]; no unverified dosage assumed.,mehaksingal/illegible-medical-prescription-images-dataset
+img_043,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/20.jpg,ml/ocr/data/processed/normalized_images/rx_020.png,rx_020,cluster_rx_020,True,train,en,Latin,mixed,,"MIDTOWN PARK PHARMACY
+Phone: DA3-4907 or DA3-4908 | 915 MAIN STREET | FAIRVIEW, TEXAS
+For Mrs. J. Paris
+Address 128 Creek
+Rx Stilbestrol 25 mg
+(milestral)
+Sig: 1 q 4 h for 8 days
+then 1 qid
+Reg. No. B [illegible] #5926 M.D.
+Date 7/17/57",rx_020,,0.0,gemini_draft_unverified,pending,False,,Low-resolution 200x274 1957 pharmacy card.,mehaksingal/illegible-medical-prescription-images-dataset
+img_044,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/21.jpg,ml/ocr/data/processed/normalized_images/rx_021.png,rx_021,cluster_rx_021,True,train,en,Latin,mixed,,"severe sepsis with MODS (likely liver abscess with
+aspiration pneumonia). He further needs hospital stay
+for about 8-10 days for complete recovery. This is to
+inform and kindly do the needful.
+Thanking You.
+Dr. NAVEEN POLAVARAPU Regd. No:46206 Apollo Hospitals, Jubilee Hills, Hyd-96.",rx_021,,0.0,gemini_draft_unverified,pending,False,,Lower cropped half of the same medical letter shown in rx_010; kept distinct per non-identical pixel hash.,mehaksingal/illegible-medical-prescription-images-dataset
+img_045,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/22.jpg,ml/ocr/data/processed/normalized_images/rx_022.png,rx_022,cluster_rx_022,True,train,en,Latin,mixed,,"WILLIAM LEWIS TOWNS, M. D. Reg. No. 84
+512 E. Main St., Columbus, Ohio
+For Bertha [illegible] Date 7/25/28
+Address 804 S. 18th St.
+Rx Tr Iodini [illegible]
+Tr Opii [illegible]
+Tr Belladonnae [illegible]
+Tr Aconiti ad ℥ IV
+M.
+Sig - Paint as directed
+morning & evening
+W. L. Towns M. D. Reg No 84",rx_022,,0.0,gemini_draft_unverified,pending,False,,1928 pencil compound tincture prescription; vertical file notations on right edge.,mehaksingal/illegible-medical-prescription-images-dataset
+img_046,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/23.jpg,ml/ocr/data/processed/normalized_images/rx_023.png,rx_023,cluster_rx_023,True,train,en,Latin,handwritten,,"24 MAY 2017
+(36)
+Gastritis x 1 week.
+Pain Abdomen ↑sed on food intake
+Headache x 3 days.
+Rx.
+T. Ranitidine 150mg BD x 5 Days
+T. Paracetamol 500mg TDS x 5 Days
+Aditya",rx_023,,0.0,gemini_draft_unverified,pending,False,,Very crisp outpatient handwritten note.,mehaksingal/illegible-medical-prescription-images-dataset
+img_047,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/24.jpg,ml/ocr/data/processed/normalized_images/rx_024.png,rx_024,cluster_rx_024,True,train,en,Latin,mixed,,"Dr. Raja Nag MBBS, MD, DNB (Cardiology) Senior Consultant
+V. Recent ASMI HT | Adv - Trop T
+ECG - ASMI | BP - 127/77 P - 74/min
+Echo - LVEF 45%
+Rx
+1. T. Deplatt A 150mg [illegible] [circle]
+2. T. Aztor 80mg once daily [circle]
+3. T. Nitrocontin 2.6mg [illegible] o — o
+PTO",rx_024,,0.0,gemini_draft_unverified,pending,False,,Cardiology outpatient note with source-image gray privacy redaction bars over patient info and clinic footer.,mehaksingal/illegible-medical-prescription-images-dataset
+img_048,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/25.jpg,ml/ocr/data/processed/normalized_images/rx_025.png,rx_025,cluster_rx_025,True,train,en,Latin,mixed,,"WALTON PHYSICIANS SUPPLY CO. PRESCRIPTION DEPARTMENT
+240 EAST STATE STREET COLUMBUS, OHIO
+For L. E. Stegner | Date 10/5/24
+Address Alum Creek Drive
+Pulv. Opii gr XXIV
+Ex Belladonnae gr VI
+Ichthyolis ʒ I
+Ol. Theobrom qs. ad.
+M et ft Suppositoria No XXIV
+Sig - One as directed morning and evening
+W. L. Towns. M. D. REG. NO. 84",rx_025,,0.0,gemini_draft_unverified,pending,False,,1924 pencil suppository prescription; vertical file mark 1247 on right.,mehaksingal/illegible-medical-prescription-images-dataset
+img_049,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/26.jpg,ml/ocr/data/processed/normalized_images/rx_026.png,rx_026,cluster_rx_026,True,train,en,Latin,mixed,,"MEDICAL CENTER HOSPITAL
+500 - 600 W. 4TH STREET ODESSA, TEXAS Ph. 333-7111
+FOR Vasquez Ramon | DATE 6/23/95
+ADDRESS [illegible]
+Plendil 20mg # 120 -
+20mg P.O. Q6h [illegible]
+Ferrous Sulfate 300mg # 100
+300mg P.O. TID c̄ meals.
+Humulin N
+30 units SQ QAm.
+[signature] D.E.A. #",rx_026,,0.0,gemini_draft_unverified,pending,False,,Notice whiteout box patch around first drug line; handwritten prescription text legible.,mehaksingal/illegible-medical-prescription-images-dataset
+img_050,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/27.jpg,ml/ocr/data/processed/normalized_images/rx_027.png,rx_027,cluster_rx_027,True,val,en,Latin,mixed,,"NEW MINIPRESS (prazosin HCl) Capsules 1mg., 2mg., 5mg.
+Dear Mansur,
+As-salaam aleikhum!
+Just finished a morning's work at the Khankah office in Novato -- where I now work every Friday morning. Now I am at dialysis in Greenbrae (pardon the stationery.)
+We are drafting final statements on a number of subjects for the ""organizational"" issue of Bismillah due out in a month or so, inshallah.
+I went into the Khankah Chapel to practice Tassawuri Murshid, as a preparation for writing a statement on the ""Silsila Sufian."" How surprised I was when it was your being I attuned to instead of Murshid's per se!
+The entire heart-felt & yearning spirit of sonship to Murshid came through with such beauty & force of feeling that I accepted it without question as a direct transmission from the sphere.
+It helped me considerably to finalize the statement at hand.
+Alhamdulillah!
+Moineddin
+Pfizer LABORATORIES DIVISION",rx_027,,0.0,gemini_draft_unverified,pending,False,,Personal correspondence letter written on a complimentary pharmaceutical notepad; explicitly NOT a prescription (medications left empty).,mehaksingal/illegible-medical-prescription-images-dataset
+img_051,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/28.jpg,ml/ocr/data/processed/normalized_images/rx_028.png,rx_028,cluster_rx_028,True,train,en,Latin,mixed,,"Nanavati Super Speciality Hospital a passion for healing...
+IP No: 21/4643 UHID : 896539
+Mr. Subhash Kumar Kulshreshtha
+73 Yrs/Male EICU/EICU1
+Dr. Amol Anandrao Patil;ENT
+DOA: 16/05/2021 | Date: 16/5/2021
+Inj. Liposomal Amphotericin B
+50mg -> 6 vials / day
+(300mg)
+[signature]
+Dr. Balabhai Nanavati Hospital, S.V. Road, Vile Parle (W), Mumbai 400 056.",rx_028,,0.0,gemini_draft_unverified,pending,False,,Clean printed sticker patient label + crisp handwritten antifungal order.,mehaksingal/illegible-medical-prescription-images-dataset
+img_052,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/29.jpg,ml/ocr/data/processed/normalized_images/rx_029.png,rx_029,cluster_rx_029,True,val,en,Latin,mixed,,"DD FORM 1289 1 NOV 71
+DOD PRESCRIPTION
+FOR John R. Doe, HM3, USN
+U.S.S. Neverforgotten (DD 178)
+MEDICAL FACILITY U.S.S. Neverforgotten (DD 178) | DATE 23 JAN 99
+Rx (Superscription)
+(Inscription)
+  Tr Belladonna 15 ml
+  Amphogel qsad 120 ml
+(Subscription)
+  M & ft Solution
+(Signa)
+  Seg: 5ml tid a.c.
+MFGR: Wyeth | EXP DATE: 12/02 | LOT NO: P39K106 | FILLED BY: KMT
+R NUMBER 10072 | Jack R. Frost LCDR, MD, USNR",rx_029,,0.0,gemini_draft_unverified,pending,False,,Crisp US Navy training prescription form (DD Form 1289).,mehaksingal/illegible-medical-prescription-images-dataset
+img_053,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/3.jpg,ml/ocr/data/processed/normalized_images/rx_003.png,rx_003,cluster_rx_003,True,train,en,Latin,mixed,,"CHARLES B. HATTON PHARMACIST
+41 Monument Square, URBANA, OHIO
+For C. B. Forward
+Address 306 Scioto
+Date April 15 1921
+R
+Cocaine Hydrochlor grs IX
+Adrenalin Chlor [illegible]
+Saline Sol. (Normal) qs ad ℥ ss
+M.
+Sig. Locally.
+N. M. Rhodes M. D.
+U. S. Reg. No. 450 | Class # 4",rx_003,,0.0,gemini_draft_unverified,pending,False,,1921 Ohio apothecary prescription card.,mehaksingal/illegible-medical-prescription-images-dataset
+img_054,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/30.jpg,ml/ocr/data/processed/normalized_images/rx_030.png,rx_030,cluster_rx_030,True,test,en,Latin,mixed,,"Smile Designing | Teeth Whitening | Dental Implants | General Dentistry THE WHITE TUSK
+13/10/2022 | Ms. Fiza Mozawala 19/F
+Rx,
+Cap. Phexin 500mg
+1 - 0 - 1 x 5 days
+Tab. Zerodol PT
+1 - 0 - 1 x 5 days
+Stolin gum paint
+1 - 0 - 1 x 5 days
+Colgate Plax mouthwash - 1 week.
+Oral B Pro 2 2000N electric brush.
+[signature]
+Ph: +91 8108112511 | Web: www.thewhitetusk.com | Email: info@thewhitetusk.com",rx_030,,0.0,gemini_draft_unverified,pending,False,,Crisp dental prescription from White Tusk clinic.,mehaksingal/illegible-medical-prescription-images-dataset
+img_055,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/31.jpg,ml/ocr/data/processed/normalized_images/rx_031.png,rx_031,cluster_rx_031,True,val,en,Latin,mixed,,"Dr. Alfred Sauls
+151212 S. High Rd., Chicago, IL 23875
+954-555-1300
+Name: Alan Johnson | 92 Ibis Lane
+Rx: Erythromycin ethylsuccinate
+400 mg/5 mL
+Disp: 100 mL
+Sig: ____ tsp. q.i.d. until all
+medication is taken.
+Dispense as written | Dr. Alfred Sauls | May substitute",rx_031,,0.0,gemini_draft_unverified,pending,False,,Pharmacy calculation example sheet with intentional blank teaspoon quantity.,mehaksingal/illegible-medical-prescription-images-dataset
+img_056,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/32.jpg,ml/ocr/data/processed/normalized_images/rx_032.png,rx_032,cluster_rx_032,True,train,en,Latin,mixed,,"Age 21 1/2 | D.o.B 1990 | MRS A DENISON 23 GROSVENOR ROAD JESMOND NEWCASTLE ON TYNE
+Number of days' treatment 28 / | NHS Number 010011100
+Endorsements
+WRITE OUT
+ONE THOUSAND TIMES,
+CAPITALISM IS WONDERFUL
+Signature of Prescriber Milton Friedman | Date 14/11/11
+Adam Smith Institute Edinburgh
+ONE | NHS | 29466162359 | FP10SS0608",rx_032,,0.0,gemini_draft_unverified,pending,False,,Satirical NHS FP10 slip containing non-medical text rather than medications.,mehaksingal/illegible-medical-prescription-images-dataset
+img_057,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/33.jpg,ml/ocr/data/processed/normalized_images/rx_033.png,rx_033,cluster_rx_033,True,test,en,Latin,mixed,,"P. D. HINDUJA HOSPITAL & MEDICAL RESEARCH CENTRE
+Veer Savarkar Marg, Mahim, Mumbai - 400 016. • www.hindujahospital.com
+Name. Rahul 29/M
+Rx
+- T. Azee 500mg 1 - 0 - 0 x 7 days
+- Syp Tusq 1 tsp 1 - 1 - 1
+- T. Pan 40mg 1 - 0 - 0 x 7 days
+- T. Dolo 650 sos for fever / pain
+f/w in med OPD sos c̄ reports
+• oral fluids
+[signature]",rx_033,,0.0,gemini_draft_unverified,pending,False,,Crisp hospital outpatient prescription.,mehaksingal/illegible-medical-prescription-images-dataset
+img_058,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/34.jpg,ml/ocr/data/processed/normalized_images/rx_034.png,rx_034,cluster_rx_034,True,train,unknown,Latin,mixed,,"R / [illegible]
+[illegible] 120 mg
+1 x 1 x 5
+[illegible] eff
+1 x 1 x 5",rx_034,,0.0,gemini_draft_unverified,pending,False,,Close-up handwritten crop with non-English abbreviated drug names; abstained strictly from guessing.,mehaksingal/illegible-medical-prescription-images-dataset
+img_059,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/35.jpg,ml/ocr/data/processed/normalized_images/rx_035.png,rx_035,cluster_rx_035,True,train,en,Latin,mixed,,"6 5 1979 | 8
+Received from R. Dowd
+the sum of Three dollars
+Fifty cents
+being for Annual Sub 1978/80
+GOMA LITTLE THEATRE
+per [signature]
+$ 3.50 | DUTY STAMP",rx_035,,0.0,gemini_draft_unverified,pending,False,,"Out-of-domain noise image inside Kaggle dataset: theater subscription receipt, not a medical prescription.",mehaksingal/illegible-medical-prescription-images-dataset
+img_060,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/36.jpg,ml/ocr/data/processed/normalized_images/rx_036.png,rx_036,cluster_rx_036,True,train,en,Latin,mixed,,"SumDra CLINIC | Dr. Ravindra Kumar MBBS, PGDCC, FNIC
+Mrs. Machla Devi 50/F | 6/5/2021 | K/c/o Covid-19 +ve c/o shortness of breath chest pain fever
+SpO2 - 89% @ RA | HR - 88 bpm
+Adv: CBC CK/CKMB Trop-I PRO-BNP LFT CRP R/W Reports
+Rx
+1. Inj Clexane 60 S/C 1 — 1
+2. Cap. Doxy-100mg BD 1 — 1
+3. Tab. [illegible] 16 mg BD 1 — 1
+4. Tab. MONTAIR-FX OD 1 —
+5. Tab. Vit C 500 BD 1 — 1
+6. Tab. [illegible] OD
+7. Cap METOLAR [illegible] 25mg 1 —
+8. Tab [illegible] 5mg 1 —
+Inj [illegible] 4.5 g I/V TDS 1 — (8 hrly)
+9. Tab [illegible] OD
+10. Complete [illegible] 5 days
+11. Nebulize with [illegible] & Duolin",rx_036,,0.0,gemini_draft_unverified,pending,False,,604x900 compressed COVID outpatient sheet; kept only certain brand names and marked unclear entries [illegible].,mehaksingal/illegible-medical-prescription-images-dataset
+img_061,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/37.jpg,ml/ocr/data/processed/normalized_images/rx_037.png,rx_037,cluster_rx_100,False,train,en,Latin,mixed,,"Phone, Ind. Columbia 36
+DR. W. P. BAKER
+Physician and Surgeon
+Office and Residence, Keefe Building Hillman City, Seattle
+R Sick headache For
+Ext. Cannabis Ind. gr iv
+Croton Chloral gr xvi M
+ft caps. no xvi.
+Sig Give one [illegible] & repeat in
+1/2 hour.
+M. D.
+COLUMBIA Columbia 84 | TAKE THIS TO CAMERON'S DRUG STORE | HILLMAN East 4390 Columbia 44",rx_100,,0.0,gemini_draft_unverified,pending,False,,Historical apothecary prescription card in cursive Latin-English abbreviations.,mehaksingal/illegible-medical-prescription-images-dataset
+img_062,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/38.jpg,ml/ocr/data/processed/normalized_images/rx_038.png,rx_038,cluster_rx_038,True,test,en,Latin,mixed,,"NETAJI SUBHAS CHANDRA BOSE CANCER HOSPITAL
+Doctor Prescription
+Patient Name : Shila Dasgupta | MR No : NCRI/22/1795 | Sex : F | Age : 57
+Doctor Name : Dr. Soumen Das (Surgical Oncology Department) | Appointment Date : 16-04-2022
+Clinical Examination : Present with (Rt) Breast lump noted 2m back
+O/E (RB) T3N1 lesion
+Investigation Suggested : USG: RB BIRAD 4 lesion
+FNAC : Invasive Duct Ca
+Medicine Prescribed : Adv
+Comorbidities T2DM on OHA
+1. Core Biopsy (Rt) Breast
+2. PET CT Scan
+3. Review
+BI x FBS
+Dr. Soumen Das Regn No: 62711",rx_038,,0.0,gemini_draft_unverified,pending,False,,Surgical oncology evaluation note advising biopsy and PET CT; no medication orders.,mehaksingal/illegible-medical-prescription-images-dataset
+img_063,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/39.jpg,ml/ocr/data/processed/normalized_images/rx_039.png,rx_039,cluster_rx_039,True,train,en,Latin,mixed,,"LEONIDAS H. BERRY, M. D.
+INTERNAL MEDICINE AND GASTRO-ENTEROLOGY
+412 EAST 47TH STREET, CHICAGO, ILLINOIS
+9000 Blvd
+- Muncie Ind
+no Business
+Before [illegible] theater etc
+[illegible] school integrated
+All Basketball teams -> school called
+State champs - Rebels [illegible] Reg No 5935",rx_039,,0.0,gemini_draft_unverified,pending,False,,Non-medical historical note on Dr. Leonidas H. Berry's notepad; zero medications.,mehaksingal/illegible-medical-prescription-images-dataset
+img_064,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/4.jpg,ml/ocr/data/processed/normalized_images/rx_004.png,rx_004,cluster_rx_119,False,train,mixed,Mixed,mixed,,"DR. BABA SAHEB AMBEDKAR HOSPITAL, ROHINI
+Govt of National Capital Territory of Delhi-110085
+EMERGENCY REGISTRATION CARD
+Date/Time: July 18, 2021 9:19:11 AM IST | Name: LAXMI | Age: 52 Y/0M/0D | Sex: Female | Address: PITAMPURA | Department: EMERGENCY/CASUALTY
+Pulse: 80 /min | B.P: 130/80 MM OF hg
+Complaints/History c/o- Pain in abdomen - vomiting No/H/O T2DM / HTN K/C/O -
+CVS CNS PA P/V WNL
+CT finding cholelithiasis with gall bladder malignancy choledocholithiasis with moderate dilatation of extrahepatic and intrahepatic [illegible] Multiple peripancreatic, periportal, pre-caval and pericholedochal lymph node - metastatic.
+Rx
+Inj Diclo[illegible] 75mg I/M Stat
+Inj Pantop 40mg IV Stat
+P/R Surg. SR",rx_119,,0.0,gemini_draft_unverified,pending,False,,Inverted white-on-black scan copy of hospital emergency card (includes printed Hindi alcohol warning).,mehaksingal/illegible-medical-prescription-images-dataset
+img_065,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/40.jpg,ml/ocr/data/processed/normalized_images/rx_040.png,rx_040,cluster_rx_040,True,train,en,Latin,mixed,,"YASHODA HOSPITALS
+Dr. HARI KISHAN BOORUGU Reg No: 79692
+13/5/21
+Ramachandra Rao | 60y
+Pt is currently [illegible] Patient.
+Rx Inj PHOSOME (LIPOSOMAL AMPHOTERICIN)
+AMBISOME
+300 mg iv (in 5% DEXTROSE)
+over 5 hr. - once daily x 15 days
+[signature]
+Dr. HARI KISHAN BOORUGU Regd No: 79692 YASHODA HOSPITALS Somajiguda, Hyderabad-500 082",rx_040,,0.0,gemini_draft_unverified,pending,False,,Clean antifungal infusion requisition.,mehaksingal/illegible-medical-prescription-images-dataset
+img_066,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/41.jpg,ml/ocr/data/processed/normalized_images/rx_041.png,rx_041,cluster_rx_041,True,train,en,Latin,mixed,,"Dr B. Who
+Farmstreet 12
+Kirkville
+tel. 3876
+R/ date 1 Nov 1994
+Amoxicillin 50 mg/ml
+Susp. da 100 ml
+S. 3dd 5 ml. finish course
+(add 5 ml spoon)
+B. Who [signature]
+Ms/Mr Patient 29
+address:
+age: 5 years",rx_041,,0.0,gemini_draft_unverified,pending,False,,Clean binary GIF matching Dr B. Who template.,mehaksingal/illegible-medical-prescription-images-dataset
+img_067,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/42.jpg,ml/ocr/data/processed/normalized_images/rx_042.png,rx_042,cluster_rx_042,True,train,en,Latin,mixed,,"Medical prescription by
+Klippa Medical Center
+Lubeckweg 2, 9723HE
+Groningen, The Netherlands
+Patiënt name: Mario Carlos van der Vaart
+Patiënt age: 38
+Date: 20-01-2025
+Rx
+Paracetamol - 50mg
+Ibuprofen - 150mg
+Signed by: Dr. Bill Andrew Balmer [signature]",rx_042,,0.0,gemini_draft_unverified,pending,False,,Very crisp modern synthetic/template PNG with printed-style handwritten blue font.,mehaksingal/illegible-medical-prescription-images-dataset
+img_068,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/43.jpg,ml/ocr/data/processed/normalized_images/rx_043.png,rx_043,cluster_rx_043,True,train,en,Latin,mixed,,"8, High St., HORNCASTLE, 25.1 1915
+FROM CARLTON & SONS.
+To A Copy.
+Mr. R. W. Little
+Rx Liq. Strych m 120
+Ac. Nit. Hyd. Dil m 120
+Glycerin m 120
+Aq. Chlorof ad ℥ vi
+M. Sig: ℥ ss t.d.s ex aq. a.c.
+J. L. L.",rx_043,,0.0,gemini_draft_unverified,pending,False,,Low-resolution 276x400 1915 UK chemist dispensing copy.,mehaksingal/illegible-medical-prescription-images-dataset
+img_069,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/44.jpg,ml/ocr/data/processed/normalized_images/rx_044.png,rx_044,cluster_rx_044,True,train,en,Latin,handwritten,,"We find Leonard F. Hubbard suffering
+with Diabetes Mellitus, Diarrhoea &
+chronic articular Rheumatism which
+together disables him from hard
+manual labor, in fact, can't do but little
+& we recommend that he be
+placed on the 3d class pension
+Roll. Respectfully
+[cropped signature]",rx_044,,0.0,gemini_draft_unverified,pending,False,,Historical medical disability pension examination paragraph.,mehaksingal/illegible-medical-prescription-images-dataset
+img_070,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/45.jpg,ml/ocr/data/processed/normalized_images/rx_045.png,rx_045,cluster_rx_034,False,train,unknown,Latin,mixed,,"R / [illegible]
+[illegible] 120 mg
+1 x 1 x 5
+[illegible] eff
+1 x 1 x 5",rx_034,,0.0,gemini_draft_unverified,pending,False,,Close-up handwritten crop with non-English abbreviated drug names; abstained strictly from guessing.,mehaksingal/illegible-medical-prescription-images-dataset
+img_071,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/46.jpg,ml/ocr/data/processed/normalized_images/rx_046.png,rx_046,cluster_rx_046,True,train,en,Latin,mixed,,"AIG HOSPITALS | Mindspace Road, Gachibowli, Hyderabad
+Mrs. Ratna Harisri 58/F | Dr. Srinivas Kishore AIG hospital
+UHID - 2000243847
+Inj: AmbiSome 50mg - 120
+[Inj: Amphotericin]
+Dr Sankeerth 5117 (DMO) 15-5-21 [signature]",rx_046,,0.0,gemini_draft_unverified,pending,False,,Clean hospital antifungal requisition (120 vials).,mehaksingal/illegible-medical-prescription-images-dataset
+img_072,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/47.jpg,ml/ocr/data/processed/normalized_images/rx_047.png,rx_047,cluster_rx_047,True,train,en,Latin,mixed,,"1. MIDTOWN PARK PHARMACY
+FAIRVIEW, TEXAS
+2. For Mrs. J. Paris | Address 128 Creek
+Rx 3. Stilbestrol 25 mg (milestral)
+4. Sig. 1 q 4 h for 8 days then 1 qid
+Reg. No. B [illegible] 5. #5926 M.D.
+Date 7/17/57",rx_047,,0.0,gemini_draft_unverified,pending,False,,Annotated pharmacy instructional variant of rx_020 with red index numbers 1..5.,mehaksingal/illegible-medical-prescription-images-dataset
+img_073,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/48.jpg,ml/ocr/data/processed/normalized_images/rx_048.png,rx_048,cluster_rx_048,True,train,en,Latin,handwritten,,"1. [illegible] 40mg PO [crossed IV] x 1 stat
+2. Atrovent MD QID
+3. Peak Flow to [illegible]
+4. Nebs q4° Atrovent / Albuterol
+5. Keep sats >= 95% [illegible]",rx_048,,0.0,gemini_draft_unverified,pending,False,,High-contrast black/white asthma exacerbation order strip.,mehaksingal/illegible-medical-prescription-images-dataset
+img_074,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/49.jpg,ml/ocr/data/processed/normalized_images/rx_049.png,rx_049,cluster_rx_049,True,train,en,Latin,handwritten,,"RT O.D. -2.00 -1.00 x100 / +2.25
+LT O.S. -2.75 -.75 x90 /
+[signature]",rx_049,,0.0,gemini_draft_unverified,pending,False,,"Optometry eyeglass lens prescription (OD/OS sphere, cylinder, axis, add +2.25); no pharmaceutical medications.",mehaksingal/illegible-medical-prescription-images-dataset
+img_075,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/5.jpg,ml/ocr/data/processed/normalized_images/rx_005.png,rx_005,cluster_rx_005,True,test,en,Latin,mixed,,"14.9 kg | 98 cm | 98 | 102 | Sonia Pediatrician
+- Syp [illegible] [crossed 3] 5 ml twice (o-o)
+Rx
+- Syp Crocin DS - 4 ml SOS (4 hrly)
+Syp Meftal-P 4 ml SOS (6 hrly)
+- Temp chart
+- Syp [illegible] 4 ml twice (o-o)",rx_005,,0.0,gemini_draft_unverified,pending,False,,Pediatric fever slip; kept ambiguous first/last syrup name as [illegible].,mehaksingal/illegible-medical-prescription-images-dataset
+img_076,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/50.jpg,ml/ocr/data/processed/normalized_images/rx_050.png,rx_050,cluster_rx_050,True,train,en,Latin,mixed,,"MANILA DOCTORS HOSPITAL
+Suite 301, DSMT MAC, U.N. Avenue Ermita, Manila
+rojosonmedclinic@gmail.com ; rjoson2001@yahoo.com | Date: 20
+- This is to certify that [redacted]
+26 y/o with [illegible] at Tondo Mla has consulted
+Cardiologist on 10/6/20
+Remarks: bed rest for 2 days while waiting
+for all lab. results
+fit to work tom. Oct. 7, 20
+Rojoson , M.D.",rx_050,,0.0,gemini_draft_unverified,pending,False,,Fitness-to-work clearance certificate; zero medications prescribed.,mehaksingal/illegible-medical-prescription-images-dataset
+img_077,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/51.jpg,ml/ocr/data/processed/normalized_images/rx_051.png,rx_051,cluster_rx_051,True,train,en,Latin,mixed,,"KIMS HOSPITALS | Dr. Mahesh Kumar Revoori MBBS, MS (ENT) Consultant ENT Surgeon
+Ismail shaik 48/M
+Covid19 +ve on 26/04/2021.
+c/o Rt cheek pain since 5 days.
+↓ed vision (R) eye since 5 days.
+No nasal discharge / bleeding from nose.
+H/o headache, H/o fever / cough
+MH -> Severe DM, on Insulin HTN (+).
+SH -> (-)
+O/E -> Nose - Rt middle meatus crust (+). Left middle meatus clear
+Palate - WNL. Rt Eye - LP (+).
+Imp: Invasive rhino-orbital Mucormycosis
+Plan: FESS + debridement
+Adv 1) MRI brain, orbit with PNS
+(2) Ophthalmology opinion (Dr. Parameshwari?)
+(3) Major surgical profile
+(4) 2D echo.
+(5) Pulmonology fitness (dev) (K) for anaesthesia
+(6) PAC check-up (K)
+7) CT CHEST HRCT.
+8) RAPID ANTIGEN. FBS / PLBS
+Krishna Institute of Medical Sciences Limited",rx_051,,0.0,gemini_draft_unverified,pending,False,,ENT pre-surgical workup sheet; no new medications prescribed (mentions prior DM on insulin in MH).,mehaksingal/illegible-medical-prescription-images-dataset
+img_078,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/52.jpg,ml/ocr/data/processed/normalized_images/rx_052.png,rx_052,cluster_rx_052,True,train,en,Latin,mixed,,"12 | Health Society | 1336-38 & 40 CHERRY STREET PHILADELPHIA, PA.
+Rx
+Potass Brom. ʒ II
+Spts. Ammon Aromat. ʒ III
+Elix Simplex q.s. ad ℥ III
+M ft Sol.
+Sig: Two teaspoonfuls Every
+3 hours.
+26196 | 31 - 3 - 23 - 10 | Schoel
+For Headache, Nervous",rx_052,,0.0,gemini_draft_unverified,pending,False,,Very legible historical apothecary solution prescription (Depositphotos watermark lightly visible).,mehaksingal/illegible-medical-prescription-images-dataset
+img_079,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/53.jpg,ml/ocr/data/processed/normalized_images/rx_053.png,rx_053,cluster_rx_053,True,train,en,Latin,mixed,,"Fortis FLT. LT. RAJAN DHALL HOSPITAL | OPD CONSULTATION | Dr. Dhananjay Gupta
+Patient Name CHIRA AGGARWAL | UHID 1385501 | Date 11/03/2020 | Age 57 y | Sex F
+DM, HT, Hypothy. HbA1C 7.2
+• LBA - 2 yrs
+• [illegible] - 5 wks
+• Stand < 3 min
+• Neck Bending Pain (+)
+• B/L SLR (+)
+• OA (R) knee
+6. Review after 3 wks
+Advice
+1. X Ray LS SPINE (AP Lat)
+Cal Spur (AP Lat)
+2. Avoid Same Posture > 30 min
+• Low Seats
+• Stairs
+3. Ex -> Static Neck
+[illegible] Strenth Ex
+-> SPINE FLEXION
+-> HIP ABDUCTION + Ext
+-> Quads Strenth
+4. T. [illegible] PR 1 — 1 x 3 wks
+C. UC [illegible] 1 OD x 3 wks",rx_053,,0.0,gemini_draft_unverified,pending,False,,Orthopaedic consultation note mostly consisting of X-ray & exercise advice; item 4 drug abbreviations uncertain.,mehaksingal/illegible-medical-prescription-images-dataset
+img_080,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/54.jpg,ml/ocr/data/processed/normalized_images/rx_054.png,rx_054,cluster_rx_054,True,train,en,Latin,mixed,,"FAIRVIEW Fairview-University Medical Center Primary Care Center
+Date 11.28.06 | Patient Mickey Mouse. | DOB 10/10/70
+Rx VOID
+Atenolol 25mg #30
+Sig: Take 1 po QD
+May be refilled 6 times | Jon Hallberg [signature] MD",rx_054,,0.0,gemini_draft_unverified,pending,False,,Sample VOID training prescription ('Mickey Mouse').,mehaksingal/illegible-medical-prescription-images-dataset
+img_081,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/55.jpg,ml/ocr/data/processed/normalized_images/rx_055.png,rx_055,cluster_rx_055,True,train,en,Latin,mixed,,"[illegible] 12% in PLC. CARE OUTPATIENT
+15/3 Dr KMR
+- dilated left heart c̄ mild PDA
+- needs further evaluation
+- May plan CT Angio
+- To treat LRTI at present
+Adv:
+- Continue nebulisation
+- Syp Augmentin Duo 6 ml BD x 7 days
+- Syp Ambrodil-S 4 ml BD.
+Review after 2 weeks, once LRTI settles
+4/11/17
+- NASOCLEAR NASAL drops QID
+- Tab LCZ (Levocetirizine) (5mg) 1/2 tab [cropped]",rx_055,,0.0,gemini_draft_unverified,pending,False,,Pediatric outpatient follow-up sheet; clear drug names on lower half.,mehaksingal/illegible-medical-prescription-images-dataset
+img_082,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/56.jpg,ml/ocr/data/processed/normalized_images/rx_056.png,rx_056,cluster_rx_056,True,train,en,Latin,mixed,,"MEDICAL CENTER HOSPITAL
+500 - 600 W. 4TH STREET ODESSA, TEXAS Ph. 333-7111
+FOR Vasquez Ramon | DATE 6/23/95
+ADDRESS [illegible]
+Plendil 20mg # 120 -
+20mg P.O. Q6h [illegible]
+Ferrous Sulfate 300mg # 100
+300mg P.O. TID c̄ meals.
+Humulin N
+30 units SQ QAm.
+[signature] D.E.A. #",rx_056,,0.0,gemini_draft_unverified,pending,False,,Binarized high-contrast variant of rx_026 (different dHash/pixel payload).,mehaksingal/illegible-medical-prescription-images-dataset
+img_083,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/57.jpg,ml/ocr/data/processed/normalized_images/rx_057.png,rx_057,cluster_rx_057,True,val,en,Latin,mixed,,"Dr B. Who
+Farmstreet 12
+Kirkville
+tel. 3876
+R/ date 1 Nov 1994
+Digoxin 0.125 mg
+tablets da no. 7
+S 1 dd 1 tablet
+B. Who [signature]
+Ms/Mr Patient 30
+address:
+age: 70 years",rx_057,,0.0,gemini_draft_unverified,pending,False,,Larger-scale PNG variant matching rx_001 content.,mehaksingal/illegible-medical-prescription-images-dataset
+img_084,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/58.jpg,ml/ocr/data/processed/normalized_images/rx_058.png,rx_058,cluster_rx_058,True,test,en,Latin,handwritten,,"28/08/19 | 9899759174
+Hb - 9.8 g/dl
+TLC : 23000
+P 68 L 20
+ESR - 25
+PCV↓ MCV↓ MCH↓ MCHC↓
+P/C : 3.31
+Typhidot IgM - Neg
+Rx
+-> Syr. Cefolac (5ml/100mg)
+  3ml BD x 7 days
+-> Syr. RB Tone Kid (5ml/80mg)
+  2.5ml OD x 2 months
+-> Syr. Wikoryl
+  3ml — 3ml x 3 days",rx_058,,0.0,gemini_draft_unverified,pending,False,,Clean pediatric lab + syrup prescription.,mehaksingal/illegible-medical-prescription-images-dataset
+img_085,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/59.jpg,ml/ocr/data/processed/normalized_images/rx_059.png,rx_059,cluster_rx_059,True,train,en,Latin,mixed,,"Adv. IOPA [illegible] 48
+- Warm Saline rinses 1-1-1 ] 15 days.
+- Clohex Plus Mouthwash BD ] 15 days
+- Tab Ketord DT SOS.
+Geetika 22/1/2020
+Next Appointment 26/1/2020 1:30pm.",rx_059,,0.0,gemini_draft_unverified,pending,False,,Dental clinic prescription; top clinic header cropped out.,mehaksingal/illegible-medical-prescription-images-dataset
+img_086,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/6.jpg,ml/ocr/data/processed/normalized_images/rx_006.png,rx_006,cluster_rx_006,True,test,en,Latin,mixed,,"Primus Super Speciality Hospital
+2, Chandragupta Marg, Chanakyapuri, New Delhi - 110021
+Remdesivir Prescription
+Name - Manmohan | Age/Sex - 55 Y/M | UHID - 307301 / 83143
+c/o Covid Pneumonia
+Inj Remdesivir 200 mg IV Stat ->
+100 mg IV OD x 4 days
+(Total - 6 vials).
+Dr. Abhishek RMO COVID ward.",rx_006,,0.0,gemini_draft_unverified,pending,False,,Very legible COVID Remdesivir order.,mehaksingal/illegible-medical-prescription-images-dataset
+img_087,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/60.jpg,ml/ocr/data/processed/normalized_images/rx_060.png,rx_060,cluster_rx_060,True,train,en,Latin,mixed,,"HCG HealthCare Global Enterprises Ltd.
+Patient Name : Thimmareddy
+Consultant Name : Dr Gaurav
+Rx
+INJ. LIPOSOMAL AMPHOTERICIN - B
+350 mg x daily x 4 wks.
+OR.
+- INJ AMPHOTERICIN - B.
+70 mg x daily x 4 wks
+OR,
+- INJ. ISAVUCONAZOLE
+200mg IV 1-1-1 x 2 weeks
+OR
+capsule ISAVUCONAZOLE 200mg 1-0-1 x 2 days",rx_060,,0.0,gemini_draft_unverified,pending,False,,Crisp antifungal alternatives prescription with bottom caption bar in source image.,mehaksingal/illegible-medical-prescription-images-dataset
+img_088,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/61.jpg,ml/ocr/data/processed/normalized_images/rx_061.png,rx_061,cluster_rx_061,True,val,mixed,Latin,mixed,,"CHUS Centre hospitalier universitaire de Sherbrooke 819 346-1110
+Date : Dec 1st 2017
+Mme, M. John Hubbard
+Rx Acetaminophen 650mg
+q4h PRN
+To treat coronary artery disease:
+Aspirin 81mg PO daily
+Clopidogrel 75mg PO daily
+Dr Jones
+ne pas repeter / repeter ____ fois",rx_061,,0.0,gemini_draft_unverified,pending,False,,Canadian bilingual French-printed hospital form with English handwritten prescription.,mehaksingal/illegible-medical-prescription-images-dataset
+img_089,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/62.jpg,ml/ocr/data/processed/normalized_images/rx_062.png,rx_062,cluster_rx_062,True,train,mixed,Mixed,mixed,,"DR. RAHUL THAKUR | 2y | 13.4kg
+[illegible]
+O Inj. [illegible] (500) - 8 vials
+3/4 vial iv 12 hrly [illegible]
+O Syp [illegible] 6 ml when fever > 100
+[illegible]
+O Tab Frisium (5mg) [illegible]
+1/2 x 2
+O Syp [illegible] 2.5 ml 2 times [illegible]",rx_062,,0.0,gemini_draft_unverified,pending,False,,Faint folded pediatric prescription; abstained strictly from guessing ambiguous IV antibiotic and syrup names.,mehaksingal/illegible-medical-prescription-images-dataset
+img_090,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/63.jpg,ml/ocr/data/processed/normalized_images/rx_063.png,rx_063,cluster_rx_063,True,train,en,Latin,mixed,,"Dr. Sachin Kumar SG MBBS, DNB - Orthopedics/Orthopedic Surgery
+Age: 30 yrs
+C/O Allergic Rhinitis
+C/O sore throat
+BP - 130/74 mmHg
+P - 84/min
+C. Neurokind plus — (30)
+0 — 1 AL
+- Oro T gargles — (1)
+2 tsp in 1/2 glass of lukewarm water",rx_063,,0.0,gemini_draft_unverified,pending,False,,High-contrast digital stylus tablet prescription.,mehaksingal/illegible-medical-prescription-images-dataset
+img_091,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/64.jpg,ml/ocr/data/processed/normalized_images/rx_064.png,rx_064,cluster_rx_064,True,train,en,Latin,handwritten,,"It is reported that more than 7000
+people die every year due to Doctor's
+handwriting.
+It's being called ""DEATH BY PRESCRIPTION"".
+""Dear Doctors, I'm not saying your writing
+needs to be fine or anything like that,
+but for the love of all that is holy, at least
+make it legible. - @FEMMY466.",rx_064,,0.0,gemini_draft_unverified,pending,False,,Handwritten social-media quote about illegible doctor handwriting; no medical prescription contents.,mehaksingal/illegible-medical-prescription-images-dataset
+img_092,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/65.jpg,ml/ocr/data/processed/normalized_images/rx_065.png,rx_065,cluster_rx_065,True,train,en,Latin,mixed,,"Reynaldo O. Joson, MD, MHA, MHPEd, MSc Surg
+MANILA DOCTORS HOSPITAL
+LINA CRUZ | Date: 1-24 2017
+Rx
+Tramadol + Paracetamol tab
+— #20
+Sig. 1 tab every 6 hours
+PTR: 49049095 | [signature], M.D. | Lic. # 44609",rx_065,,0.0,gemini_draft_unverified,pending,False,,Clean Philippine surgical clinic prescription.,mehaksingal/illegible-medical-prescription-images-dataset
+img_093,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/66.jpg,ml/ocr/data/processed/normalized_images/rx_066.png,rx_066,cluster_rx_066,True,train,mixed,Mixed,mixed,,"DR. BABA SAHEB AMBEDKAR HOSPITAL, ROHINI
+Govt of National Capital Territory of Delhi-110085
+EMERGENCY REGISTRATION CARD
+Date/Time: July 18, 2021 9:19:11 AM IST | Emr Regn No.: DBSAH.106031 | Name: LAXMI | Age: 52 Y/0M/0D | Sex: Female
+Address: PITAMPURA | Department: EMERGENCY/CASUALTY
+Pulse: 80 /min | B.P: 130/80 MM OF hg
+Complaints/History C/o - pain in abdomen. - vomiting No/H/O T2DM / HTN K/C/O -
+CVS CNS PA P/V WNL
+CT finding cholelithiasis with gall bladder malignancy choledocholithiasis with moderate dilatation of extrahepatic and intrahepatic biliary radicals Multiple peripancreatic, periportal, pre-caval and pericholedochal lymph node - metastatic.
+Rx
+Inj Diclofenac 75mg I/M Stat
+Inj Pantop 40mg IV Stat
+Rev Surgery SR",rx_066,,0.0,gemini_draft_unverified,pending,False,,Bright un-inverted full scan matching rx_119's document cleanly.,mehaksingal/illegible-medical-prescription-images-dataset
+img_094,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/67.jpg,ml/ocr/data/processed/normalized_images/rx_067.png,rx_067,cluster_rx_067,True,train,en,Latin,mixed,,"SAI CLINIC | Dr. Y. Lavanya MBBS Regd No.: 96510 | Dr. K. Chanakya Chandra Kumar MBBS Regd No.: 68237
+Near Ambedkar Statue, Miyapur Hyderabad
+Name : Test | Date : 17/Oct 2022
+Age / Gender : 30 yrs / Male
+K/C/O - Hypertension & Hypothyroid
+c/o - Fever since 3 days
+BP - 140/90 PR - 80 bpm
+Investigations: CBP CUE ECG 2D Echo Thyroid profile Bl. urea Sr. Creatinine Dengue IgG & IgM
+Rx
+1) Tab Stamlo 5mg - 30 days | 0 — *
+2) Tab. [illegible] 5mg - 30 days | 0 — *
+3) Tab. Thyrox 75mcg - 30 days | 0 — *
+4) Tab Bplex fort — 30 days | * — 0 — *
+[signature]",rx_067,,0.0,gemini_draft_unverified,pending,False,,Clean clinic template filled for test patient ('Test').,mehaksingal/illegible-medical-prescription-images-dataset
+img_095,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/68.jpg,ml/ocr/data/processed/normalized_images/rx_068.png,rx_068,cluster_rx_068,True,val,en,Latin,mixed,,"ACØZQ
+Confirming QSO with: W6BHZ
+Day 15 Month 2 Year 2013
+UTC: 23:26 MHz: 14.285
+RST: 58/57 MODE: SSB
+Transceiver: Yaesu FT 857D | Power: 100 Watts | Antenna: MFJ 20m Hamtenna.
+Remarks: Chris, thanks for the contact. I was mobile just North of Stromsburg Nebraska at the time. 73, John
+Cal Poly ARC | Univ. Union Box 53 | San Luis Obispo, CA 93407 | www.cheapqsls.com",rx_068,,0.0,gemini_draft_unverified,pending,False,,"Out-of-domain dataset noise image: amateur radio QSL confirmation card, not a prescription.",mehaksingal/illegible-medical-prescription-images-dataset
+img_096,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/69.jpg,ml/ocr/data/processed/normalized_images/rx_069.png,rx_069,cluster_rx_069,True,train,en,Latin,mixed,,"DRUG APPROVED NAME PLEASE PRINT
+PABRINEX
+DOSE: 2 pairs | Directions: TDS | Route: IV | Additional Instructions / Indication: 5-7/7
+Start Date: 1/1/12 | Signature and Bleep: ADoctor 2316
+06.00 08.00 12.00/14.00 18.00 22.00",rx_069,,0.0,gemini_draft_unverified,pending,False,,UK inpatient drug card crop (note IV Pabrinex 2 pairs TDS).,mehaksingal/illegible-medical-prescription-images-dataset
+img_097,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/7.jpg,ml/ocr/data/processed/normalized_images/rx_007.png,rx_007,cluster_rx_007,True,train,en,Latin,mixed,,"Dr. D. Ravi Shankar M.D. (PED) PALS:MIAP Reg. No. 35400
+Preethi Child Clinic | H.R. Children Hospital
+Name Shanaya Sangeeth | Age 6 Months | Sex F | Wt 6.6 kg | Temp 98 | Date 22/11/19
+cold cough } 2 d
+T since 1 day
+1) T-minic drops 0.3 ml — 0.3 ml — 0.3 ml
+2) Asthakind drops 0.4 ml — 0.4 ml — 0.4 ml
+3) Advent drops 0.8 ml — 0.8 ml — 0.8 ml
+4) Nasoclear nasal drops oo (SOS)
+} 3 days
+5) HHZole cream twice daily
+[signature]",rx_007,,0.0,gemini_draft_unverified,pending,False,,Crisp pediatric prescription with ml dosing dashes.,mehaksingal/illegible-medical-prescription-images-dataset
+img_098,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/70.jpg,ml/ocr/data/processed/normalized_images/rx_070.png,rx_070,cluster_rx_041,False,train,en,Latin,mixed,,"Dr B. Who
+Farmstreet 12
+Kirkville
+tel. 3876
+R/ date 1 Nov 1994
+Amoxicillin 50 mg/ml
+Susp. da 100 ml
+S. 3dd 5 ml. finish course
+(add 5 ml spoon)
+B. Who [signature]
+Ms/Mr Patient 29
+address:
+age: 5 years",rx_041,,0.0,gemini_draft_unverified,pending,False,,Clean binary GIF matching Dr B. Who template.,mehaksingal/illegible-medical-prescription-images-dataset
+img_099,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/71.jpg,ml/ocr/data/processed/normalized_images/rx_071.png,rx_071,cluster_rx_071,True,train,en,Latin,mixed,,"RADIO Alinco DX-77T Confirming our QSO of: May 24 20 03
+UTC. Mode SSB | ON 14.250 MHz | RST 57
+OUTPUT 100 WATTS | ANT. G5RV | UP 26 FT
+REMARKS: Good job on the pileup.
+To: W5EA 111 Eagle Lake Drive West Monroe, LA 71291
+73, PSE QSL | Rusprint",rx_071,,0.0,gemini_draft_unverified,pending,False,,Out-of-domain dataset noise image: amateur radio QSL card.,mehaksingal/illegible-medical-prescription-images-dataset
+img_100,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/72.jpg,ml/ocr/data/processed/normalized_images/rx_072.png,rx_072,cluster_rx_072,True,train,mixed,Mixed,mixed,,"ডাঃ এসকে. এম. জয়নাল আবেদীন এম.বি.বি.এস; ডি অর্থো (ডি.ইউ) সিনিয়র কনসালটেন্ট অর্থোপেডিক সার্জন
+চেম্বার : ট্রমা সেন্টার, ২২/৮/ এ ব্লক-বি, শ্যামলী, মিরপুর রোড, ঢাকা
+নাম : Zahidul Hasan | বয়স : ৩২Y | তারিখ : 13/11/10
+Rx c/o Pain Rt Knee - 1 month
+Difficulty in going up by stair
+No bony [illegible]
+Ad: X-ray Rt Knee AP Lat Axial Tunnel W
+Rx
+1 Tab. Ultrafen-plus 50mg ১+০+১ আহারের পর
+2 Tab. Relentus — ০+০+১
+3 Cap [illegible] 200mg ১+০+১ আহারের আগে } 2 wks
+4 Tab. Ultracal-D — ০+১+০
+5 Tab. Cartilex — ১+০+১
+11/12/10
+Ad: MRI -> Rt Knee
+Ad: 1 Knee Cap Rt
+2 Physio + SWD + Exercise Rt Knee
+Rx Tab. Diclofenac 50mg ১+০+১ আহারের পর
+Tab. Ultracal-D — ০+১+০ } 10 days
+Cap. Omep [illegible] ১+০+১
+সাক্ষাতের সময় : সকাল ৯টা-বিকাল ৩টা পর্যন্ত (শুক্রবার বন্ধ)",rx_072,,0.0,gemini_draft_unverified,pending,False,,Genuine Dhaka Trauma Center bilingual Bangla+English prescription with Bangla meal instructions and Bangla numerals ১+০+১.,mehaksingal/illegible-medical-prescription-images-dataset
+img_101,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/73.jpg,ml/ocr/data/processed/normalized_images/rx_073.png,rx_073,cluster_rx_073,True,train,en,Latin,mixed,,"Weight 10 kgs
+Chief Complaint : multiple vomiting since y'day.
+Adv
+- Syp. Emeset 4 ml. 1 — 1 — 1 x 2d.
+  (30 min before meals).
+- T. Lanzol. 15 mg 1 — 0 — 1. x 3d
+- Enterogermina 5 ml once in a day x 5 day
+ORS / coconut water
+- Syp. Relent plus 2.5ml - 0 - 2.5ml x 3 days
+[signature]",rx_073,,0.0,gemini_draft_unverified,pending,False,,Crisp pediatric gastroenteritis prescription.,mehaksingal/illegible-medical-prescription-images-dataset
+img_102,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/74.jpg,ml/ocr/data/processed/normalized_images/rx_074.png,rx_074,cluster_rx_074,True,test,en,Latin,mixed,,"Dr. Jayaprakash Hebbar M.B.B.S. Reg. No. 2008/08/2976
+Mumbai-400 050.
+Mrs. Kamini | 17/3/17
+- TAB. Lanol - ER 1 — 1 after food x 5 days
+- TAB. Dompan 1 — 1 before food x 5 days
+- Fluid - Electral / Glucon[illegible]",rx_074,,0.0,gemini_draft_unverified,pending,False,,Clean Bandra outpatient prescription.,mehaksingal/illegible-medical-prescription-images-dataset
+img_103,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/75.jpg,ml/ocr/data/processed/normalized_images/rx_075.png,rx_075,cluster_rx_075,True,train,en,Latin,mixed,,"Name: Armando Coquia
+Address: West Rembo, Makati City
+Age: 29 Sex: M Date: 12-03-90
+Rx
+(Himox)
+Amoxicillin 500mg Cap # 21
+Sig: 1 cap 3x a day for
+seven days.
+Physician's Sig. JdelaCruz
+Lic. No. 123457 | PTR No. 1234567 | S2 No.",rx_075,,0.0,gemini_draft_unverified,pending,False,,Clean Philippine prescription blank matching JdelaCruz card format.,mehaksingal/illegible-medical-prescription-images-dataset
+img_104,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/76.jpg,ml/ocr/data/processed/normalized_images/rx_076.png,rx_076,cluster_rx_076,True,val,en,Latin,mixed,,"Rx
+Metadate 10mg
+# 100 (one hundred)
+III PO q day
+Refill 0",rx_076,,0.0,gemini_draft_unverified,pending,False,,Low-res 291x173 binary PNG crop of stimulant Rx.,mehaksingal/illegible-medical-prescription-images-dataset
+img_105,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/77.jpg,ml/ocr/data/processed/normalized_images/rx_077.png,rx_077,cluster_rx_077,True,train,en,Latin,mixed,,"Dr B. Who
+Farmstreet 12
+Kirkville
+tel. 3876
+R/ date 1 Nov 1994
+Paracetamol 500 mg
+tab. da no. 20
+S. 2 tabl. at least 20 min.
+after the metoclopramide
+Rp metoclopramide 10 mg
+supp. da no. 5
+S. one supp. as soon as an
+attack is felt.
+Ms/Mr Patient 31 | B. Who [signature]",rx_077,,0.0,gemini_draft_unverified,pending,False,,Clean binary GIF matching Dr B. Who template.,mehaksingal/illegible-medical-prescription-images-dataset
+img_106,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/78.jpg,ml/ocr/data/processed/normalized_images/rx_078.png,rx_078,cluster_rx_078,True,train,en,Latin,handwritten,,"DR 7/6/18
+Control
+A small radio-opaque shadow seen in
+the left Renal region.
+Two radiopaque shadows seen in pelvis
+likely to be ligation clips.
+On contrast (IV)
+Both kidneys are excretion
+contrast normally.
+B/L partial duplex moiety
+B/L ureters are normal
+Bladder (N)
+Post void residual urine insignificant
+in patient.
+Impression: Small calculus in lower
+calyx of LK w/o hydronephrosis.",rx_078,,0.0,gemini_draft_unverified,pending,False,,Handwritten IVU radiology imaging report; zero medications.,mehaksingal/illegible-medical-prescription-images-dataset
+img_107,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/79.jpg,ml/ocr/data/processed/normalized_images/rx_079.png,rx_079,cluster_rx_079,True,train,en,Latin,mixed,,"PERPETUAL SUCCOUR HOSPITAL
+GORORDO AVENUE, CEBU CITY 6000 | TEL. NO. 233-8620
+Patient: ROBLE VIRGIE | Age: 64 | Sex: F | Date: 12-8-2015
+Rx
+Dear MDM ROBLE,
+PROFESSIONAL FEE - PAID
+22 YEARS AGO (ONE OF MY FAVORITE TEACHER!)
+S = 25
+N = 25
+A = 25
+P = 25
+100%
+MONICIT DUBEM M.D. | Lic. No. 106232",rx_079,,0.0,gemini_draft_unverified,pending,False,,Fee-waiver note written on prescription pad; zero medications.,mehaksingal/illegible-medical-prescription-images-dataset
+img_108,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/8.jpg,ml/ocr/data/processed/normalized_images/rx_008.png,rx_008,cluster_rx_008,True,train,en,Latin,mixed,,"Dr. Sudip Roy MBBS(Cal), M.S.(Cal), FRCS(UK) | 22/4/22
+K/C/O Functional Dyspepsia.
+Persistent symptoms | DM (+)
+C/O ? Paresthesias | HTN (-)
+Burning sensation in the Back | Alcohol - Reformed | Tobacco - Reformed
+Cardiac evaluation - not done
+Plan -> Neurology Consultation -> Glycemic Control
+Rx
+(1) T. SOMPRAZ 40mg 1-0-0 BF
+(2) T. NORMAXIN-RT 0-0-1 BF
+} x 1 month.
+Dr Goutham",rx_008,,0.0,gemini_draft_unverified,pending,False,,Clean outpatient sheet with redacted middle header.,mehaksingal/illegible-medical-prescription-images-dataset
+img_109,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/80.jpg,ml/ocr/data/processed/normalized_images/rx_080.png,rx_080,cluster_rx_080,True,test,en,Latin,mixed,,"SHRI SANKALP SUPER SPECIALITY ...
+I. P. Follow Up Sheet
+Patient Name: Mr. Gaukaran Singh | Age: 57/y | Consultant Name: Dr. C. M. Singh
+c/o - Mild fever high grade fever
+- loss of Appetite
+- vomiting 1 time after taking food yesterday
+- swelling over Lt leg
+- generalised weakness
+- Lt side limb weakness, neck rigidity.
+H/O - old Lt BG bleed c̄ old case of Headache
+- DVT developed in LL last month Aug 2020
+O/E: Conscious, oriented, Afebrile
+SpO2 - 81% | BP - 130/90 mmHg | RR - 22/min | PR - 86/min | Temp - 102 F | RBS - 124 mg/dl | PA - soft | CVS - S1S2
+Adv - vital monitoring
+- RBS charting 6 hourly",rx_080,,0.0,gemini_draft_unverified,pending,False,,Inpatient follow-up vitals & monitoring chart; zero medications listed on sheet.,mehaksingal/illegible-medical-prescription-images-dataset
+img_110,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/81.jpg,ml/ocr/data/processed/normalized_images/rx_081.png,rx_081,cluster_rx_081,True,train,en,Latin,mixed,,"Dr. Ramesh S. M.B.B.S., D.C.H., M.D. Ped. Reg. No. KMC 40130
+Patient Name Abdul Malik | Date 21/8/19
+Age 2y | Weight 10.5kg
+1) Syr [illegible] 4ml [illegible]
+2) Syr [illegible] 3ml after [illegible] > 102°
+3) Syr [illegible] 3.75ml x 5d
+4) Anmol rectal supp 170mg [illegible]",rx_081,,0.0,gemini_draft_unverified,pending,False,,Pediatric outpatient slip; abstained cleanly on ambiguous syrup names rather than guessing.,mehaksingal/illegible-medical-prescription-images-dataset
+img_111,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/82.jpg,ml/ocr/data/processed/normalized_images/rx_082.png,rx_082,cluster_rx_082,True,val,en,Latin,mixed,,"Baby | 20/Sept
+Height 54 cm | Weight 4.4 kg | H.C = 39 cm
+Otitis media
+1) Candibiotic ear drops
+  1° - 1° - 1° x 3 days (1 drop 3 times)
+2) Taxim O drops
+  0.4 ml - 0.4 ml x 3 days [4 drops 2 times]
+3) Nasoclear nasal drops
+  1 - 1 - 0 (SOS)
+Bonnisan drops 0.5 ml",rx_082,,0.0,gemini_draft_unverified,pending,False,,Neat pediatric otitis media sheet.,mehaksingal/illegible-medical-prescription-images-dataset
+img_112,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/83.jpg,ml/ocr/data/processed/normalized_images/rx_083.png,rx_083,cluster_rx_114,False,val,en,Latin,mixed,,"Date: April 10, 2010 | Aptus Medical Arts W.E. Hansen 123 Homestead Pl. Suite 2 Searchlight, NV 89046
+Name: Harry Hypertensive M/F [M circled] Age: 59
+Address: 999 Gold Mine Rd Wt: 93.6 kg
+Rx Losartan 50 milligram Tabs, Dispense #30
+Sig: Take one by mouth daily in the morning for blood pressure control
+Refill 6 (six) times | Signature WE Hansen, MD
+Generic Substitution OK | DEA #:",rx_114,,0.0,gemini_draft_unverified,pending,False,,"Printed/script textbook template with Superscription, Inscription, Subscription bracket annotations.",mehaksingal/illegible-medical-prescription-images-dataset
+img_113,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/84.jpg,ml/ocr/data/processed/normalized_images/rx_084.png,rx_084,cluster_rx_084,True,train,en,Latin,mixed,,"Dr. Raja Yasser Shahbaz MBBS, MD (USA), FCPS (Medicine)
+HAMEED LATIF HOSPITAL 14 - Abu Bakar Block, New Garden Town, Lahore-Pakistan
+Name Maleeha Qureshi | 20y / F | Date 26/10/20
+Hx: GERD-8yr, Hypothyroid-1yr, Migraine-since childhood, IBS-1yr, Fever 99°F-103°F relived by Brufen, Appendectomy-1yr, Ruptured ovarian cyst, Endometriosis, Partial cardiac arrest after CT contrast, Double lumen catheter passed, Asthma-3yr, Allergic Rhinitis, Anxiety/Depression, HMB-12 H°, Rectal ulcer.
+Took ATT 01 week (Quantiferon -ve, ESR - 22) | Multiple Blood C/S - negative | ENA profile - Primary Biliary cirrhosis
+Patient is allergic to: onset, roxen, Naproxen, amikacin, Levofloxacin, cefixime, ceftriaxone, Nezkil, Azomax, Tramal.
+Rx
+- Inj Tramal + gravinate in 10 cc x SOS
+- Inj Avil + Solucortef 250mg x SOS
+- Inj Risek 40mg IV x SOS",rx_084,,0.0,gemini_draft_unverified,pending,False,,Hospital gastroenterology emergency slip; medication array captures Rx section (allergy note preserved separately in text).,mehaksingal/illegible-medical-prescription-images-dataset
+img_114,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/85.jpg,ml/ocr/data/processed/normalized_images/rx_085.png,rx_085,cluster_rx_085,True,train,en,Latin,mixed,,"Rajiv Gandhi Cancer Institute and Research Centre Rohini, Delhi - 110 085
+C. R. NO. 267599 | Date 18-01-2020
+Patient's Name Mrs. Meena Dixit | Age/Sex 41 / F | Doctor's Name Dr AK Dewan
+PRESCRIPTION SLIP
+Δ. Carcinoma Left Breast cT4bN0M0
+Plan.
+1 - Neo-adjuvant chemotherapy
+followed by reassessment
+for Surgery + Adj RT",rx_085,,0.0,gemini_draft_unverified,pending,False,,Oncology treatment plan slip; zero specific drugs listed.,mehaksingal/illegible-medical-prescription-images-dataset
+img_115,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/86.jpg,ml/ocr/data/processed/normalized_images/rx_086.png,rx_086,cluster_rx_086,True,train,unknown,Latin,handwritten,,"Rx [illegible]
+[illegible]
+[illegible]
+[illegible]
+Rx Calomel gr [illegible]
+Pulv Doveri [illegible]
+[illegible]
+[illegible]",rx_086,,0.0,gemini_draft_unverified,pending,False,,"Historical 'Autograph Prescriptions' textbook plate; heavily cursive and smeared, abstained strictly except clear Calomel/Pulv Doveri lines.",mehaksingal/illegible-medical-prescription-images-dataset
+img_116,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/87.jpg,ml/ocr/data/processed/normalized_images/rx_087.png,rx_087,cluster_rx_087,True,test,en,Latin,mixed,,"Right kidney: 9 x 2.4 cm B/L Kidney's (N) in size, raised echogenicity
+Left kidney: 9.1 x 2.9 cm c̄ LOST CMD, c̄ no renal calculi / few cysts in (LK) largest 10.6 x 7.7 in the lower pole / HDN
+Urinary Bladder: Partially distended. Prostate Grossly (N)
+IMPRESSION: B/L Medical renal disease Grade II
+Dr. G. Harsha JR/RD
+25/03/2021 - 19:51:29",rx_087,,0.0,gemini_draft_unverified,pending,False,,Handwritten renal ultrasound report; zero medications.,mehaksingal/illegible-medical-prescription-images-dataset
+img_117,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/88.jpg,ml/ocr/data/processed/normalized_images/rx_088.png,rx_088,cluster_rx_088,True,train,en,Latin,mixed,,"RADIO W5EA | Confirming our QSO of: 23 June 20 12
+AT 21:17 UTC. Mode SSB | ON 14.190 MHz | RST 5N
+XCVR IC 725 | OUTPUT 100 WATTS | ANT BUTTERNUT VERTICAL
+REMARKS: Hope you had a great 2012 Field Day. Very hot here in SW Ohio. C u agn 73's, Terry
+HAM | To: W5EA Twin City Ham Club Calhoun, La 71225 | QSLed 7/15/12",rx_088,,0.0,gemini_draft_unverified,pending,False,,"Out-of-domain dataset noise image: amateur radio QSL card, not a medical prescription.",mehaksingal/illegible-medical-prescription-images-dataset
+img_118,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/89.jpg,ml/ocr/data/processed/normalized_images/rx_089.png,rx_089,cluster_rx_056,False,train,en,Latin,mixed,,"MEDICAL CENTER HOSPITAL
+500 - 600 W. 4TH STREET ODESSA, TEXAS Ph. 333-7111
+FOR Vasquez Ramon | DATE 6/23/95
+ADDRESS [illegible]
+Plendil 20mg # 120 -
+20mg P.O. Q6h [illegible]
+Ferrous Sulfate 300mg # 100
+300mg P.O. TID c̄ meals.
+Humulin N
+30 units SQ QAm.
+[signature] D.E.A. #",rx_056,,0.0,gemini_draft_unverified,pending,False,,Binarized high-contrast variant of rx_026 (different dHash/pixel payload).,mehaksingal/illegible-medical-prescription-images-dataset
+img_119,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/9.jpg,ml/ocr/data/processed/normalized_images/rx_009.png,rx_009,cluster_rx_009,True,train,en,Latin,mixed,,"C.O. Jones
+25 El Caro Street
+Pleasantville, OH 43320
+Date March 10, 2009
+Patient Name: Joseph McIntyre
+DOB: 12/26/1998
+Allergies: NKDA
+Weight: 65 kg
+RX:
+Azithromycin 200 mg/5mL
+Day 1: 15 mL
+Day 2: 7.5 mL
+Dispense 5 mg/mL solution, 30 mL
+Refills: 0
+CO Jones, ARNP",rx_009,,0.0,gemini_draft_unverified,pending,False,,Crisp educational pharmacy card (note internal strength discrepancy 200 mg/5mL vs 5 mg/mL in source).,mehaksingal/illegible-medical-prescription-images-dataset
+img_120,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/90.jpg,ml/ocr/data/processed/normalized_images/rx_090.png,rx_090,cluster_rx_090,True,val,en,Latin,mixed,,"Dr B. Who
+Farmstreet 12
+Kirkville
+tel. 3876
+R/ date 1 Nov 1994
+Paracetamol 500 mg
+tab. da no. 20
+S. 2 tabl. at least 20 min.
+after the metoclopramide
+Rp metoclopramide 10 mg
+supp. da no. 5
+S. one supp. as soon as an
+attack is felt.
+Ms/Mr Patient 31 | B. Who [signature]",rx_090,,0.0,gemini_draft_unverified,pending,False,,Clean binary GIF matching Dr B. Who template.,mehaksingal/illegible-medical-prescription-images-dataset
+img_121,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/91.jpg,ml/ocr/data/processed/normalized_images/rx_091.png,rx_091,cluster_rx_091,True,train,mixed,Mixed,mixed,,"4/3/20 | S/B Dept. of Neuro Sx
+Gunshot injury on 24/2/20.
+c/o paraplegia and loss of sensation
+O/E: Grade 0/5 B/L LL
+loss of sensation below the umbilicus.
+Provisional Dx ? vascular injury to spine
+Adv:
+- MRI Dorso-Lumbar spine c̄ contrast.
+- Review c̄ Report.
+We don't take MLC Cases.
+Dr. Swati Sinha 6.03.2020 3:30 pm | GTB Hospital",rx_091,,0.0,gemini_draft_unverified,pending,False,,Neurosurgery MLC referral sheet; zero medications prescribed.,mehaksingal/illegible-medical-prescription-images-dataset
+img_122,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/92.jpg,ml/ocr/data/processed/normalized_images/rx_092.png,rx_092,cluster_rx_092,True,train,en,Latin,mixed,,"YASHODA HOSPITALS
+Dr. M VENKATESWARA RAO MD(General Medicine) Reg No: 11177
+18/5/2021
+Mr Venkateshwar Papini
+Adv
+Inj Liposomal Amphotericin B x 2 wks
+[illegible] 350mg IV OD
+OR
+Inj (conventional) Amphotericin B x 2 wks
+50mg IV OD
+[signature]",rx_092,,0.0,gemini_draft_unverified,pending,False,,Antifungal requisition slip with overwritten dose digit.,mehaksingal/illegible-medical-prescription-images-dataset
+img_123,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/93.jpg,ml/ocr/data/processed/normalized_images/rx_093.png,rx_093,cluster_rx_093,True,test,unknown,Latin,handwritten,,"Rp.
+Apomorph. mur. cryst. 0,04
+Morf. mur. 0,02
+Aqua amygd. amar. 5,0
+Elix. pector. 20,0
+Aqu. destill. 30,0
+Syr. simpl. 15,
+MDS [illegible]",rx_093,,0.0,gemini_draft_unverified,pending,False,,Antique European pharmacopoeia handwriting specimen (cropped gray image).,mehaksingal/illegible-medical-prescription-images-dataset
+img_124,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/94.jpg,ml/ocr/data/processed/normalized_images/rx_094.png,rx_094,cluster_rx_061,False,val,mixed,Latin,mixed,,"CHUS Centre hospitalier universitaire de Sherbrooke 819 346-1110
+Date : Dec 1st 2017
+Mme, M. John Hubbard
+Rx Acetaminophen 650mg
+q4h PRN
+To treat coronary artery disease:
+Aspirin 81mg PO daily
+Clopidogrel 75mg PO daily
+Dr Jones
+ne pas repeter / repeter ____ fois",rx_061,,0.0,gemini_draft_unverified,pending,False,,Canadian bilingual French-printed hospital form with English handwritten prescription.,mehaksingal/illegible-medical-prescription-images-dataset
+img_125,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/95.jpg,ml/ocr/data/processed/normalized_images/rx_095.png,rx_095,cluster_rx_095,True,train,en,Latin,mixed,,"DR. SAMPURNA GHOSH Consultant ENT, Head and Neck Surgeon MBBS, MS (ENT)
+UHID UMR0643469 | Name BABYRITI DUBEY | Age 1Y 2M 30D (F) | Registration 10/01/2020 15:09
+OP Notes
+- Bilateral Profound Hearing Loss.
+- BERA : No peak at 90dB
+- OAE : Refer
+- Impedance - WNL.
+- Motor milestones - development } good.
+- social development
+Adv:
+CT scan temporal bone
+& MRI - Cochlear Implant Protocol.
+Please give maximum discount.
+Sampurna Ghosh.
+DR. SAMPURNA GHOSH",rx_095,,0.0,gemini_draft_unverified,pending,False,,ENT imaging & audiology referral sheet; zero medications.,mehaksingal/illegible-medical-prescription-images-dataset
+img_126,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/96.jpg,ml/ocr/data/processed/normalized_images/rx_096.png,rx_096,cluster_rx_096,True,train,en,Latin,mixed,,"PEDIATRICS UNLIMITED
+1000 University Drive
+Wellington, NM 88230
+Date March 10, 2009
+Patient Name: Kevin Zadnick
+DOB: July 28. 09
+Allergies: NKDA
+Weight: 16 pounds
+RX:
+Ferrous Sulfate 4 mL PO TID
+Dispense one bottle
+Refills: 6 months
+Dr. Montgomery",rx_096,,0.0,gemini_draft_unverified,pending,False,,Clean pediatric prescription template.,mehaksingal/illegible-medical-prescription-images-dataset
+img_127,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/97.jpg,ml/ocr/data/processed/normalized_images/rx_097.png,rx_097,cluster_rx_097,True,val,en,Latin,mixed,,"RIVERSIDE MEDICAL CENTRE
+824 14th Street
+New York, NY 91743, USA
+NAME John Smith | AGE 34
+ADDRESS 162 Example St, NY | DATE 09-11-12
+Rx
+Betaloc 100 mg - 1 tab BID
+Dorzolamidum 10 mg - 1 tab BID
+Cimetidine 50 mg - 2 tabs TID
+Oxprelol 50 mg - 1 tab QD
+Dr. Steve Johnson | LABEL | REFILL 0 1 2 3 4 5 PRN [1 circled]",rx_097,,0.0,gemini_draft_unverified,pending,False,,Clean stock prescription mockup.,mehaksingal/illegible-medical-prescription-images-dataset
+img_128,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/98.jpg,ml/ocr/data/processed/normalized_images/rx_098.png,rx_098,cluster_rx_098,True,train,en,Latin,mixed,,"RAMAIAH Memorial Hospital | PATIENT PRESCRIPTION
+DOA - 16/4/2021 | DATE 24/4/2021 | SGWM-2562
+Name Shailendra Kumar | Hosp. No. RH00882404 | Age 37 y | Sex M
+Rx
+Inj. REMDESIVIR 200mg i.v Day 1.
+Followed by 100mg i.v for 4 days
+(Day 2 - Day 5)
+Dr. Guru 133409",rx_098,,0.0,gemini_draft_unverified,pending,False,,Clean hospital COVID Remdesivir order.,mehaksingal/illegible-medical-prescription-images-dataset
+img_129,ml/ocr/data/raw/illegible-medical-prescription-images-dataset/data/99.jpg,ml/ocr/data/processed/normalized_images/rx_099.png,rx_099,cluster_rx_099,True,val,en,Latin,mixed,,"Manipal Hospitals LIFE'S ON
+To whomsoever it may concern,
+This patient Mr Akula Vamsi 30/M Hospital No: 5872575, came with c/o (L) eye pain & (L) facial pain, H/o Covid disease on 11/5/21, Taken steroids oral & iv underwent FESS + GA on 20/5/21, HPE - revealed Mucormycosis infestation Hence Advised to take Inj Liposomal Amphotericin B.
+Drug : Inj Liposomal Amphotericin B
+Dose : 350 mg - 7 vials.
+Duration : 4 weeks.
+Total No: of vials - 196 vials.
+Kindly do the needful.
+Thanking You.
+Dr. Bathi Reddy Consultant, ENT Surgeon Regd. No. 30627
+Manipal Hospital HAL Airport Road Bengaluru-560 017",rx_099,,0.0,gemini_draft_unverified,pending,False,,Clean post-COVID mucormycosis antifungal authorization letter.,mehaksingal/illegible-medical-prescription-images-dataset

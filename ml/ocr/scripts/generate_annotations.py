@@ -29,14 +29,22 @@ ANNOTATIONS_DIR = REPO_ROOT / "ml" / "ocr" / "data" / "annotations"
 
 ANNOTATION_SCHEMA = {
     "title": "LabReportHub Prescription OCR Annotation Schema",
-    "version": "2.0.0",
-    "allowed_annotation_statuses": ["unverified", "pseudo_label_unverified", "needs_review", "verified", "rejected"],
+    "version": "2.1.0",
+    "allowed_annotation_statuses": [
+        "unverified",
+        "pseudo_label_unverified",
+        "gemini_draft_unverified",
+        "needs_review",
+        "verified",
+        "rejected",
+    ],
     "allowed_review_statuses": ["pending", "in_review", "approved", "needs_correction", "rejected"],
     "allowed_languages": ["en", "bn", "mixed", "unknown"],
     "allowed_scripts": ["Latin", "Bengali", "Mixed", "Devanagari", "Unknown"],
     "allowed_text_styles": ["handwritten", "printed", "mixed"],
     "rules": [
         "Only records with annotation_status == 'verified' (and review_status != 'rejected') with non-empty ground-truth transcription may enter supervised fine-tuning.",
+        "Gemini Vision drafts (gemini_draft_unverified) and TrOCR drafts (pseudo_label_unverified) remain unverified pseudo-labels until approved by a human reviewer.",
         "Illegible segments must use the explicit '[illegible]' token rather than guessing drug names, dosages, or frequencies.",
         "Preserve original wording, Bangla/English characters, and exact written medication spellings; never replace names with Dataset 2 entries.",
         "Grouped document/duplicate cluster IDs must stay strictly isolated within train, val, or test splits.",
@@ -53,6 +61,9 @@ ANNOTATION_SCHEMA = {
         "text_style",
         "transcription",
         "line_transcriptions",
+        "gemini_draft_text",
+        "gemini_draft_lines",
+        "gemini_structured",
         "draft_ocr_text",
         "draft_ocr_confidence",
         "annotation_status",
@@ -102,6 +113,11 @@ def build_annotator_html() -> str:
     .btn-warn { background:var(--warn); color:#fff; }
     .meta { font-size:12px; color:var(--muted); display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
     .line-card { border:1px solid var(--border); border-radius:8px; padding:8px; margin-top:6px; background:#FAF7F1; display:grid; grid-template-columns:1fr 130px auto; gap:6px; align-items:center; }
+    .crop-strip { border:1px solid var(--border); border-radius:8px; padding:6px; margin-top:6px; background:#fff; }
+    .crop-strip img { max-width:100%; max-height:76px; display:block; border-radius:4px; margin-bottom:4px; border:1px solid #ece5d8; }
+    .tag-row { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; font-size:11.5px; }
+    .tag { background:#F2ECE0; border:1px solid #DFD7CA; padding:2px 8px; border-radius:6px; }
+    .tag-warn { background:#FFF2E2; border-color:#F0B980; color:#8A4500; }
     .qc-box { margin-top:10px; padding:10px 12px; border-radius:8px; font-size:12px; display:none; }
     .qc-ok { background:#EDF7F1; border:1px solid #A8D5BA; color:#1E563A; display:block; }
     .qc-err { background:#FDF2F2; border:1px solid #F5B7B1; color:#8A2A1A; display:block; }
@@ -115,6 +131,7 @@ def build_annotator_html() -> str:
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
       <span id="modeBadge" class="pill-muted">Offline Mode</span>
       <span id="dirtyBadge" class="pill-muted">All Changes Saved Locally</span>
+      <span id="splitProgressBadge" class="pill-muted">Train 0/30 | Val 0/5 | Test 0/10</span>
       <span id="counterBadge" class="pill">Verified: 0 / 129</span>
     </div>
   </header>
@@ -137,9 +154,11 @@ def build_annotator_html() -> str:
         <option value="all">All Images (129)</option>
         <option value="primary">Deduplicated Clusters (121)</option>
         <option value="pending">Unverified / Pending</option>
-        <option value="pseudo_label_unverified">Pseudo-label Drafts</option>
+        <option value="gemini_draft_unverified">Gemini Vision Drafts (Unverified)</option>
+        <option value="pseudo_label_unverified">OCR Pseudo-label Drafts</option>
         <option value="needs_review">Needs Review</option>
         <option value="verified">Verified Only</option>
+        <option value="rejected">Rejected Only</option>
         <option value="train">Split: Train</option>
         <option value="val">Split: Validation</option>
         <option value="test">Split: Held-out Test</option>
@@ -174,6 +193,15 @@ def build_annotator_html() -> str:
         <span id="zoomStatus">Zoom: 100% | Rotation: 0&deg; (Drag image to pan, wheel to zoom)</span>
         <span id="dupWarning" style="color:#7B3E09;font-weight:700;"></span>
       </div>
+
+      <details open style="margin-top:10px;">
+        <summary style="cursor:pointer;font-size:12px;font-weight:700;color:#2C2C2C;">
+          Segmented Cropped Line Images (<span id="cropLineCount">0</span>)
+        </summary>
+        <div id="lineCropsBox" style="max-height:260px;overflow-y:auto;margin-top:6px;">
+          <div class="meta">Run <code>python ml/ocr/scripts/annotate_server.py</code> (http://127.0.0.1:8092/) to view live segmented line crops.</div>
+        </div>
+      </details>
     </section>
 
     <section class="card">
@@ -211,14 +239,22 @@ def build_annotator_html() -> str:
         </div>
       </div>
 
-      <label for="draftField">Unverified Draft OCR Reference (Read-Only — Do NOT Submit Blindly)</label>
-      <textarea id="draftField" readonly style="min-height:68px;background:#F7F4EE;color:#555;font-size:12px;"></textarea>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;">
+        <label for="geminiDraftField" style="margin:0;">Gemini Vision Draft (Unverified Audit Reference — Must Be Human Verified)</label>
+        <button type="button" onclick="copyGeminiToEditor()" style="padding:4px 9px;font-size:11.5px;">Copy Gemini Draft to Editor</button>
+      </div>
+      <textarea id="geminiDraftField" readonly style="min-height:92px;background:#F4F8FB;border-color:#C7DCEB;color:#1D3557;font-size:12px;"></textarea>
+      <div id="geminiTagsBox" class="tag-row"></div>
+
+      <label for="draftField">Baseline Pretrained TrOCR Draft (Read-Only, Unverified)</label>
+      <textarea id="draftField" readonly style="min-height:56px;background:#F7F4EE;color:#555;font-size:12px;"></textarea>
 
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;">
-        <label for="transField" style="margin:0;">Human Transcription (English, বাংলা &amp; Mixed UTF-8) *</label>
-        <div style="display:flex;gap:6px;">
+        <label for="transField" style="margin:0;">Human-Reviewed Transcription (English, বাংলা &amp; Mixed UTF-8) *</label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button type="button" onclick="insertToken('[illegible]')" style="padding:4px 9px;font-size:11.5px;">+ Insert [illegible]</button>
-          <button type="button" onclick="syncLinesFromFull()" style="padding:4px 9px;font-size:11.5px;">Sync Line Rows</button>
+          <button type="button" onclick="syncLinesFromFull()" style="padding:4px 9px;font-size:11.5px;">Split Lines &darr;</button>
+          <button type="button" onclick="assembleFromLines()" style="padding:4px 9px;font-size:11.5px;">Apply Line Edits &uarr;</button>
         </div>
       </div>
       <textarea id="transField" class="rx-editor" oninput="markDirty()" placeholder="Type exact lines visible on the prescription. Preserve original spellings and use [illegible] for unreadable spans..."></textarea>
@@ -235,6 +271,7 @@ def build_annotator_html() -> str:
           <select id="statusField" onchange="markDirty()">
             <option value="unverified">unverified</option>
             <option value="pseudo_label_unverified">pseudo_label_unverified</option>
+            <option value="gemini_draft_unverified">gemini_draft_unverified</option>
             <option value="needs_review">needs_review</option>
             <option value="verified">verified</option>
             <option value="rejected">rejected</option>
@@ -260,7 +297,7 @@ def build_annotator_html() -> str:
       <input id="notesField" placeholder="Note blurry strengths, skewed header, mixed printed letterhead, etc." oninput="markDirty()" />
 
       <div class="actions">
-        <button class="btn-verify" onclick="quickSet('verified','approved',true)">Verify &amp; Next</button>
+        <button class="btn-verify" onclick="quickSet('verified','approved',true)">Approve &amp; Next</button>
         <button class="btn-orange" onclick="quickSet('needs_review','needs_correction',false)">Needs Review</button>
         <button class="btn-warn" onclick="quickSet('rejected','rejected',true)">Reject Image</button>
         <button class="btn-primary" onclick="saveProgress()">Save Draft</button>
@@ -362,7 +399,7 @@ def build_annotator_html() -> str:
       allRecords.forEach((r, idx) => {
         if (mode === 'all') filteredIndices.push(idx);
         else if (mode === 'primary' && r.is_primary_in_cluster !== false) filteredIndices.push(idx);
-        else if (mode === 'pending' && ['unverified', 'pseudo_label_unverified'].includes(r.annotation_status)) filteredIndices.push(idx);
+        else if (mode === 'pending' && ['unverified', 'pseudo_label_unverified', 'gemini_draft_unverified'].includes(r.annotation_status)) filteredIndices.push(idx);
         else if (mode === r.annotation_status || mode === r.proposed_split) filteredIndices.push(idx);
       });
       viewPos = 0;
@@ -450,16 +487,81 @@ def build_annotator_html() -> str:
 
     function syncLinesFromFull() {
       const rec = currentRecord(); if (!rec) return;
-      const lines = document.getElementById('transField').value.split(/\\r?\\n/).map(s => s.trim()).filter(Boolean);
+      const sourceText = document.getElementById('transField').value.trim() || rec.gemini_draft_text || '';
+      const lines = sourceText.split(/\\r?\\n/).map(s => s.trim()).filter(Boolean);
       const style = document.getElementById('styleField').value || 'handwritten';
       rec.line_transcriptions = lines.map((text, i) => ({ line_no: i + 1, text, text_style: style, is_illegible: /\\[illegible\\]/i.test(text) }));
       renderLineRows(rec);
       markDirty();
     }
 
+    function assembleFromLines() {
+      persistCurrentToMemory();
+      const rec = currentRecord(); if (!rec) return;
+      const joined = (rec.line_transcriptions || []).map(l => l.text).filter(Boolean).join('\\n');
+      if (joined) {
+        document.getElementById('transField').value = joined;
+        rec.transcription = joined;
+        markDirty();
+      }
+    }
+
+    function copyGeminiToEditor() {
+      const rec = currentRecord(); if (!rec) return;
+      const draft = rec.gemini_draft_text || '';
+      if (!draft) { alert('No Gemini draft stored for this document.'); return; }
+      document.getElementById('transField').value = draft;
+      if (Array.isArray(rec.gemini_draft_lines) && rec.gemini_draft_lines.length) {
+        rec.line_transcriptions = rec.gemini_draft_lines.map((l, i) => ({
+          line_no: l.line_index || (i + 1),
+          text: l.text || '',
+          text_style: rec.text_style || 'handwritten',
+          is_illegible: /\\[illegible\\]/i.test(l.text || '') || Boolean(l.uncertain),
+        }));
+        renderLineRows(rec);
+      }
+      markDirty();
+    }
+
+    async function loadLineCrops(docId) {
+      const box = document.getElementById('lineCropsBox');
+      const countEl = document.getElementById('cropLineCount');
+      if (!serverConnected) {
+        countEl.textContent = '0';
+        return;
+      }
+      box.innerHTML = '<div class="meta">Segmenting cropped line strips...</div>';
+      try {
+        const res = await fetch(`/api/lines/${encodeURIComponent(docId)}`);
+        if (!res.ok) throw new Error('line api error');
+        const payload = await res.json();
+        const lines = payload.lines || [];
+        countEl.textContent = String(lines.length);
+        if (!lines.length) {
+          box.innerHTML = '<div class="meta">No isolated text bands detected on this image.</div>';
+          return;
+        }
+        box.innerHTML = '';
+        lines.forEach((ln) => {
+          const card = document.createElement('div');
+          card.className = 'crop-strip';
+          card.innerHTML = `<div class="meta" style="justify-content:space-between;margin-bottom:4px;"><strong>Line crop #${ln.line_index}</strong><span>${ln.width}&times;${ln.height}px</span></div><img alt="Line crop ${ln.line_index}" src="${ln.data_url}" />`;
+          box.appendChild(card);
+        });
+      } catch {
+        countEl.textContent = '0';
+        box.innerHTML = '<div class="meta">Line crop server endpoint unavailable.</div>';
+      }
+    }
+
     function renderCurrent() {
-      const verified = allRecords.filter(r => r.annotation_status === 'verified').length;
+      const verifiedRows = allRecords.filter(r => r.annotation_status === 'verified');
+      const verified = verifiedRows.length;
+      const trV = verifiedRows.filter(r => r.proposed_split === 'train').length;
+      const vaV = verifiedRows.filter(r => r.proposed_split === 'val').length;
+      const teV = verifiedRows.filter(r => r.proposed_split === 'test').length;
       document.getElementById('counterBadge').textContent = `Verified: ${verified} / ${allRecords.length}`;
+      document.getElementById('splitProgressBadge').textContent = `Train ${trV}/30 | Val ${vaV}/5 | Test ${teV}/10`;
       const rec = currentRecord();
       if (!rec) {
         document.getElementById('recordMeta').textContent = 'No matching images in current filter.';
@@ -475,13 +577,41 @@ def build_annotator_html() -> str:
       document.getElementById('langField').value = rec.language || 'en';
       document.getElementById('scriptField').value = rec.script || 'Latin';
       document.getElementById('styleField').value = rec.text_style || 'handwritten';
+      document.getElementById('geminiDraftField').value = rec.gemini_draft_text || '';
+      const gMeta = rec.gemini_structured || {};
+      const tagsBox = document.getElementById('geminiTagsBox');
+      tagsBox.innerHTML = '';
+      if (rec.gemini_draft_text) {
+        const meds = (gMeta.medications || []).join(', ') || 'none detected';
+        const doses = (gMeta.dosages || []).join(', ') || '—';
+        const freqs = (gMeta.frequencies || []).join(', ') || '—';
+        const durs = (gMeta.durations || []).join(', ') || '—';
+        const unc = (gMeta.uncertain_segments || []).length;
+        const ill = Number(gMeta.illegible_markers || 0);
+        tagsBox.innerHTML = `
+          <span class="tag"><strong>Meds:</strong> ${meds}</span>
+          <span class="tag"><strong>Dosage:</strong> ${doses}</span>
+          <span class="tag"><strong>Freq:</strong> ${freqs}</span>
+          <span class="tag"><strong>Dur:</strong> ${durs}</span>
+          <span class="tag ${unc + ill > 0 ? 'tag-warn' : ''}"><strong>Uncertain:</strong> ${unc} | <strong>[illegible]:</strong> ${ill}</span>
+        `;
+      }
       document.getElementById('draftField').value = rec.draft_ocr_text || '';
       document.getElementById('transField').value = rec.transcription || '';
       document.getElementById('statusField').value = rec.annotation_status || 'unverified';
       document.getElementById('reviewField').value = rec.review_status || 'pending';
       document.getElementById('annotatorField').value = rec.annotator_id || '';
       document.getElementById('notesField').value = rec.annotator_notes || '';
+      if ((!rec.line_transcriptions || !rec.line_transcriptions.length) && Array.isArray(rec.gemini_draft_lines) && rec.gemini_draft_lines.length) {
+        rec.line_transcriptions = rec.gemini_draft_lines.map((l, i) => ({
+          line_no: l.line_index || (i + 1),
+          text: l.text || '',
+          text_style: rec.text_style || 'handwritten',
+          is_illegible: Boolean(l.uncertain),
+        }));
+      }
       renderLineRows(rec);
+      loadLineCrops(rec.document_id);
 
       const procName = (rec.processed_image_path || '').split('/').pop();
       const rawName = (rec.image_path || '').split('/').pop();
@@ -689,6 +819,10 @@ def generate_annotation_artifacts(
             "text_style": prev.get("text_style", "handwritten"),
             "transcription": prev.get("transcription", ""),
             "line_transcriptions": prev.get("line_transcriptions", []),
+            "gemini_draft_text": prev.get("gemini_draft_text", ""),
+            "gemini_draft_lines": prev.get("gemini_draft_lines", []),
+            "gemini_structured": prev.get("gemini_structured", {}),
+            "gemini_draft_source_doc": prev.get("gemini_draft_source_doc", ""),
             "draft_ocr_text": draft_text,
             "draft_ocr_confidence": draft_conf,
             "annotation_status": status if prev.get("annotation_status") in ANNOTATION_SCHEMA["allowed_annotation_statuses"] else "unverified",
@@ -707,12 +841,13 @@ def generate_annotation_artifacts(
         json.dumps(annotation_rows, indent=2, ensure_ascii=False), encoding="utf-8"
     )
 
-    csv_fields = [k for k in annotation_rows[0].keys() if k != "line_transcriptions"] if annotation_rows else ANNOTATION_SCHEMA["required_fields"]
+    nested_keys = {"line_transcriptions", "gemini_draft_lines", "gemini_structured"}
+    csv_fields = [k for k in annotation_rows[0].keys() if k not in nested_keys] if annotation_rows else ANNOTATION_SCHEMA["required_fields"]
     with (ANNOTATIONS_DIR / "annotations_template.csv").open("w", newline="", encoding="utf-8-sig") as f:
         writer = csv.DictWriter(f, fieldnames=csv_fields)
         writer.writeheader()
         for r in annotation_rows:
-            writer.writerow({k: r[k] for k in csv_fields})
+            writer.writerow({k: r.get(k, "") for k in csv_fields})
 
     (ANNOTATIONS_DIR / "annotator.html").write_text(build_annotator_html(), encoding="utf-8")
 

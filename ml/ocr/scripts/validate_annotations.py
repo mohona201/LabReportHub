@@ -34,7 +34,14 @@ MANIFEST_OUT = REPO_ROOT / "ml" / "ocr" / "data" / "manifests" / "verified_train
 ALLOWED_LANGS = {"en", "bn", "mixed", "unknown"}
 ALLOWED_SCRIPTS = {"Latin", "Bengali", "Mixed", "Devanagari", "Unknown"}
 ALLOWED_STYLES = {"handwritten", "printed", "mixed"}
-ALLOWED_STATUSES = {"unverified", "pseudo_label_unverified", "needs_review", "verified", "rejected"}
+ALLOWED_STATUSES = {
+    "unverified",
+    "pseudo_label_unverified",
+    "gemini_draft_unverified",
+    "needs_review",
+    "verified",
+    "rejected",
+}
 ALLOWED_REVIEW = {"pending", "in_review", "approved", "needs_correction", "rejected"}
 
 
@@ -140,18 +147,33 @@ def validate_annotations_file(
             })
 
     verified_count = len(verified_records)
+    train_verified = verified_split_counts.get("train", 0)
+    val_verified = verified_split_counts.get("val", 0)
+    test_verified = verified_split_counts.get("test", 0)
     ready_for_training = (
         len(errors) == 0
         and verified_count >= min_verified_required
-        and verified_split_counts.get("train", 0) > 0
-        and verified_split_counts.get("val", 0) > 0
+        and train_verified > 0
+        and val_verified > 0
+    )
+    pilot_targets_met = (
+        len(errors) == 0
+        and train_verified >= 30
+        and val_verified >= 5
+        and test_verified >= 10
     )
 
     if verified_count < min_verified_required:
         warnings.append({
             "record": "dataset",
             "rule": "insufficient_verified_annotations",
-            "detail": f"Only {verified_count} verified pairs present; minimum {min_verified_required} required (target 121 unique clusters) before supervised training.",
+            "detail": f"Only {verified_count} verified pairs present; minimum {min_verified_required} required (pilot: 30 train / 5 val / 10 test; full target: 121 clusters) before supervised training.",
+        })
+    elif not pilot_targets_met:
+        warnings.append({
+            "record": "dataset",
+            "rule": "split_pilot_targets_unmet",
+            "detail": f"Pilot split targets (train>=30, val>=5, test>=10) not yet reached (current train={train_verified}, val={val_verified}, test={test_verified}).",
         })
 
     return {
@@ -160,11 +182,12 @@ def validate_annotations_file(
         "annotation_status_counts": dict(status_counts),
         "review_status_counts": dict(review_counts),
         "verified_count": verified_count,
-        "verified_split_counts": {sp: verified_split_counts.get(sp, 0) for sp in ("train", "val", "test")},
+        "verified_split_counts": {"train": train_verified, "val": val_verified, "test": test_verified},
         "verified_script_counts": dict(verified_script_counts),
         "verified_style_counts": dict(verified_style_counts),
         "min_verified_required": min_verified_required,
         "ready_for_supervised_training": ready_for_training,
+        "pilot_targets_met": pilot_targets_met,
         "qc_error_count": len(errors),
         "qc_warning_count": len(warnings),
         "errors": errors,
@@ -200,7 +223,8 @@ def write_validation_outputs(result: dict[str, Any]) -> None:
         f"- **Status breakdown:** `{json.dumps(result['annotation_status_counts'])}`",
         f"- **Review breakdown:** `{json.dumps(result['review_status_counts'])}`",
         f"- **Verified prescriptions:** **`{result['verified_count']}`** (`train: {result['verified_split_counts']['train']}`, `val: {result['verified_split_counts']['val']}`, `test: {result['verified_split_counts']['test']}`)",
-        f"- **Minimum required to fine-tune:** `{result['min_verified_required']}` (Target full deduplicated set: `121` clusters)",
+        f"- **Minimum required to fine-tune:** `{result['min_verified_required']}` (Pilot targets: `30 train / 5 val / 10 test`; full deduplicated target: `121` clusters)",
+        f"- **Pilot split targets met:** `{result.get('pilot_targets_met', False)}`",
         f"- **QC Errors:** `{result['qc_error_count']}` | **QC Warnings:** `{result['qc_warning_count']}`",
         f"- **Supervised training status:** `{'READY' if result['ready_for_supervised_training'] else 'PENDING HUMAN ANNOTATIONS'}`",
     ]

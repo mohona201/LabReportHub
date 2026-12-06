@@ -48,8 +48,11 @@ supabase/.temp/
 .backups/
 
 # ML OCR datasets, checkpoints, and binary model artifacts (never commit)
+ml/ocr/.venv/
 ml/ocr/data/raw/
 ml/ocr/data/processed/
+ml/ocr/data/annotations/annotations_verified.json
+ml/ocr/data/annotations/annotations_verified.csv
 ml/ocr/checkpoints/
 ml/ocr/models/
 ml/ocr/reports/*.png

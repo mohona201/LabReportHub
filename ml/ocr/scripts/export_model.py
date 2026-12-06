@@ -31,6 +31,7 @@ sys.path.insert(0, str(REPO_ROOT))
 from ml.ocr.inference.onnx_runner import OnnxTrOCRRunner  # noqa: E402
 
 MODELS_DIR = REPO_ROOT / "ml" / "ocr" / "models"
+DEFAULT_FINETUNED_BEST = REPO_ROOT / "ml" / "ocr" / "checkpoints" / "trocr-prescription" / "best"
 
 
 class TrOCRDecoderExportWrapper(nn.Module):
@@ -71,14 +72,26 @@ def build_benchmark_sample() -> Image.Image:
     return img
 
 
+def resolve_target_model(model_arg: str | None) -> tuple[str, str]:
+    if model_arg:
+        p = Path(model_arg)
+        if p.exists():
+            return str(p), "fine_tuned_local_checkpoint"
+        return model_arg, "pretrained_baseline_not_finetuned"
+    if (DEFAULT_FINETUNED_BEST / "config.json").is_file():
+        return str(DEFAULT_FINETUNED_BEST), "fine_tuned_local_checkpoint"
+    return "microsoft/trocr-small-handwritten", "pretrained_baseline_not_finetuned"
+
+
 def benchmark_and_export(
-    model_name_or_path: str = "microsoft/trocr-small-handwritten",
+    model_name_or_path: str | None = None,
     export_onnx: bool = True,
     max_new_tokens: int = 32,
 ) -> dict[str, Any]:
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
-    processor = TrOCRProcessor.from_pretrained(model_name_or_path)
-    model = VisionEncoderDecoderModel.from_pretrained(model_name_or_path)
+    resolved_model, checkpoint_source = resolve_target_model(model_name_or_path)
+    processor = TrOCRProcessor.from_pretrained(resolved_model)
+    model = VisionEncoderDecoderModel.from_pretrained(resolved_model)
     model.eval()
 
     total_params = sum(p.numel() for p in model.parameters())
@@ -112,15 +125,28 @@ def benchmark_and_export(
         or 1
     )
 
-    # 1. PyTorch FP32 baseline (greedy decode for apples-to-apples comparison)
+    # 1. PyTorch FP32 baselines (greedy vs beam=3) + tokenizer compatibility audit
     tracemalloc.start()
     with torch.no_grad():
         t0 = time.perf_counter()
         fp32_ids = model.generate(pixel_values, max_new_tokens=max_new_tokens, num_beams=1, do_sample=False)
         pt_fp32_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+        t_beam = time.perf_counter()
+        beam_ids = model.generate(pixel_values, max_new_tokens=max_new_tokens, num_beams=3, do_sample=False)
+        pt_beam3_ms = round((time.perf_counter() - t_beam) * 1000.0, 2)
     _, fp32_peak = tracemalloc.get_traced_memory()
     tracemalloc.stop()
     pt_fp32_text = processor.batch_decode(fp32_ids, skip_special_tokens=True)[0].strip()
+    pt_beam3_text = processor.batch_decode(beam_ids, skip_special_tokens=True)[0].strip()
+
+    tokenizer_audit = {
+        "vocab_size_tokenizer": len(processor.tokenizer),
+        "vocab_size_decoder_config": int(getattr(dec_cfg, "vocab_size", 0) or 0),
+        "decoder_start_token_id": start_tok,
+        "eos_token_id": eos_tok,
+        "pad_token_id": pad_tok,
+        "fp32_ended_with_eos": bool(int(fp32_ids[0, -1].item()) == eos_tok),
+    }
 
     # 2. PyTorch Dynamic INT8 (CPU)
     pt_int8_text = ""
@@ -141,12 +167,16 @@ def benchmark_and_export(
     dec_onnx = MODELS_DIR / "trocr_decoder.onnx"
     enc_int8 = MODELS_DIR / "trocr_encoder_int8.onnx"
     dec_int8 = MODELS_DIR / "trocr_decoder_int8.onnx"
+    dec_selective_int8 = MODELS_DIR / "trocr_decoder_selective_int8.onnx"
 
     onnx_fp32_info: dict[str, Any] = {"status": "skipped"}
+    onnx_hybrid_info: dict[str, Any] = {"status": "skipped"}
+    onnx_selective_info: dict[str, Any] = {"status": "skipped"}
     onnx_int8_info: dict[str, Any] = {"status": "skipped"}
+    multiline_info: dict[str, Any] = {"status": "skipped"}
 
     if export_onnx:
-        for p in (enc_onnx, dec_onnx, enc_int8, dec_int8):
+        for p in (enc_onnx, dec_onnx, enc_int8, dec_int8, dec_selective_int8):
             for candidate in (p, Path(str(p) + ".data")):
                 if candidate.exists():
                     candidate.unlink()
@@ -187,7 +217,7 @@ def benchmark_and_export(
 
             enc_mb = round(file_total_bytes(enc_onnx) / (1024 * 1024), 2)
             dec_mb = round(file_total_bytes(dec_onnx) / (1024 * 1024), 2)
-            runner_fp32 = OnnxTrOCRRunner(enc_onnx, dec_onnx, model_name_or_path, start_tok, eos_tok, pad_tok)
+            runner_fp32 = OnnxTrOCRRunner(enc_onnx, dec_onnx, resolved_model, start_tok, eos_tok, pad_tok)
             fp32_res = runner_fp32.recognize(sample_img, max_new_tokens=max_new_tokens)
 
             onnx_fp32_info = {
@@ -200,8 +230,21 @@ def benchmark_and_export(
                 "matches_pytorch_fp32": fp32_res["text"] == pt_fp32_text,
             }
 
+            # Test full multi-line document inference using complete ONNX encoder + decoder
+            rx_013_full = REPO_ROOT / "ml" / "ocr" / "data" / "processed" / "normalized_images" / "rx_013.png"
+            if rx_013_full.is_file():
+                doc_res = runner_fp32.recognize_prescription(rx_013_full, max_lines=6, max_new_tokens=24)
+                multiline_info = {
+                    "document_id": "rx_013",
+                    "line_count": len(doc_res["lines"]),
+                    "latency_ms": doc_res["latency_ms"],
+                    "average_confidence": doc_res["average_confidence"],
+                    "review_required": doc_res["review_required"],
+                    "raw_text_preview": doc_res["raw_text"][:160],
+                }
+
             try:
-                # Quantize BOTH Encoder and Decoder to Dynamic INT8
+                import onnx  # noqa: WPS433
                 from onnxruntime.quantization import QuantType, quantize_dynamic  # noqa: WPS433
 
                 quantize_dynamic(str(enc_onnx), str(enc_int8), weight_type=QuantType.QInt8)
@@ -209,7 +252,43 @@ def benchmark_and_export(
 
                 q_enc_mb = round(file_total_bytes(enc_int8) / (1024 * 1024), 2)
                 q_dec_mb = round(file_total_bytes(dec_int8) / (1024 * 1024), 2)
-                runner_int8 = OnnxTrOCRRunner(enc_int8, dec_int8, model_name_or_path, start_tok, eos_tok, pad_tok)
+
+                # Hybrid: INT8 Encoder + FP32 Decoder
+                runner_hybrid = OnnxTrOCRRunner(enc_int8, dec_onnx, resolved_model, start_tok, eos_tok, pad_tok)
+                hybrid_res = runner_hybrid.recognize(sample_img, max_new_tokens=max_new_tokens)
+                onnx_hybrid_info = {
+                    "status": "hybrid_encoder_int8_decoder_fp32",
+                    "total_mb": round(q_enc_mb + dec_mb, 2),
+                    "latency_ms": hybrid_res["latency_ms"],
+                    "decoded_text": hybrid_res["text"],
+                    "matches_pytorch_fp32": hybrid_res["text"] == pt_fp32_text,
+                }
+
+                # Selective INT8 Decoder: exclude output_projection / cross-attn logits layers to isolate sensitivity
+                dec_graph = onnx.load(str(dec_onnx), load_external_data=False)
+                excl_nodes = [
+                    n.name for n in dec_graph.graph.node
+                    if n.name and any(tok in n.name.lower() for tok in ("output_projection", "lm_head", "final_layer_norm"))
+                ]
+                quantize_dynamic(
+                    str(dec_onnx),
+                    str(dec_selective_int8),
+                    weight_type=QuantType.QInt8,
+                    nodes_to_exclude=excl_nodes,
+                )
+                q_dec_sel_mb = round(file_total_bytes(dec_selective_int8) / (1024 * 1024), 2)
+                runner_sel = OnnxTrOCRRunner(enc_int8, dec_selective_int8, resolved_model, start_tok, eos_tok, pad_tok)
+                sel_res = runner_sel.recognize(sample_img, max_new_tokens=max_new_tokens)
+                onnx_selective_info = {
+                    "status": "selective_int8_excluding_logits_projection",
+                    "excluded_node_count": len(excl_nodes),
+                    "total_mb": round(q_enc_mb + q_dec_sel_mb, 2),
+                    "latency_ms": sel_res["latency_ms"],
+                    "decoded_text": sel_res["text"],
+                    "matches_pytorch_fp32": sel_res["text"] == pt_fp32_text,
+                }
+
+                runner_int8 = OnnxTrOCRRunner(enc_int8, dec_int8, resolved_model, start_tok, eos_tok, pad_tok)
                 int8_res = runner_int8.recognize(sample_img, max_new_tokens=max_new_tokens)
 
                 onnx_int8_info = {
@@ -228,15 +307,22 @@ def benchmark_and_export(
 
     total_int8_mb = onnx_int8_info.get("total_onnx_int8_mb", est_int8_mb)
     browser_feasible = bool(isinstance(total_int8_mb, (int, float)) and total_int8_mb <= 35.0)
+    int8_acceptable = bool(onnx_int8_info.get("matches_pytorch_fp32"))
 
     return {
-        "model": model_name_or_path,
+        "model": resolved_model,
+        "checkpoint_source": checkpoint_source,
         "total_parameters": total_params,
         "estimated_fp32_size_mb": est_fp32_mb,
+        "tokenizer_and_special_tokens_audit": tokenizer_audit,
         "pytorch_fp32": {
             "latency_ms": pt_fp32_ms,
             "traced_peak_py_mb": round(fp32_peak / (1024 * 1024), 2),
             "decoded_text": pt_fp32_text,
+        },
+        "pytorch_fp32_beam3": {
+            "latency_ms": pt_beam3_ms,
+            "decoded_text": pt_beam3_text,
         },
         "pytorch_dynamic_int8": {
             "latency_ms": pt_int8_ms,
@@ -244,15 +330,19 @@ def benchmark_and_export(
             "matches_pytorch_fp32": pt_int8_text == pt_fp32_text,
         },
         "onnx_full_fp32": onnx_fp32_info,
+        "onnx_hybrid_enc_int8_dec_fp32": onnx_hybrid_info,
+        "onnx_selective_int8": onnx_selective_info,
         "onnx_full_int8": onnx_int8_info,
+        "onnx_multiline_document_test": multiline_info,
+        "onnx_int8_numerically_acceptable": int8_acceptable,
         "browser_wasm_practical": browser_feasible,
         "deployment_decision": (
-            "Full quantized encoder+decoder ONNX fits browser threshold."
-            if browser_feasible
+            "Fine-tuned verified ONNX passes exact equivalence."
+            if (checkpoint_source == "fine_tuned_local_checkpoint" and onnx_fp32_info.get("matches_pytorch_fp32"))
             else (
-                f"Hold from client/Vercel bundle: Full ONNX INT8 ({total_int8_mb} MB) and FP32 ({onnx_fp32_info.get('total_onnx_fp32_mb', est_fp32_mb)} MB) "
-                "exceed practical mobile download/memory budgets and still lack supervised prescription fine-tuning. "
-                "Keep Tesseract WASM in-browser as default and host verified fine-tuned TrOCR ONNX behind authenticated ml/ocr/inference/server.py."
+                f"Hold from client/Vercel & production deployment: checkpoint_source={checkpoint_source}; "
+                f"Full ONNX INT8 ({total_int8_mb} MB, matches_fp32={int8_acceptable}) fails exact FP32 numerical equivalence and weights exceed mobile client budgets. "
+                "Keep WebAssembly tesseract.js in-browser as default and preserve Full ONNX FP32 solely behind ml/ocr/inference/server.py until supervised fine-tuning + evaluation pass."
             )
         ),
     }
@@ -260,7 +350,7 @@ def benchmark_and_export(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Benchmark & export full encoder+decoder ONNX + INT8 for TrOCR.")
-    parser.add_argument("--model", type=str, default="microsoft/trocr-small-handwritten")
+    parser.add_argument("--model", type=str, default=None)
     parser.add_argument("--no-onnx", action="store_true")
     args = parser.parse_args()
 

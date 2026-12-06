@@ -295,6 +295,64 @@ class TestPrescriptionOcrPipeline(unittest.TestCase):
         ])
         self.assertIsNone(adequate["small_sample_warning"])
 
+    def test_12_gemini_draft_unverified_never_enters_training(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            img = tmp_dir / "rx_g.png"
+            Image.new("RGB", (160, 64), (255, 255, 255)).save(img)
+
+            ann_path = tmp_dir / "gemini_only.json"
+            ann_path.write_text(
+                json.dumps([
+                    {
+                        "image_id": "img_1",
+                        "document_id": "rx_g",
+                        "duplicate_cluster_id": "c_g",
+                        "proposed_split": "train",
+                        "image_path": str(img),
+                        "language": "en",
+                        "script": "Latin",
+                        "text_style": "handwritten",
+                        "annotation_status": "gemini_draft_unverified",
+                        "review_status": "pending",
+                        "gemini_draft_text": "Tab Paracetamol 500mg BD",
+                        "transcription": "Tab Paracetamol 500mg BD",
+                    }
+                ]),
+                encoding="utf-8",
+            )
+            qc = validate_annotations_file(ann_path, min_verified_required=1, verify_images_on_disk=True)
+            self.assertEqual(qc["verified_count"], 0)
+            self.assertFalse(qc["ready_for_supervised_training"])
+            res = train_trocr(ann_path, "microsoft/trocr-small-handwritten", tmp_dir / "ckpt", min_verified_required=1)
+            self.assertEqual(res["status"], "blocked_insufficient_verified_data")
+
+    def test_13_dosage_and_frequency_metrics_and_multiline_onnx(self) -> None:
+        ev = evaluate_predictions([
+            {
+                "document_id": "d_med",
+                "ground_truth": "Tab Augmentin 625mg 1-0-1 x 5 days",
+                "prediction": "Tab Augmentin 625mg 1-0-1 x 5 days",
+            }
+        ])
+        self.assertEqual(ev["dosage_recognition"]["f1"], 1.0)
+        self.assertEqual(ev["frequency_recognition"]["f1"], 1.0)
+
+        enc_path = REPO_ROOT / "ml" / "ocr" / "models" / "trocr_encoder.onnx"
+        dec_path = REPO_ROOT / "ml" / "ocr" / "models" / "trocr_decoder.onnx"
+        if not (enc_path.is_file() and dec_path.is_file()):
+            self.skipTest("Exported ONNX artifacts absent")
+
+        runner = OnnxTrOCRRunner(enc_path, dec_path, "microsoft/trocr-small-handwritten")
+        page = Image.new("RGB", (480, 200), (255, 255, 255))
+        draw = ImageDraw.Draw(page)
+        draw.text((24, 30), "Rx Tab Napa 500mg", fill=(20, 20, 20))
+        draw.text((24, 110), "Sig 1 tab TDS x 5d", fill=(20, 20, 20))
+        doc = runner.recognize_prescription(page, max_lines=4, max_new_tokens=10)
+        self.assertEqual(doc["backend"], "onnxruntime_full_encoder_decoder")
+        self.assertTrue(doc["review_required"])
+        self.assertGreaterEqual(len(doc["lines"]), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

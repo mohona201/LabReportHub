@@ -5,10 +5,11 @@
 | Milestone | Status | Details |
 |---|---|---|
 | **1. Datasets Downloaded & Inspected** | **Complete** | Downloaded `mehaksingal/illegible-medical-prescription-images-dataset` (v1, `129` images / `121` unique clusters) and `roamresearch/prescriptionbasedprediction` (v1, `239,930` JSONL records) into gitignored `ml/ocr/data/raw/`. Full byte/EXIF/duplicate/schema inspection completed. |
-| **2. Human Annotation Studio & QC Validation** | **Complete (`0` Verified Pairs Entered Yet)** | Upgraded `ml/ocr/data/annotations/annotator.html` + strict loopback `annotate_server.py` (zoom, pan, 90°/fine rotation, contrast/brightness, English + Bangla UTF-8 + Mixed, printed vs handwritten `text_style`, `[illegible]` marker, optional line-level editor, auto-save, and pre-export QC) plus `validate_annotations.py` enforcing v2.0.0 schema checks (`0` QC errors, `0 / 30` verified prescriptions). |
-| **3. Supervised Model Fine-Tuned** | **Pending Human Annotations (Blocked Cleanly)** | Dataset 1 contains **0 human-verified transcriptions** (`123` `unverified`, `6` `pseudo_label_unverified`, `129` `pending` review). `train.py` enforces hardware inspection (`CPU 16 logical cores`, `CUDA: False`), Epoch 0 validation baseline, early stopping (`patience=3`), and `check_overfitting_signal()`, and cleanly aborts (`blocked_insufficient_verified_data`) until `>= 30` verified pairs exist. |
-| **4. End-to-End ONNX + INT8 Benchmarking** | **Complete** | Exported and benchmarked **both visual encoder and autoregressive decoder** in FP32 (`235.37 MB` total, `228.21 ms`, exact PyTorch FP32 match) and Dynamic INT8 (`60.35 MB` total, `168.05 ms`) via `OnnxTrOCRRunner`. Confirmed weights remain too heavy for client bundle. |
-| **5. Integrated & Verified in LabReportHub** | **Complete** | Preserved client-side WebAssembly `tesseract.js` (`eng+ben`) for both medical reports and the dedicated handwritten prescription workflow in `UploadPage.jsx`, backed by automated tests (`tests/ocrBrowser.e2e.test.js`, `tests/prescriptionOcr.test.js`, and 11 tests in `ml/ocr/tests/test_ml_pipeline.py`). |
+| **2. Gemini Vision Multimodal Drafting** | **Complete (`121 / 121` Clusters Inspected)** | Visually inspected all `121` unique prescription clusters via Antigravity Gemini Multimodal Vision in small checkpointed batches (`gemini_drafts_checkpoint.json`), producing rule-compliant `gemini_draft_unverified` structured drafts (preserving Bangla+English verbatim, `[illegible]` markers, and identifying `7` out-of-domain noise images). |
+| **3. Human Verification Studio & QC** | **Ready (`1` Verified / `1` Rejected / `127` Pending)** | Upgraded `annotator.html` + `http://127.0.0.1:8092/` (`annotate_server.py`) with `/api/lines/<doc_id>` live segmented line crops, side-by-side Gemini draft + Baseline TrOCR draft, structured badges, individual line editor, split target counters (`Train 1/30 | Val 0/5 | Test 0/10`), and `validate_annotations.py` (`0` QC errors). |
+| **4. Local Supervised Fine-Tuning** | **Pending Human Approval (`blocked_insufficient_verified_data`)** | Set up isolated `ml/ocr/.venv` (`Python 3.14.7`, `torch 2.13.0+cpu`, `24.0 GB` RAM, `378.14 GB` free disk, `16` CPU cores, `CUDA: False`). `train.py` (with `grad_accum=2`, `--freeze-encoder`, per-epoch checkpoints) blocked cleanly at `verified_count = 1` (< `30` minimum; `val = 0`). |
+| **5. End-to-End ONNX & INT8 Investigation** | **Complete (Pretrained Architecture)** | Tested PyTorch FP32 vs Beam=3 vs PyTorch Dynamic INT8 vs Full ONNX FP32 (`235.37 MB`, exact match, `981.61 ms` 4-line `rx_013` doc) vs Hybrid Encoder-INT8 (`173.5 MB`) vs Selective INT8 (`107.26 MB`) vs Full INT8 (`60.35 MB`). Isolated encoder attention INT8 shift; holding INT8 & ONNX out of bundle. |
+| **6. Integrated & Verified in LabReportHub** | **Complete** | Preserved zero-egress client-side WebAssembly `tesseract.js` (`eng+ben`) in `UploadPage.jsx`, passing all `13` Python ML tests and `119` JS/PGlite/E2E tests. |
 
 ---
 
@@ -28,23 +29,28 @@
 
 ## 3. Baseline vs Pretrained TrOCR & Full Encoder-Decoder ONNX Benchmarks
 
-Executed directly on `Windows-11-10.0.26300-SP0` (Python `3.14.7`, `torch 2.13.0+cpu`, `CPU (16 logical cores)`, `CUDA: False`) across `n = 6` primary clusters from the held-out `test` split (`rx_102`, `rx_120`, `rx_125`, `rx_126`, `rx_013`, `rx_015`; statistical sample-size warning emitted because `n < 30`):
+Executed in `ml/ocr/.venv` on `Windows-11-10.0.26300-SP0` (Python `3.14.7`, `torch 2.13.0+cpu`, `CPU (16 logical cores)`, `24.0 GB` RAM, `CUDA: False`, `MPS: False`) across `n = 6` primary clusters from the held-out `test` split (`rx_102`, `rx_120`, `rx_125`, `rx_126`, `rx_013`, `rx_015`; statistical sample-size warning emitted because `n < 30`):
 
-- **Tesseract.js 7.0.0 WASM (normalized RGB PNGs):** Mean confidence **`42.0%`**, mean latency **`668.71 ms`**. Captures printed clinic headers (`rx_013`, `rx_015`) but degrades on dense cursive prescription text.
-- **Pretrained `microsoft/trocr-small-handwritten` (CPU, un-fine-tuned):** Mean confidence **`0.3372`**, mean latency **`2,692.79 ms`**. Reads clean printed fragments (`rx_013`, `rx_015`) cleanly, while hallucinating unrelated IAM English prose on faint/ruled cursive lines (`rx_120`, `rx_125`).
+- **Tesseract.js 7.0.0 WASM (normalized RGB PNGs):** Mean confidence **`42.0%`**, mean latency **`695.8 ms`**. Captures printed clinic headers (`rx_013`, `rx_015`) but degrades on dense cursive prescription text.
+- **Pretrained `microsoft/trocr-small-handwritten` (CPU, un-fine-tuned):** Mean confidence **`0.3372`**, mean latency **`2,795.72 ms`**. Reads clean printed fragments (`rx_013`, `rx_015`) cleanly, while hallucinating unrelated IAM English prose on faint/ruled cursive lines (`rx_120`, `rx_125`).
+- **4-Arm Evaluation Harness Readiness (`evaluate.py`):** Evaluates `baseline_tesseract`, `pretrained_trocr`, `evaluated_model`, and `gemini_drafts_vs_human_ground_truth` strictly against verified test references (including CER, WER, Exact Match, Medication, Dosage, and Frequency P/R/F1). Held-out test metrics remain withheld (`verified_test_pairs: 0`) until the user approves `>= 10` test-split records at `http://127.0.0.1:8092/`.
 
-### Full Encoder + Decoder Export & Dynamic INT8 Benchmark (`export_model.py`)
+### Full Encoder + Decoder Export & INT8 Sensitivity Investigation (`export_model.py`)
 
-Measured on `rx_013` header crop (`microsoft/trocr-small-handwritten`, `61,596,672` params, greedy decode `max_new_tokens=32`):
+Measured on `rx_013` header crop (`microsoft/trocr-small-handwritten`, `61,596,672` params, tokenizer vocab `64,002` / config vocab `64,044`, `decoder_start=2`, `eos=2`, `pad=1`, `max_new_tokens=32`):
 
 | Runtime / Format | Total Size (MB) | Single-Line Latency (ms) | Greedy Text Match vs PyTorch FP32 |
 |---|---|---|---|
-| **PyTorch FP32** | `234.97 MB` (est.) | `337.91 ms` | Reference (`"A man in the fifty years were a few"`) |
-| **PyTorch Dynamic INT8 (`torch.ao`)** | — | `270.52 ms` | No (pre-finetune token shift without calibration) |
-| **Full ONNX FP32 (`encoder` + `decoder`)** | **`235.37 MB`** (`83.93` + `151.44`) | **`228.21 ms`** | **Yes (Exact match via `OnnxTrOCRRunner`)** |
-| **Full ONNX Dynamic INT8 (`encoder` + `decoder`)** | **`60.35 MB`** (`22.06` + `38.29`) | **`168.05 ms`** | No (pre-finetune token shift without calibration) |
+| **PyTorch FP32 (greedy)** | `234.97 MB` (est.) | `363.99 ms` | Reference (`"A man in the fifty years were a few"`) |
+| **PyTorch FP32 (`num_beams=3`)** | `234.97 MB` (est.) | `646.97 ms` | Beam text (`"I must think that they have been able to"`) |
+| **PyTorch Dynamic INT8 (`torch.ao`)** | — | `286.61 ms` | No (token shift under Dynamic INT8) |
+| **Full ONNX FP32 (`encoder` + `decoder`)** | **`235.37 MB`** (`83.93` + `151.44`) | **`257.23 ms`** | **Yes (Exact match via `OnnxTrOCRRunner`)** |
+| **Hybrid ONNX (`encoder_int8` + `decoder_fp32`)** | `173.50 MB` | `236.18 ms` | No (`"I want to know they have been interested in the"`) |
+| **Selective INT8 (`7` logits nodes excluded)** | `107.26 MB` | `193.85 ms` | No (`"I want to know they have been interested in the"`) |
+| **Full ONNX Dynamic INT8 (`encoder` + `decoder`)** | **`60.35 MB`** (`22.06` + `38.29`) | **`161.53 ms`** | No (`"I want to know they have been interested in the"`) |
 
-- **Architectural Decision:** Even after INT8 quantization reduces full encoder + decoder weights by ~74.4% (`235.37 MB` -> `60.35 MB`), `60.35 MB` still exceeds practical mobile download/memory budgets and still requires supervised prescription fine-tuning before medical deployment. LabReportHub keeps WebAssembly `tesseract.js` in-browser (`public/ocr/`) as the default zero-egress path and reserves authenticated server-side inference (`ml/ocr/inference/server.py` + `onnx_runner.py`) for verified fine-tuned weights.
+- **Multi-Line ONNX End-to-End Test (`rx_013.png`, 4 segmented lines):** `OnnxTrOCRRunner.recognize_prescription` completed in **`981.61 ms`** on CPU (faster than PyTorch's `1,015.0–1,325.73 ms`) and preserved the safety guardrail (`review_required: true`, `average_confidence: 0.4037`).
+- **Root-Cause & Deployment Decision:** Quantizing ONLY the encoder (`Hybrid ONNX`) while keeping the decoder in FP32 produced the exact same shifted token string as Full ONNX INT8, proving ViT/DeiT encoder attention projections are sensitive to uncalibrated Dynamic INT8 activation noise before domain fine-tuning. LabReportHub keeps WebAssembly `tesseract.js` (`public/ocr/`) as its zero-egress browser default, keeps Gemini strictly out of production, and holds ONNX weights behind authenticated server-side inference (`ml/ocr/inference/server.py` / `onnx_runner.py`) until supervised fine-tuning completes.
 
 ---
 

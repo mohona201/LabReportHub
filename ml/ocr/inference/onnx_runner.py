@@ -75,3 +75,59 @@ class OnnxTrOCRRunner:
             "token_count": int(generated.shape[1]),
             "latency_ms": latency_ms,
         }
+
+    def recognize_prescription(
+        self,
+        image_input: str | Path | Image.Image,
+        max_lines: int = 16,
+        confidence_threshold: float = 0.65,
+        max_new_tokens: int = 40,
+    ) -> dict[str, Any]:
+        """Full-document multi-line prescription recognition using end-to-end ONNX Runtime."""
+        from ml.ocr.inference.pipeline import (  # noqa: WPS433
+            LOW_CONFIDENCE_BANNER,
+            assess_prescription_quality,
+            normalize_image_for_ocr,
+            preprocess_prescription_image,
+            segment_text_lines,
+        )
+
+        t0 = time.perf_counter()
+        rgb = normalize_image_for_ocr(image_input)
+        quality = assess_prescription_quality(rgb)
+        pre = preprocess_prescription_image(rgb)
+        segments = segment_text_lines(pre, max_lines=max_lines)
+
+        lines_out: list[dict[str, Any]] = []
+        for seg in segments:
+            rec = self.recognize(seg["image"], max_new_tokens=max_new_tokens)
+            low_conf = rec["confidence"] < confidence_threshold or not rec["text"]
+            lines_out.append({
+                "line_index": seg["line_index"],
+                "text": rec["text"],
+                "confidence": rec["confidence"],
+                "bbox": seg["bbox"],
+                "low_confidence": low_conf,
+                "token_count": rec["token_count"],
+                "latency_ms": rec["latency_ms"],
+            })
+
+        non_empty = [ln for ln in lines_out if ln["text"]]
+        avg_conf = round(float(np.mean([ln["confidence"] for ln in non_empty])), 4) if non_empty else 0.0
+        review_required = avg_conf < confidence_threshold or not non_empty or any(ln["low_confidence"] for ln in non_empty)
+        warnings = list(quality["warnings"])
+        if review_required:
+            warnings.insert(0, LOW_CONFIDENCE_BANNER)
+
+        return {
+            "backend": "onnxruntime_full_encoder_decoder",
+            "raw_text": "\n".join(ln["text"] for ln in non_empty),
+            "lines": lines_out,
+            "average_confidence": avg_conf,
+            "processing_status": "needs_review" if review_required else "ok",
+            "review_required": True,
+            "low_confidence_banner": LOW_CONFIDENCE_BANNER if review_required else None,
+            "quality": quality,
+            "warnings": warnings,
+            "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+        }

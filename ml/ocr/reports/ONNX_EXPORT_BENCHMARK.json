@@ -1,14 +1,27 @@
 {
   "model": "microsoft/trocr-small-handwritten",
+  "checkpoint_source": "pretrained_baseline_not_finetuned",
   "total_parameters": 61596672,
   "estimated_fp32_size_mb": 234.97,
+  "tokenizer_and_special_tokens_audit": {
+    "vocab_size_tokenizer": 64002,
+    "vocab_size_decoder_config": 64044,
+    "decoder_start_token_id": 2,
+    "eos_token_id": 2,
+    "pad_token_id": 1,
+    "fp32_ended_with_eos": true
+  },
   "pytorch_fp32": {
-    "latency_ms": 337.91,
-    "traced_peak_py_mb": 0.15,
+    "latency_ms": 363.99,
+    "traced_peak_py_mb": 0.18,
     "decoded_text": "A man in the fifty years were a few"
   },
+  "pytorch_fp32_beam3": {
+    "latency_ms": 646.97,
+    "decoded_text": "I must think that they have been able to"
+  },
   "pytorch_dynamic_int8": {
-    "latency_ms": 270.52,
+    "latency_ms": 286.61,
     "decoded_text": "A new relationship for the most successful government",
     "matches_pytorch_fp32": false
   },
@@ -17,19 +30,43 @@
     "encoder_mb": 83.93,
     "decoder_mb": 151.44,
     "total_onnx_fp32_mb": 235.37,
-    "latency_ms": 228.21,
+    "latency_ms": 257.23,
     "decoded_text": "A man in the fifty years were a few",
     "matches_pytorch_fp32": true
+  },
+  "onnx_hybrid_enc_int8_dec_fp32": {
+    "status": "hybrid_encoder_int8_decoder_fp32",
+    "total_mb": 173.5,
+    "latency_ms": 236.18,
+    "decoded_text": "I want to know they have been interested in the",
+    "matches_pytorch_fp32": false
+  },
+  "onnx_selective_int8": {
+    "status": "selective_int8_excluding_logits_projection",
+    "excluded_node_count": 7,
+    "total_mb": 107.26,
+    "latency_ms": 193.85,
+    "decoded_text": "I want to know they have been interested in the",
+    "matches_pytorch_fp32": false
   },
   "onnx_full_int8": {
     "status": "quantized_full_encoder_decoder_int8",
     "encoder_int8_mb": 22.06,
     "decoder_int8_mb": 38.29,
     "total_onnx_int8_mb": 60.35,
-    "latency_ms": 168.05,
+    "latency_ms": 161.53,
     "decoded_text": "I want to know they have been interested in the",
     "matches_pytorch_fp32": false
   },
+  "onnx_multiline_document_test": {
+    "document_id": "rx_013",
+    "line_count": 4,
+    "latency_ms": 981.61,
+    "average_confidence": 0.4037,
+    "review_required": true,
+    "raw_text_preview": "1 Pharmaceutical benefits entitlement no ...\nI PBS I APPS ( Brand substitution not perm-TIME\nAA00554142 ,\nINNESSO"
+  },
+  "onnx_int8_numerically_acceptable": false,
   "browser_wasm_practical": false,
-  "deployment_decision": "Hold from client/Vercel bundle: Full ONNX INT8 (60.35 MB) and FP32 (235.37 MB) exceed practical mobile download/memory budgets and still lack supervised prescription fine-tuning. Keep Tesseract WASM in-browser as default and host verified fine-tuned TrOCR ONNX behind authenticated ml/ocr/inference/server.py."
+  "deployment_decision": "Hold from client/Vercel & production deployment: checkpoint_source=pretrained_baseline_not_finetuned; Full ONNX INT8 (60.35 MB, matches_fp32=False) fails exact FP32 numerical equivalence and weights exceed mobile client budgets. Keep WebAssembly tesseract.js in-browser as default and preserve Full ONNX FP32 solely behind ml/ocr/inference/server.py until supervised fine-tuning + evaluation pass."
 }

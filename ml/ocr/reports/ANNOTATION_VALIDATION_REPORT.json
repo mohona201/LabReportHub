@@ -1,23 +1,31 @@
 {
-  "annotations_source": "ml/ocr/data/annotations/annotations_template.json",
+  "annotations_source": "ml/ocr/data/annotations/annotations_verified.json",
   "total_records": 129,
   "annotation_status_counts": {
-    "pseudo_label_unverified": 6,
-    "unverified": 123
+    "rejected": 1,
+    "verified": 1,
+    "gemini_draft_unverified": 127
   },
   "review_status_counts": {
-    "pending": 129
+    "rejected": 1,
+    "approved": 1,
+    "pending": 127
   },
-  "verified_count": 0,
+  "verified_count": 1,
   "verified_split_counts": {
-    "train": 0,
+    "train": 1,
     "val": 0,
     "test": 0
   },
-  "verified_script_counts": {},
-  "verified_style_counts": {},
+  "verified_script_counts": {
+    "Latin": 1
+  },
+  "verified_style_counts": {
+    "handwritten": 1
+  },
   "min_verified_required": 30,
   "ready_for_supervised_training": false,
+  "pilot_targets_met": false,
   "qc_error_count": 0,
   "qc_warning_count": 1,
   "errors": [],
@@ -25,7 +33,7 @@
     {
       "record": "dataset",
       "rule": "insufficient_verified_annotations",
-      "detail": "Only 0 verified pairs present; minimum 30 required (target 121 unique clusters) before supervised training."
+      "detail": "Only 1 verified pairs present; minimum 30 required (pilot: 30 train / 5 val / 10 test; full target: 121 clusters) before supervised training."
     }
   ]
 }

@@ -147,7 +147,14 @@ export const reportsService = {
           .from('test_results')
           .insert(resultsPayload);
 
-        if (resultsError) throw resultsError;
+        if (resultsError) {
+          try {
+            await supabase.from('medical_reports').delete().eq('id', newReport.id);
+          } catch (_) {
+            // Best-effort DB cleanup on partial insert failure
+          }
+          throw resultsError;
+        }
       }
 
       // Re-fetch created report with test results

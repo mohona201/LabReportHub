@@ -112,6 +112,7 @@ export default function DoctorPatientDetailPage() {
       title,
       subtitle,
       signedUrl: null,
+      downloadUrl: null,
       fileType: fileType || 'PDF',
       fileName: fileName || 'document',
       isLoading: true,
@@ -119,9 +120,12 @@ export default function DoctorPatientDetailPage() {
     });
 
     try {
-      const signedUrl = await storageService.getAuthorizedSignedUrl(filePath, { kind });
+      const { signedUrl, downloadUrl } = await storageService.getAuthorizedSignedUrls(filePath, {
+        kind,
+        downloadFileName: fileName || 'document'
+      });
       if (!signedUrl) throw new Error('Unable to generate authorized access link.');
-      setPreviewState(prev => ({ ...prev, signedUrl, isLoading: false }));
+      setPreviewState(prev => ({ ...prev, signedUrl, downloadUrl, isLoading: false }));
     } catch (err) {
       setPreviewState(prev => ({ ...prev, isLoading: false, error: err.message }));
     }
@@ -680,34 +684,34 @@ export default function DoctorPatientDetailPage() {
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      {ref.status === 'result_uploaded' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setReviewModalReferral(ref);
+                            setMarkCompleted(true);
+                            setReviewNote('');
+                          }}
+                          className="btn btn-primary btn-sm"
+                          style={{ minHeight: '40px', gap: '6px' }}
+                        >
+                          <CheckCircle2 size={14} />
+                          <span>Review &amp; Complete</span>
+                        </button>
+                      )}
                       {['pending', 'accepted', 'in_progress', 'result_uploaded'].includes(ref.status) && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setReviewModalReferral(ref);
-                              setMarkCompleted(true);
-                              setReviewNote('');
-                            }}
-                            className="btn btn-primary btn-sm"
-                            style={{ minHeight: '40px', gap: '6px' }}
-                          >
-                            <CheckCircle2 size={14} />
-                            <span>Review &amp; Complete</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setCancelModalReferral(ref);
-                              setCancelReason('');
-                            }}
-                            className="btn btn-secondary btn-sm"
-                            style={{ minHeight: '40px', color: '#8A2A1A', gap: '5px' }}
-                          >
-                            <XCircle size={14} />
-                            <span>Cancel</span>
-                          </button>
-                        </>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCancelModalReferral(ref);
+                            setCancelReason('');
+                          }}
+                          className="btn btn-secondary btn-sm"
+                          style={{ minHeight: '40px', color: '#8A2A1A', gap: '5px' }}
+                        >
+                          <XCircle size={14} />
+                          <span>Cancel</span>
+                        </button>
                       )}
                       {ref.status === 'completed' && (
                         <button
@@ -967,6 +971,7 @@ export default function DoctorPatientDetailPage() {
         title={previewState.title}
         subtitle={previewState.subtitle}
         signedUrl={previewState.signedUrl}
+        downloadUrl={previewState.downloadUrl}
         fileType={previewState.fileType}
         fileName={previewState.fileName}
         isLoading={previewState.isLoading}

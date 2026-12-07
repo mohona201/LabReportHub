@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import {
   FileUp,
@@ -13,6 +13,7 @@ import {
 import { useApp } from '../context/AppContext';
 import diagnosticOrdersService from '../services/diagnosticOrdersService';
 import storageService from '../services/storageService';
+import { validateDocumentFile } from '../services/ocr/imagePreprocessor';
 import StatusBadge from '../components/StatusBadge';
 import Modal from '../components/Modal';
 import DocumentPreviewModal from '../components/DocumentPreviewModal';
@@ -62,6 +63,7 @@ export default function DiagnosticCenterReportsPage() {
   const [selectedFile, setSelectedFile] = useState(null);
   const [parameters, setParameters] = useState([]);
   const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef(null);
 
   // Document Preview Modal state
   const [previewState, setPreviewState] = useState({
@@ -69,6 +71,7 @@ export default function DiagnosticCenterReportsPage() {
     title: '',
     subtitle: '',
     signedUrl: null,
+    downloadUrl: null,
     fileType: 'PDF',
     fileName: 'diagnostic_report.pdf',
     isLoading: false,
@@ -111,6 +114,7 @@ export default function DiagnosticCenterReportsPage() {
     );
     setNotes('');
     setSelectedFile(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
     setParameters([]);
   };
 
@@ -159,6 +163,7 @@ export default function DiagnosticCenterReportsPage() {
     }
 
     setIsUploading(true);
+    let uploadedFilePath = null;
     try {
       const uploadedFile = await diagnosticOrdersService.uploadReportFile(
         uploadingOrder.patient_id,
@@ -166,6 +171,7 @@ export default function DiagnosticCenterReportsPage() {
         uploadingOrder.id,
         selectedFile
       );
+      uploadedFilePath = uploadedFile.storagePath;
 
       await diagnosticOrdersService.submitUploadedReport({
         orderId: uploadingOrder.id,
@@ -182,9 +188,14 @@ export default function DiagnosticCenterReportsPage() {
 
       await refreshCareData();
       setUploadingOrder(null);
+      setSelectedFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
       setSearchParams({});
       showToast('Verified diagnostic report uploaded and delivered to patient chart!', 'success');
     } catch (err) {
+      if (uploadedFilePath) {
+        await storageService.deleteReportFile(uploadedFilePath).catch(() => {});
+      }
       showToast(err.message || 'Diagnostic report upload failed.', 'error');
     } finally {
       setIsUploading(false);
@@ -192,20 +203,26 @@ export default function DiagnosticCenterReportsPage() {
   };
 
   const handlePreviewReport = async (report) => {
+    const derivedName = report.file_path?.split('/').pop() || 'report.pdf';
     setPreviewState({
       isOpen: true,
       title: report.test_name,
       subtitle: `${report.patientName || 'Patient'} • ${formatDisplayDate(report.test_date)}`,
       signedUrl: null,
+      downloadUrl: null,
       fileType: report.file_type || 'PDF',
-      fileName: report.file_path?.split('/').pop() || 'report.pdf',
+      fileName: derivedName,
       isLoading: true,
       error: null
     });
 
     try {
-      const url = await storageService.getSignedUrl(report.file_path, 180);
-      setPreviewState(prev => ({ ...prev, isLoading: false, signedUrl: url }));
+      const { signedUrl, downloadUrl } = await storageService.getAuthorizedSignedUrls(report.file_path, {
+        kind: 'diagnostic',
+        downloadFileName: derivedName
+      });
+      if (!signedUrl) throw new Error('Unable to generate secure report preview.');
+      setPreviewState(prev => ({ ...prev, isLoading: false, signedUrl, downloadUrl }));
     } catch (err) {
       setPreviewState(prev => ({
         ...prev,
@@ -523,12 +540,27 @@ export default function DiagnosticCenterReportsPage() {
                 Report Document (PDF, JPG, PNG) *
               </label>
               <input
+                ref={fileInputRef}
                 id="rep-file-input"
                 type="file"
                 required
                 accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
                 className="input"
-                onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+                onChange={async (e) => {
+                  const chosen = e.target.files?.[0];
+                  if (!chosen) {
+                    setSelectedFile(null);
+                    return;
+                  }
+                  try {
+                    await validateDocumentFile(chosen);
+                    setSelectedFile(chosen);
+                  } catch (err) {
+                    e.target.value = '';
+                    setSelectedFile(null);
+                    showToast(err.message || 'Invalid diagnostic report file.', 'error');
+                  }
+                }}
               />
             </div>
 
@@ -639,6 +671,7 @@ export default function DiagnosticCenterReportsPage() {
         title={previewState.title}
         subtitle={previewState.subtitle}
         signedUrl={previewState.signedUrl}
+        downloadUrl={previewState.downloadUrl}
         fileType={previewState.fileType}
         fileName={previewState.fileName}
         isLoading={previewState.isLoading}

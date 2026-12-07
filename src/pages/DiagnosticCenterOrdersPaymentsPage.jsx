@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import {
   CreditCard,
@@ -105,16 +105,30 @@ export default function DiagnosticCenterOrdersPaymentsPage() {
     [diagnosticCatalog]
   );
 
-  // Load searchable patients for walk-in orders
+  const patientSearchTimerRef = useRef(null);
+  const patientSearchSeqRef = useRef(0);
+
+  // Load searchable patients for walk-in orders safely with sequence guard
   const loadPatientDirectory = async (term = '') => {
     if (!isSupabaseConfigured || !isApproved) return;
+    const seq = ++patientSearchSeqRef.current;
     try {
       const list = await diagnosticCenterService.searchPatients(term);
-      setPatientOptions(list || []);
+      if (seq === patientSearchSeqRef.current) {
+        setPatientOptions(list || []);
+      }
     } catch {
       // ignore initial patient directory warning
     }
   };
+
+  useEffect(() => {
+    return () => {
+      if (patientSearchTimerRef.current) {
+        clearTimeout(patientSearchTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!isApproved) return;
@@ -250,7 +264,7 @@ export default function DiagnosticCenterOrdersPaymentsPage() {
       showToast('Payment amount must be greater than zero.', 'warning');
       return;
     }
-    if (amountNum > dueNum) {
+    if (amountNum > Number(dueNum.toFixed(2)) + 0.0001) {
       showToast(`Payment cannot exceed remaining due balance (${dueNum.toFixed(2)}).`, 'warning');
       return;
     }
@@ -284,8 +298,8 @@ export default function DiagnosticCenterOrdersPaymentsPage() {
   const handleSaveCatalogItem = async (e) => {
     e.preventDefault();
     const priceNum = Number(catPrice);
-    if (!catName.trim() || !Number.isFinite(priceNum) || priceNum < 0) {
-      showToast('Valid catalog test name and price are required.', 'warning');
+    if (!catName.trim() || !Number.isFinite(priceNum) || priceNum <= 0) {
+      showToast('Valid catalog test name and a price greater than zero are required.', 'warning');
       return;
     }
     setIsSavingCatalog(true);
@@ -333,11 +347,11 @@ export default function DiagnosticCenterOrdersPaymentsPage() {
 
   const walkInTotalNum = Number(orderTotalPrice) || 0;
   const walkInPaidNum = Number(orderInitialPaid) || 0;
-  const walkInDueNum = Math.max(0, walkInTotalNum - walkInPaidNum);
+  const walkInDueNum = Math.max(0, Number((walkInTotalNum - walkInPaidNum).toFixed(2)));
 
   const payingDueNum = Number(payingOrder?.due_amount || 0);
   const payingAmountNum = Number(payAmount) || 0;
-  const postPayDueNum = Math.max(0, payingDueNum - payingAmountNum);
+  const postPayDueNum = Math.max(0, Number((payingDueNum - payingAmountNum).toFixed(2)));
 
   return (
     <div style={{ maxWidth: '1080px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -664,8 +678,12 @@ export default function DiagnosticCenterOrdersPaymentsPage() {
                 placeholder="Filter patients by name or email..."
                 value={patientFilterText}
                 onChange={(e) => {
-                  setPatientFilterText(e.target.value);
-                  loadPatientDirectory(e.target.value);
+                  const val = e.target.value;
+                  setPatientFilterText(val);
+                  if (patientSearchTimerRef.current) clearTimeout(patientSearchTimerRef.current);
+                  patientSearchTimerRef.current = setTimeout(() => {
+                    loadPatientDirectory(val);
+                  }, 250);
                 }}
               />
             </div>
@@ -1052,7 +1070,7 @@ export default function DiagnosticCenterOrdersPaymentsPage() {
               <input
                 type="number"
                 step="0.01"
-                min="0"
+                min="0.01"
                 required
                 className="input"
                 placeholder="Standard Price"

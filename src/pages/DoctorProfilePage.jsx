@@ -77,6 +77,16 @@ export default function DoctorProfilePage() {
       return;
     }
 
+    if (
+      !form.fullName.trim() ||
+      !form.specialization.trim() ||
+      !form.countryOfPractice.trim() ||
+      !form.professionalContact.trim()
+    ) {
+      showToast('Full name, specialization, country of practice, and contact details are required.', 'warning');
+      return;
+    }
+
     setIsSaving(true);
     try {
       await doctorService.updateProfile({

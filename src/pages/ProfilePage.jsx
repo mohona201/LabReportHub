@@ -31,9 +31,9 @@ export default function ProfilePage() {
     phone: user?.phone || '',
     address: user?.address || '',
     username: user?.username || '',
-    bloodGroup: user?.bloodGroup || 'A+',
-    height: user?.height_cm || (user?.height ? parseInt(user.height, 10) : 160),
-    weight: user?.weight_kg || (user?.weight ? parseInt(user.weight, 10) : 55),
+    bloodGroup: user?.bloodGroup || '',
+    height: user?.height_cm ?? (user?.height ? parseFloat(user.height) : ''),
+    weight: user?.weight_kg ?? (user?.weight ? parseFloat(user.weight) : ''),
     timezone: user?.timezone || 'UTC'
   });
 
@@ -45,9 +45,9 @@ export default function ProfilePage() {
         phone: user.phone || '',
         address: user.address || '',
         username: user.username || '',
-        bloodGroup: user.bloodGroup || 'A+',
-        height: user.height_cm || (user.height ? parseInt(user.height, 10) : 160),
-        weight: user.weight_kg || (user.weight ? parseInt(user.weight, 10) : 55),
+        bloodGroup: user.bloodGroup || '',
+        height: user.height_cm ?? (user.height ? parseFloat(user.height) : ''),
+        weight: user.weight_kg ?? (user.weight ? parseFloat(user.weight) : ''),
         timezone: user.timezone || 'UTC'
       });
     }
@@ -62,9 +62,9 @@ export default function ProfilePage() {
         phone: user.phone || '',
         address: user.address || '',
         username: user.username || '',
-        bloodGroup: user?.bloodGroup || 'A+',
-        height: user?.height_cm || (user?.height ? parseInt(user.height, 10) : 160),
-        weight: user?.weight_kg || (user?.weight ? parseInt(user.weight, 10) : 55),
+        bloodGroup: user?.bloodGroup || '',
+        height: user?.height_cm ?? (user?.height ? parseFloat(user.height) : ''),
+        weight: user?.weight_kg ?? (user?.weight ? parseFloat(user.weight) : ''),
         timezone: user?.timezone || 'UTC'
       });
     }
@@ -78,15 +78,16 @@ export default function ProfilePage() {
   const handleSave = async (e) => {
     e.preventDefault();
 
-    // Validation
-    const heightNum = Number(formData.height);
-    if (!heightNum || heightNum < 30 || heightNum > 260) {
+    const hasHeight = formData.height !== '' && formData.height !== null && formData.height !== undefined;
+    const heightNum = hasHeight ? Number(formData.height) : null;
+    if (hasHeight && (!Number.isFinite(heightNum) || heightNum < 30 || heightNum > 260)) {
       showToast('Height must be a realistic number between 30 cm and 260 cm.', 'warning');
       return;
     }
 
-    const weightNum = Number(formData.weight);
-    if (!weightNum || weightNum < 2 || weightNum > 400) {
+    const hasWeight = formData.weight !== '' && formData.weight !== null && formData.weight !== undefined;
+    const weightNum = hasWeight ? Number(formData.weight) : null;
+    if (hasWeight && (!Number.isFinite(weightNum) || weightNum < 2 || weightNum > 400)) {
       showToast('Weight must be a realistic number between 2 kg and 400 kg.', 'warning');
       return;
     }
@@ -103,11 +104,11 @@ export default function ProfilePage() {
         phone: formData.phone.trim(),
         address: formData.address.trim(),
         username: formData.username.trim(),
-        bloodGroup: formData.bloodGroup,
+        bloodGroup: formData.bloodGroup || null,
         height_cm: heightNum,
-        height: `${heightNum} cm`,
+        height: heightNum ? `${heightNum} cm` : '',
         weight_kg: weightNum,
-        weight: `${weightNum} kg`,
+        weight: weightNum ? `${weightNum} kg` : '',
         timezone: formData.timezone
       });
       setIsEditing(false);
@@ -189,7 +190,7 @@ export default function ProfilePage() {
               <span>Account: {user?.email}</span>
               <span>•</span>
               <span className="badge badge-orange" style={{ fontSize: '11px', padding: '2px 8px' }}>
-                Blood Group: {user?.bloodGroup || 'A+'}
+                Blood Group: {user?.bloodGroup || 'Not set'}
               </span>
             </div>
           </div>
@@ -274,6 +275,7 @@ export default function ProfilePage() {
                 onChange={handleChange}
                 style={{ backgroundColor: !isEditing ? 'var(--cream)' : 'var(--white)' }}
               >
+                <option value="">Not specified</option>
                 {VALID_BLOOD_GROUPS.map(bg => (
                   <option key={bg} value={bg}>{bg}</option>
                 ))}
@@ -289,12 +291,12 @@ export default function ProfilePage() {
                 name="height"
                 min={30}
                 max={260}
+                step="any"
                 disabled={!isEditing}
                 className="input-field"
                 value={formData.height}
                 onChange={handleChange}
                 style={{ backgroundColor: !isEditing ? 'var(--cream)' : 'var(--white)' }}
-                required
               />
             </div>
 
@@ -307,12 +309,12 @@ export default function ProfilePage() {
                 name="weight"
                 min={2}
                 max={400}
+                step="any"
                 disabled={!isEditing}
                 className="input-field"
                 value={formData.weight}
                 onChange={handleChange}
                 style={{ backgroundColor: !isEditing ? 'var(--cream)' : 'var(--white)' }}
-                required
               />
             </div>
 
@@ -341,7 +343,7 @@ export default function ProfilePage() {
             <div style={{ marginTop: '24px', display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
               <button
                 type="button"
-                onClick={() => setIsEditing(false)}
+                onClick={handleCancel}
                 className="btn btn-secondary btn-sm"
               >
                 Cancel

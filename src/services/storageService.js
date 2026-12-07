@@ -55,10 +55,10 @@ export const storageService = {
   },
 
   /**
-   * Server-verified short-lived signed URL endpoint for reports, prescriptions, and doctor avatars.
+   * Server-verified short-lived inline and download signed URLs for documents and avatars.
    */
-  async getAuthorizedSignedUrl(filePath, { kind = 'report', downloadFileName = null } = {}) {
-    if (!filePath) return null;
+  async getAuthorizedSignedUrls(filePath, { kind = 'report', downloadFileName = null } = {}) {
+    if (!filePath) return { signedUrl: null, downloadUrl: null, expiresIn: 0 };
     const data = await apiRequest('/api/files/signed-url', {
       method: 'POST',
       body: {
@@ -67,7 +67,19 @@ export const storageService = {
         downloadFileName
       }
     });
-    return data?.signedUrl || null;
+    return {
+      signedUrl: data?.signedUrl || null,
+      downloadUrl: data?.downloadUrl || data?.signedUrl || null,
+      expiresIn: data?.expiresIn || 0
+    };
+  },
+
+  /**
+   * Server-verified short-lived signed URL endpoint for reports, prescriptions, and doctor avatars.
+   */
+  async getAuthorizedSignedUrl(filePath, { kind = 'report', downloadFileName = null } = {}) {
+    const { signedUrl } = await this.getAuthorizedSignedUrls(filePath, { kind, downloadFileName });
+    return signedUrl;
   },
 
   /**

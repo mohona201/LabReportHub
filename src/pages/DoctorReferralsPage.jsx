@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useMemo, useEffect } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   ClipboardList,
   Plus,
@@ -30,9 +30,22 @@ export default function DoctorReferralsPage() {
     showToast
   } = useApp();
 
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialStatus = searchParams.get('status') || 'all';
+  const [statusFilter, setStatusFilter] = useState(
+    ['all', 'result_uploaded', 'pending', 'accepted', 'in_progress', 'completed', 'cancelled'].includes(initialStatus)
+      ? initialStatus
+      : 'all'
+  );
   const [searchQuery, setSearchQuery] = useState('');
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+
+  useEffect(() => {
+    const paramStatus = searchParams.get('status') || 'all';
+    if (['all', 'result_uploaded', 'pending', 'accepted', 'in_progress', 'completed', 'cancelled'].includes(paramStatus)) {
+      setStatusFilter(paramStatus);
+    }
+  }, [searchParams]);
 
   const [reviewTarget, setReviewTarget] = useState(null);
   const [reviewNote, setReviewNote] = useState('');
@@ -47,6 +60,7 @@ export default function DoctorReferralsPage() {
     title: '',
     subtitle: '',
     signedUrl: null,
+    downloadUrl: null,
     fileType: 'PDF',
     fileName: '',
     isLoading: false,
@@ -88,21 +102,26 @@ export default function DoctorReferralsPage() {
 
   const handleOpenPreview = async (rep, testName) => {
     if (!rep?.file_path) return;
+    const derivedFileName = `${(rep.test_name || 'report').replace(/[^a-zA-Z0-9._-]/g, '_')}.${String(rep.file_type).toLowerCase() === 'pdf' ? 'pdf' : 'jpg'}`;
     setPreviewState({
       isOpen: true,
       title: rep.test_name || 'Attached Report',
       subtitle: `For referral: ${testName} • ${formatDisplayDate(rep.test_date)}`,
       signedUrl: null,
+      downloadUrl: null,
       fileType: rep.file_type || 'PDF',
-      fileName: `${rep.test_name || 'report'}.${String(rep.file_type).toLowerCase() === 'pdf' ? 'pdf' : 'jpg'}`,
+      fileName: derivedFileName,
       isLoading: true,
       error: null
     });
 
     try {
-      const signedUrl = await storageService.getAuthorizedSignedUrl(rep.file_path, { kind: 'report' });
+      const { signedUrl, downloadUrl } = await storageService.getAuthorizedSignedUrls(rep.file_path, {
+        kind: 'report',
+        downloadFileName: derivedFileName
+      });
       if (!signedUrl) throw new Error('Unable to generate signed document URL.');
-      setPreviewState(prev => ({ ...prev, signedUrl, isLoading: false }));
+      setPreviewState(prev => ({ ...prev, signedUrl, downloadUrl, isLoading: false }));
     } catch (err) {
       setPreviewState(prev => ({ ...prev, isLoading: false, error: err.message }));
     }
@@ -193,7 +212,10 @@ export default function DoctorReferralsPage() {
             <button
               key={tab.id}
               type="button"
-              onClick={() => setStatusFilter(tab.id)}
+              onClick={() => {
+                setStatusFilter(tab.id);
+                setSearchParams(tab.id === 'all' ? {} : { status: tab.id }, { replace: true });
+              }}
               style={{
                 padding: '9px 15px',
                 borderRadius: '999px',
@@ -475,6 +497,7 @@ export default function DoctorReferralsPage() {
         title={previewState.title}
         subtitle={previewState.subtitle}
         signedUrl={previewState.signedUrl}
+        downloadUrl={previewState.downloadUrl}
         fileType={previewState.fileType}
         fileName={previewState.fileName}
         isLoading={previewState.isLoading}

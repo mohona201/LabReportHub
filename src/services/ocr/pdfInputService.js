@@ -186,11 +186,14 @@ export async function processPdfDocument(fileOrBuffer, options = {}) {
           });
         }
 
-        // Render at 2.0x scale (capped at 2600px) for crisp OCR
-        const viewport = page.getViewport({ scale: 2.0 });
+        // Render at up to 2.0x scale while proportionally capping the longest dimension at 2600px
+        const baseViewport = page.getViewport({ scale: 1.0 });
+        const maxDim = Math.max(baseViewport.width, baseViewport.height, 1);
+        const targetScale = Math.min(2.0, 2600 / maxDim);
+        const viewport = page.getViewport({ scale: targetScale });
         const canvas = document.createElement('canvas');
-        canvas.width = Math.min(2600, Math.round(viewport.width));
-        canvas.height = Math.min(2600, Math.round(viewport.height));
+        canvas.width = Math.max(1, Math.round(viewport.width));
+        canvas.height = Math.max(1, Math.round(viewport.height));
 
         const renderContext = {
           canvasContext: canvas.getContext('2d'),

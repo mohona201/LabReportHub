@@ -45,18 +45,27 @@ import { isDateInFuture, getLocalTodayIso, SRS_LEAD_TIME_OPTIONS, formatDisplayD
 import { exportUserDataToJson } from '../utils/dataExport';
 import referralsService from '../services/referralsService';
 
-const ALLOWED_MIME_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/jpg', 'image/webp'];
+const VAULT_MIME_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/jpg'];
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 
 const STANDARD_CATEGORIES = [
   'Hematology',
+  'Blood Panel',
   'Biochemistry',
+  'Metabolic',
   'Diabetes',
   'Lipid Profile',
   'Renal Function',
   'Liver Function',
   'Thyroid Profile',
+  'Endocrine',
   'Immunology',
+  'Cardiology',
+  'Imaging',
+  'Urinalysis',
+  'Microbiology',
+  'Pathology',
+  'General',
   'Other'
 ];
 
@@ -71,6 +80,7 @@ export default function UploadPage() {
   
   const fileInputRef = useRef(null);
   const cameraInputRef = useRef(null);
+  const filePreviewUrlRef = useRef(null);
 
   // Tab: 'upload' or 'scan'
   const [activeTab, setActiveTab] = useState('upload');
@@ -128,13 +138,20 @@ export default function UploadPage() {
     reminderBefore: '1 week'
   });
 
-  // Clean up object URLs on unmount
+  useEffect(() => {
+    filePreviewUrlRef.current = filePreviewUrl;
+  }, [filePreviewUrl]);
+
+  // Clean up object URLs and cancel any running OCR strictly on unmount
   useEffect(() => {
     return () => {
-      if (filePreviewUrl) URL.revokeObjectURL(filePreviewUrl);
+      if (filePreviewUrlRef.current) {
+        URL.revokeObjectURL(filePreviewUrlRef.current);
+      }
       cancelCurrentOcr();
+      cancelPrescriptionOcr();
     };
-  }, [filePreviewUrl]);
+  }, []);
 
   // Pre-fill referral context when uploading directly for a doctor test referral
   useEffect(() => {
@@ -159,15 +176,27 @@ export default function UploadPage() {
 
     // 1. Validate file extension and MIME type
     const lowerName = (file.name || '').toLowerCase();
-    const isAllowedType = ALLOWED_MIME_TYPES.includes(file.type) ||
+    const isExtendedRxImage =
+      documentMode === 'prescription' &&
+      (lowerName.endsWith('.webp') ||
+        lowerName.endsWith('.bmp') ||
+        lowerName.endsWith('.gif') ||
+        ['image/webp', 'image/bmp', 'image/gif'].includes((file.type || '').toLowerCase()));
+    const isVaultSupportedType =
+      VAULT_MIME_TYPES.includes((file.type || '').toLowerCase()) ||
       lowerName.endsWith('.pdf') ||
       lowerName.endsWith('.jpg') ||
       lowerName.endsWith('.jpeg') ||
-      lowerName.endsWith('.png') ||
-      (documentMode === 'prescription' && (lowerName.endsWith('.webp') || lowerName.endsWith('.bmp') || lowerName.endsWith('.gif')));
+      lowerName.endsWith('.png');
+    const isAllowedType = isVaultSupportedType || isExtendedRxImage;
 
     if (!isAllowedType) {
-      showToast('Unsupported format. Please select a PDF, JPG, or PNG document.', 'error');
+      showToast(
+        documentMode === 'prescription'
+          ? 'Unsupported format. Please select a PDF, JPG, PNG, WEBP, BMP, or GIF document.'
+          : 'Unsupported format for Health Vault reports. Please select a PDF, JPG, or PNG document.',
+        'error'
+      );
       return;
     }
 
@@ -183,7 +212,7 @@ export default function UploadPage() {
     }
 
     setRawFile(file);
-    const isPdf = file.type.includes('pdf') || file.name.endsWith('.pdf');
+    const isPdf = (file.type || '').toLowerCase().includes('pdf') || lowerName.endsWith('.pdf');
 
     setSelectedFileMeta({
       name: file.name,
@@ -234,8 +263,10 @@ export default function UploadPage() {
   };
 
   const handleFileInputChange = (e) => {
-    if (e.target.files && e.target.files[0]) {
-      processSelectedFile(e.target.files[0]);
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (file) {
+      processSelectedFile(file);
     }
   };
 
@@ -512,12 +543,14 @@ export default function UploadPage() {
       };
 
       const createdReport = await addReport(reportPayload, rawFile);
+      const savedReportId = createdReport?.id || null;
+      setLastUploadedId(savedReportId);
 
-      if (targetReferral && createdReport?.id) {
+      if (targetReferral && savedReportId) {
         try {
           await referralsService.attachReport({
             referralId: targetReferral.id,
-            medicalReportId: createdReport.id,
+            medicalReportId: savedReportId,
             patientNote: referralSubmissionNote.trim()
           });
           await refreshCareData();
@@ -533,10 +566,11 @@ export default function UploadPage() {
       setUploadSuccess(true);
       setShowReminderCard(true);
 
-      // Prep reminder prompt
-      const nextDue = new Date(testDate);
+      // Prep reminder prompt using local calendar math to avoid timezone day-shifts
+      const [baseYear, baseMonth, baseDay] = String(testDate).split('-').map(Number);
+      const nextDue = new Date(baseYear, (baseMonth || 1) - 1, baseDay || 1);
       nextDue.setMonth(nextDue.getMonth() + 3);
-      const nextDueIso = nextDue.toISOString().split('T')[0];
+      const nextDueIso = `${nextDue.getFullYear()}-${String(nextDue.getMonth() + 1).padStart(2, '0')}-${String(nextDue.getDate()).padStart(2, '0')}`;
 
       setReminderConfig({
         testName: testType.trim(),
@@ -1055,13 +1089,20 @@ export default function UploadPage() {
               <button
                 type="button"
                 onClick={() => {
+                  if (filePreviewUrl) URL.revokeObjectURL(filePreviewUrl);
+                  if (fileInputRef.current) fileInputRef.current.value = '';
+                  if (cameraInputRef.current) cameraInputRef.current.value = '';
                   setRawFile(null);
                   setSelectedFileMeta(null);
                   setFilePreviewUrl(null);
                   setPdfPageCount(null);
                   setOcrRawText('');
                   setOcrPages([]);
+                  setOcrUnmatchedLines([]);
                   setOcrWarnings([]);
+                  setPrescriptionReview(null);
+                  setPrescriptionConfirmed(false);
+                  setHasUserVerifiedValues(false);
                 }}
                 className="btn btn-ghost btn-sm"
                 style={{ color: '#C97A7A' }}
@@ -1569,8 +1610,10 @@ export default function UploadPage() {
                         style={{ padding: '6px 6px', fontSize: '12px' }}
                       >
                         <option value="Normal">Normal</option>
+                        <option value="Borderline">Borderline</option>
                         <option value="High">High</option>
                         <option value="Low">Low</option>
+                        <option value="Abnormal">Abnormal</option>
                       </select>
                     </td>
                     <td style={{ textAlign: 'center' }}>
@@ -1713,8 +1756,10 @@ export default function UploadPage() {
                       style={{ fontSize: '12.5px' }}
                     >
                       <option value="Normal">Normal</option>
+                      <option value="Borderline">Borderline</option>
                       <option value="High">High</option>
                       <option value="Low">Low</option>
+                      <option value="Abnormal">Abnormal</option>
                     </select>
                   </div>
                 </div>

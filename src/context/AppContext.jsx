@@ -15,10 +15,93 @@ import diagnosticOrdersService from '../services/diagnosticOrdersService';
 
 const AppContext = createContext();
 
+function formatRelativeTime(isoString) {
+  if (!isoString) return 'Recently';
+  const parsed = Date.parse(isoString);
+  if (Number.isNaN(parsed)) return 'Recently';
+  const diffSeconds = Math.max(0, Math.floor((Date.now() - parsed) / 1000));
+  if (diffSeconds < 60) return 'Just now';
+  const diffMinutes = Math.floor(diffSeconds / 60);
+  if (diffMinutes < 60) return `${diffMinutes}m ago`;
+  const diffHours = Math.floor(diffMinutes / 60);
+  if (diffHours < 24) return `${diffHours}h ago`;
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays < 7) return `${diffDays}d ago`;
+  return new Date(parsed).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+function buildInitials(fullName, role) {
+  return (
+    String(fullName || '')
+      .split(' ')
+      .filter(Boolean)
+      .map(n => n[0])
+      .join('')
+      .substring(0, 2)
+      .toUpperCase() ||
+    (role === 'doctor' ? 'DR' : role === 'diagnostic_center' ? 'DC' : role === 'admin' ? 'AD' : 'PT')
+  );
+}
+
+function mapReportRow(r) {
+  return {
+    id: r.id,
+    testName: r.test_name,
+    shortName: r.short_name || (r.test_name ? r.test_name.split(' ')[0] : 'Report'),
+    category: r.category || 'General',
+    date: r.test_date,
+    isoDate: r.test_date,
+    diagnosticCenter: r.diagnostic_center || 'Clinic',
+    doctor: r.doctor || 'Attending Physician',
+    fileType: r.file_type || 'PDF',
+    fileSize: r.file_size || 'N/A',
+    filePath: r.file_path,
+    notes: r.notes || '',
+    status: r.status || 'Verified',
+    ocrStatus: r.ocr_status || 'manual_entry',
+    parameters: (r.test_results || []).map(res => ({
+      id: res.id,
+      name: res.parameter_name,
+      result: res.result_value,
+      unit: res.unit || '',
+      reference: res.reference_range || '',
+      status: res.status || 'Verified'
+    }))
+  };
+}
+
+function mapNotificationRow(n) {
+  return {
+    id: n.id,
+    title: n.title,
+    description: n.description,
+    category: n.category,
+    timestamp: n.created_at,
+    timeAgo: formatRelativeTime(n.created_at),
+    read: Boolean(n.read),
+    icon: n.icon || 'bell',
+    actionUrl: n.action_url || null,
+    metadata: n.metadata || {}
+  };
+}
+
+function parseMetricNumber(explicitNumeric, rawText) {
+  if (explicitNumeric !== undefined && explicitNumeric !== null && explicitNumeric !== '') {
+    const num = Number(explicitNumeric);
+    return Number.isFinite(num) && num > 0 ? num : null;
+  }
+  if (rawText === undefined || rawText === null || rawText === '') return null;
+  const num = Number.parseFloat(String(rawText));
+  return Number.isFinite(num) && num > 0 ? num : null;
+}
+
 export function AppProvider({ children }) {
   const isSupabaseConfigured = config.isSupabaseConfigured;
   const [isLoadingSession, setIsLoadingSession] = useState(true);
   const [isLoadingData, setIsLoadingData] = useState(false);
+  const [profileLoadError, setProfileLoadError] = useState(null);
+  const loadSeqRef = useRef(0);
+  const inFlightLoadRef = useRef(null);
 
   // Authentication State
   const [session, setSession] = useState(null);
@@ -77,6 +160,9 @@ export function AppProvider({ children }) {
   }, []);
 
   const resetAllDataState = useCallback(() => {
+    loadSeqRef.current += 1;
+    inFlightLoadRef.current = null;
+    setProfileLoadError(null);
     setUser(null);
     setReports([]);
     setVaccines([]);
@@ -162,14 +248,19 @@ export function AppProvider({ children }) {
     }
   }, [isSupabaseConfigured]);
 
-  const loadUserData = useCallback(async (userId, userEmail, userMeta = {}, appMeta = {}) => {
-    if (!isSupabaseConfigured) return;
-    setIsLoadingData(true);
+  const loadUserData = useCallback(async (userId, userEmail, userMeta = {}, appMeta = {}, { dedupe = false } = {}) => {
+    if (!isSupabaseConfigured || !userId) return;
+    if (dedupe && inFlightLoadRef.current?.userId === userId) {
+      return inFlightLoadRef.current.promise;
+    }
 
-    try {
-      let profile = null;
+    const seq = ++loadSeqRef.current;
+    setIsLoadingData(true);
+    setProfileLoadError(null);
+
+    const run = (async () => {
       try {
-        profile = await profileService.getProfile(userId);
+        let profile = await profileService.getProfile(userId);
         if (!profile) {
           profile = await profileService.ensureProfileExists(userId, {
             email: userEmail,
@@ -177,228 +268,235 @@ export function AppProvider({ children }) {
             username: userMeta?.username
           });
         }
-      } catch (pErr) {
-        if (import.meta.env.DEV) {
-          console.warn('Profile fetch/recovery notice:', pErr.message);
+        if (seq !== loadSeqRef.current) return;
+
+        if (!profile) {
+          throw new Error('Unable to load user profile record.');
         }
-      }
 
-      const accountStatus = profile?.account_status || 'active';
-      if (accountStatus !== 'active') {
-        await authService.signOut().catch(() => {});
-        setIsAuthenticated(false);
-        setSession(null);
-        resetAllDataState();
-        showToast(`Your account is currently ${accountStatus}. Contact an administrator.`, 'error', 6000);
-        return;
-      }
+        const accountStatus = profile.account_status || 'active';
+        if (accountStatus !== 'active') {
+          await authService.signOut().catch(() => {});
+          if (seq !== loadSeqRef.current) return;
+          setIsAuthenticated(false);
+          setSession(null);
+          resetAllDataState();
+          showToast(`Your account is currently ${accountStatus}. Contact an administrator.`, 'error', 6000);
+          return;
+        }
 
-      const role = profile?.role || 'patient';
-      const mustChangePassword = Boolean(profile?.must_change_password || appMeta?.must_change_password);
-      const fullName =
-        profile?.full_name ||
-        userMeta.full_name ||
-        (role === 'doctor' ? 'Doctor' : role === 'diagnostic_center' ? 'Diagnostic Center' : role === 'admin' ? 'Administrator' : 'Patient');
-      const initials = fullName
-        .split(' ')
-        .filter(Boolean)
-        .map(n => n[0])
-        .join('')
-        .substring(0, 2)
-        .toUpperCase() || (role === 'doctor' ? 'DR' : role === 'diagnostic_center' ? 'DC' : role === 'admin' ? 'AD' : 'PT');
+        const role = profile.role || 'patient';
+        const mustChangePassword = Boolean(profile.must_change_password || appMeta?.must_change_password);
+        const fullName =
+          profile.full_name ||
+          userMeta?.full_name ||
+          (role === 'doctor' ? 'Doctor' : role === 'diagnostic_center' ? 'Diagnostic Center' : role === 'admin' ? 'Administrator' : 'Patient');
+        const initials = buildInitials(fullName, role);
 
-      setUser({
-        id: userId,
-        role,
-        accountStatus,
-        mustChangePassword,
-        passwordChangedAt: profile?.password_changed_at || null,
-        name: fullName,
-        email: userEmail || '',
-        phone: profile?.phone || '',
-        address: profile?.address || '',
-        username: profile?.username || (userEmail ? userEmail.split('@')[0] : role),
-        initials,
-        bloodGroup: profile?.blood_group || '',
-        height: profile?.height_cm ? `${profile.height_cm} cm` : '',
-        height_cm: profile?.height_cm || null,
-        weight: profile?.weight_kg ? `${profile.weight_kg} kg` : '',
-        weight_kg: profile?.weight_kg || null,
-        timezone: profile?.timezone || 'UTC',
-        status:
-          role === 'doctor'
-            ? 'Medical Practitioner'
-            : role === 'diagnostic_center'
-              ? 'Diagnostic Center'
-              : role === 'admin'
-                ? 'System Administrator'
-                : 'Verified Patient',
-        memberSince: new Date().getFullYear().toString()
-      });
+        setUser({
+          id: userId,
+          role,
+          accountStatus,
+          mustChangePassword,
+          passwordChangedAt: profile.password_changed_at || null,
+          name: fullName,
+          email: userEmail || '',
+          phone: profile.phone || '',
+          address: profile.address || '',
+          username: profile.username || (userEmail ? userEmail.split('@')[0] : role),
+          initials,
+          bloodGroup: profile.blood_group || '',
+          height: profile.height_cm ? `${profile.height_cm} cm` : '',
+          height_cm: profile.height_cm ?? null,
+          weight: profile.weight_kg ? `${profile.weight_kg} kg` : '',
+          weight_kg: profile.weight_kg ?? null,
+          timezone: profile.timezone || 'UTC',
+          status:
+            role === 'doctor'
+              ? 'Medical Practitioner'
+              : role === 'diagnostic_center'
+                ? 'Diagnostic Center'
+                : role === 'admin'
+                  ? 'System Administrator'
+                  : 'Verified Patient',
+          memberSince: new Date().getFullYear().toString()
+        });
 
-      // Fetch Notifications for all roles
-      const liveNotifs = await notificationsService.getNotifications(userId).catch(() => []);
-      setNotifications(
-        (liveNotifs || []).map(n => ({
-          id: n.id,
-          title: n.title,
-          description: n.description,
-          category: n.category,
-          timestamp: n.created_at,
-          timeAgo: 'Recently',
-          read: Boolean(n.read),
-          icon: n.icon || 'bell',
-          actionUrl: n.action_url || null,
-          metadata: n.metadata || {}
-        }))
-      );
+        // Fetch Notifications for all roles
+        const liveNotifs = await notificationsService.getNotifications(userId).catch(() => []);
+        if (seq !== loadSeqRef.current) return;
+        setNotifications((liveNotifs || []).map(mapNotificationRow));
 
-      if (role === 'doctor') {
-        setReports([]);
-        setVaccines([]);
-        setReminders([]);
-        setDiagnosticCenterProfile(null);
-        setDiagnosticCenterOverview(null);
+        if (role === 'doctor') {
+          setReports([]);
+          setVaccines([]);
+          setReminders([]);
+          setDiagnosticCenterProfile(null);
+          setDiagnosticCenterOverview(null);
 
-        try {
-          const docData = await doctorService.getOverview();
-          setDoctorProfile(docData.doctorProfile || null);
-          setDoctorOverview(docData.overview || null);
-          await loadCareData('doctor', docData.doctorProfile?.verification_status);
-        } catch (docErr) {
-          if (import.meta.env.DEV) {
-            console.warn('Doctor overview load notice:', docErr.message);
+          try {
+            const docData = await doctorService.getOverview();
+            if (seq !== loadSeqRef.current) return;
+            setDoctorProfile(docData.doctorProfile || null);
+            setDoctorOverview(docData.overview || null);
+            await loadCareData('doctor', docData.doctorProfile?.verification_status);
+          } catch (docErr) {
+            if (seq !== loadSeqRef.current) return;
+            if (import.meta.env.DEV) {
+              console.warn('Doctor overview load notice:', docErr.message);
+            }
+            setDoctorProfile(null);
+            setDoctorOverview(null);
           }
+          return;
+        }
+
+        if (role === 'diagnostic_center') {
+          setReports([]);
+          setVaccines([]);
+          setReminders([]);
           setDoctorProfile(null);
           setDoctorOverview(null);
-        }
-        return;
-      }
+          setConnections([]);
+          setPrescriptions([]);
+          setReferrals([]);
 
-      if (role === 'diagnostic_center') {
-        setReports([]);
-        setVaccines([]);
-        setReminders([]);
-        setDoctorProfile(null);
-        setDoctorOverview(null);
-        setConnections([]);
-        setPrescriptions([]);
-        setReferrals([]);
-
-        try {
-          const dcData = await diagnosticCenterService.getOverview();
-          setDiagnosticCenterProfile(dcData.centerProfile || null);
-          setDiagnosticCenterOverview(dcData.overview || null);
-          setDiagnosticCatalog(dcData.catalog || []);
-          await loadCareData('diagnostic_center', dcData.centerProfile?.verification_status);
-        } catch (dcErr) {
-          if (import.meta.env.DEV) {
-            console.warn('Diagnostic center overview load notice:', dcErr.message);
+          try {
+            const dcData = await diagnosticCenterService.getOverview();
+            if (seq !== loadSeqRef.current) return;
+            setDiagnosticCenterProfile(dcData.centerProfile || null);
+            setDiagnosticCenterOverview(dcData.overview || null);
+            setDiagnosticCatalog(dcData.catalog || []);
+            await loadCareData('diagnostic_center', dcData.centerProfile?.verification_status);
+          } catch (dcErr) {
+            if (seq !== loadSeqRef.current) return;
+            if (import.meta.env.DEV) {
+              console.warn('Diagnostic center overview load notice:', dcErr.message);
+            }
+            setDiagnosticCenterProfile(null);
+            setDiagnosticCenterOverview(null);
+            setDiagnosticCatalog([]);
           }
+          return;
+        }
+
+        if (role === 'admin') {
+          setReports([]);
+          setVaccines([]);
+          setReminders([]);
+          setDoctorProfile(null);
+          setDoctorOverview(null);
           setDiagnosticCenterProfile(null);
           setDiagnosticCenterOverview(null);
           setDiagnosticCatalog([]);
+          setConnections([]);
+          setPrescriptions([]);
+          setReferrals([]);
+          setDiagnosticOrders([]);
+          setPaymentHistory([]);
+          return;
         }
-        return;
-      }
 
-      if (role === 'admin') {
-        setReports([]);
-        setVaccines([]);
-        setReminders([]);
+        // Patient role
         setDoctorProfile(null);
         setDoctorOverview(null);
         setDiagnosticCenterProfile(null);
         setDiagnosticCenterOverview(null);
         setDiagnosticCatalog([]);
-        setConnections([]);
-        setPrescriptions([]);
-        setReferrals([]);
-        setDiagnosticOrders([]);
-        setPaymentHistory([]);
-        return;
-      }
 
-      // Patient role: preserve exact existing patient data loading
-      setDoctorProfile(null);
-      setDoctorOverview(null);
-      setDiagnosticCenterProfile(null);
-      setDiagnosticCenterOverview(null);
-      setDiagnosticCatalog([]);
+        const [liveReports, liveVaccines, liveReminders] = await Promise.all([
+          reportsService.getReports(userId),
+          vaccinesService.getVaccines(userId),
+          remindersService.getReminders(userId)
+        ]);
+        if (seq !== loadSeqRef.current) return;
 
-      const liveReports = await reportsService.getReports(userId);
-      setReports(
-        (liveReports || []).map(r => ({
-          id: r.id,
-          testName: r.test_name,
-          shortName: r.short_name || r.test_name.split(' ')[0],
-          category: r.category || 'General',
-          date: r.test_date,
-          isoDate: r.test_date,
-          diagnosticCenter: r.diagnostic_center || 'Clinic',
-          doctor: r.doctor || 'Attending Physician',
-          fileType: r.file_type || 'PDF',
-          fileSize: r.file_size || 'N/A',
-          filePath: r.file_path,
-          notes: r.notes || '',
-          parameters: (r.test_results || []).map(res => ({
-            id: res.id,
-            name: res.parameter_name,
-            result: res.result_value,
-            unit: res.unit || '',
-            reference: res.reference_range || '',
-            status: res.status || 'Verified'
+        setReports((liveReports || []).map(mapReportRow));
+        setVaccines(
+          (liveVaccines || []).map(v => ({
+            id: v.id,
+            vaccine: v.vaccine_name,
+            dose: v.dose_label,
+            dateGiven: v.date_given,
+            nextDueDate: v.next_due_date,
+            diagnosticCenter: v.provider_center || 'Clinic',
+            notes: v.notes || '',
+            status: v.status || 'Completed',
+            attachmentPath: v.attachment_path
           }))
-        }))
-      );
+        );
+        setReminders(
+          (liveReminders || []).map(rem => ({
+            id: rem.id,
+            type: rem.type,
+            title: rem.title,
+            category: rem.category,
+            description: rem.description || '',
+            dueDate: rem.due_date,
+            formattedDueDate: rem.due_date,
+            reminderTime: rem.reminder_time,
+            reminderBefore: rem.advance_notice,
+            status: rem.status,
+            reportId: rem.linked_report_id,
+            vaccineId: rem.linked_vaccine_id
+          }))
+        );
 
-      const liveVaccines = await vaccinesService.getVaccines(userId);
-      setVaccines(
-        (liveVaccines || []).map(v => ({
-          id: v.id,
-          vaccine: v.vaccine_name,
-          dose: v.dose_label,
-          dateGiven: v.date_given,
-          nextDueDate: v.next_due_date,
-          diagnosticCenter: v.provider_center || 'Clinic',
-          notes: v.notes || '',
-          status: v.status || 'Completed',
-          attachmentPath: v.attachment_path
-        }))
-      );
-
-      const liveReminders = await remindersService.getReminders(userId);
-      setReminders(
-        (liveReminders || []).map(rem => ({
-          id: rem.id,
-          type: rem.type,
-          title: rem.title,
-          category: rem.category,
-          description: rem.description || '',
-          dueDate: rem.due_date,
-          formattedDueDate: rem.due_date,
-          reminderTime: rem.reminder_time,
-          reminderBefore: rem.advance_notice,
-          status: rem.status,
-          reportId: rem.linked_report_id,
-          vaccineId: rem.linked_vaccine_id
-        }))
-      );
-
-      await loadCareData('patient');
-    } catch (err) {
-      if (import.meta.env.DEV) {
-        console.error('Error synchronizing user records:', err);
+        await loadCareData('patient');
+      } catch (err) {
+        if (seq !== loadSeqRef.current) return;
+        if (import.meta.env.DEV) {
+          console.error('Error synchronizing user records:', err);
+        }
+        setProfileLoadError(err.message || 'Could not synchronize account records.');
+        showToast('Could not synchronize cloud records: ' + (err.message || 'Network error'), 'error');
+      } finally {
+        if (inFlightLoadRef.current?.promise === run) {
+          inFlightLoadRef.current = null;
+        }
+        if (seq === loadSeqRef.current) {
+          setIsLoadingData(false);
+        }
       }
-      showToast('Could not synchronize cloud records: ' + (err.message || 'Network error'), 'error');
-    } finally {
-      setIsLoadingData(false);
-    }
+    })();
+
+    inFlightLoadRef.current = { userId, promise: run };
+    return run;
   }, [isSupabaseConfigured, loadCareData, resetAllDataState, showToast]);
 
   const refreshCareData = async () => {
     if (!isSupabaseConfigured || !session?.user) return;
-    const role = user?.role || 'patient';
+    const latestProfile = await profileService.getProfile(session.user.id).catch(() => null);
+    const role = latestProfile?.role || user?.role || 'patient';
+    if (latestProfile) {
+      const updatedName =
+        latestProfile.full_name ||
+        user?.name ||
+        (role === 'doctor' ? 'Doctor' : role === 'diagnostic_center' ? 'Diagnostic Center' : role === 'admin' ? 'Administrator' : 'Patient');
+      setUser(prev =>
+        prev
+          ? {
+              ...prev,
+              role,
+              accountStatus: latestProfile.account_status || prev.accountStatus,
+              mustChangePassword: Boolean(latestProfile.must_change_password || session.user?.app_metadata?.must_change_password),
+              passwordChangedAt: latestProfile.password_changed_at || prev.passwordChangedAt,
+              name: updatedName,
+              initials: buildInitials(updatedName, role),
+              phone: latestProfile.phone || '',
+              address: latestProfile.address || '',
+              username: latestProfile.username || prev.username,
+              bloodGroup: latestProfile.blood_group || '',
+              height: latestProfile.height_cm ? `${latestProfile.height_cm} cm` : '',
+              height_cm: latestProfile.height_cm ?? null,
+              weight: latestProfile.weight_kg ? `${latestProfile.weight_kg} kg` : '',
+              weight_kg: latestProfile.weight_kg ?? null,
+              timezone: latestProfile.timezone || 'UTC'
+            }
+          : prev
+      );
+    }
+
     if (role === 'doctor') {
       const docData = await doctorService.getOverview();
       setDoctorProfile(docData.doctorProfile || null);
@@ -410,25 +508,66 @@ export function AppProvider({ children }) {
       setDiagnosticCenterOverview(dcData.overview || null);
       setDiagnosticCatalog(dcData.catalog || []);
       await loadCareData('diagnostic_center', dcData.centerProfile?.verification_status);
+    } else if (role === 'patient') {
+      const [liveReports, liveVaccines, liveReminders] = await Promise.all([
+        reportsService.getReports(session.user.id).catch(() => null),
+        vaccinesService.getVaccines(session.user.id).catch(() => null),
+        remindersService.getReminders(session.user.id).catch(() => null)
+      ]);
+      if (liveReports) {
+        setReports(liveReports.map(mapReportRow));
+      }
+      if (liveVaccines) {
+        setVaccines(
+          liveVaccines.map(v => ({
+            id: v.id,
+            vaccine: v.vaccine_name,
+            dose: v.dose_label,
+            dateGiven: v.date_given,
+            nextDueDate: v.next_due_date,
+            diagnosticCenter: v.provider_center || 'Clinic',
+            notes: v.notes || '',
+            status: v.status || 'Completed',
+            attachmentPath: v.attachment_path
+          }))
+        );
+      }
+      if (liveReminders) {
+        setReminders(
+          liveReminders.map(rem => ({
+            id: rem.id,
+            type: rem.type,
+            title: rem.title,
+            category: rem.category,
+            description: rem.description || '',
+            dueDate: rem.due_date,
+            formattedDueDate: rem.due_date,
+            reminderTime: rem.reminder_time,
+            reminderBefore: rem.advance_notice,
+            status: rem.status,
+            reportId: rem.linked_report_id,
+            vaccineId: rem.linked_vaccine_id
+          }))
+        );
+      }
+      await loadCareData('patient');
     } else {
       await loadCareData(role);
     }
     const liveNotifs = await notificationsService.getNotifications(session.user.id).catch(() => []);
-    setNotifications(
-      (liveNotifs || []).map(n => ({
-        id: n.id,
-        title: n.title,
-        description: n.description,
-        category: n.category,
-        timestamp: n.created_at,
-        timeAgo: 'Recently',
-        read: Boolean(n.read),
-        icon: n.icon || 'bell',
-        actionUrl: n.action_url || null,
-        metadata: n.metadata || {}
-      }))
-    );
+    setNotifications((liveNotifs || []).map(mapNotificationRow));
   };
+
+  const retrySync = useCallback(() => {
+    if (!session?.user) return Promise.resolve();
+    return loadUserData(
+      session.user.id,
+      session.user.email,
+      session.user.user_metadata,
+      session.user.app_metadata,
+      { dedupe: false }
+    );
+  }, [loadUserData, session]);
 
   // Auth State Listener
   useEffect(() => {
@@ -444,7 +583,8 @@ export function AppProvider({ children }) {
               activeSession.user.id,
               activeSession.user.email,
               activeSession.user.user_metadata,
-              activeSession.user.app_metadata
+              activeSession.user.app_metadata,
+              { dedupe: true }
             );
           } else {
             setIsAuthenticated(false);
@@ -467,7 +607,8 @@ export function AppProvider({ children }) {
             newSession.user.id,
             newSession.user.email,
             newSession.user.user_metadata,
-            newSession.user.app_metadata
+            newSession.user.app_metadata,
+            { dedupe: true }
           );
         } else if (event === 'SIGNED_OUT') {
           setIsAuthenticated(false);
@@ -554,7 +695,7 @@ export function AppProvider({ children }) {
     }
 
     try {
-      await vaccinesService.createVaccine(
+      const created = await vaccinesService.createVaccine(
         session.user.id,
         {
           vaccine_name: newVaccine.vaccine,
@@ -569,6 +710,7 @@ export function AppProvider({ children }) {
       );
       await loadUserData(session.user.id, session.user.email);
       showToast(`Vaccine "${newVaccine.vaccine}" recorded.`, 'success');
+      return created;
     } catch (err) {
       showToast(err.message || 'Failed to record vaccine.', 'error');
       throw err;
@@ -692,8 +834,8 @@ export function AppProvider({ children }) {
       await profileService.updateProfile(session.user.id, {
         full_name: updatedFields.name,
         blood_group: updatedFields.bloodGroup,
-        height_cm: updatedFields.height_cm || (updatedFields.height ? parseInt(updatedFields.height, 10) : null),
-        weight_kg: updatedFields.weight_kg || (updatedFields.weight ? parseInt(updatedFields.weight, 10) : null),
+        height_cm: parseMetricNumber(updatedFields.height_cm, updatedFields.height),
+        weight_kg: parseMetricNumber(updatedFields.weight_kg, updatedFields.weight),
         phone: updatedFields.phone,
         address: updatedFields.address,
         username: updatedFields.username,
@@ -732,6 +874,8 @@ export function AppProvider({ children }) {
         setIsAuthenticated,
         loadUserData,
         refreshCareData,
+        retrySync,
+        profileLoadError,
         logout,
         isSupabaseConfigured,
         isLoadingSession,

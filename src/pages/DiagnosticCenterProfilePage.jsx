@@ -79,7 +79,12 @@ export default function DiagnosticCenterProfilePage() {
           {diagnosticCenterProfile?.center_code && (
             <button
               type="button"
-              onClick={() => navigator.clipboard?.writeText(diagnosticCenterProfile.center_code).then(() => showToast('Center code copied.', 'success'))}
+              onClick={() =>
+                navigator.clipboard
+                  ?.writeText(diagnosticCenterProfile.center_code)
+                  .then(() => showToast('Center code copied.', 'success'))
+                  .catch(() => showToast(`Center code: ${diagnosticCenterProfile.center_code}`, 'info'))
+              }
               className="badge badge-neutral"
               style={{ fontFamily: 'var(--font-mono)', cursor: 'pointer', gap: '5px', border: '1px solid var(--cream-border)' }}
             >

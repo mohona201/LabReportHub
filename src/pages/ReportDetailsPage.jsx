@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   FileText,
@@ -34,22 +34,30 @@ export default function ReportDetailsPage() {
   // Find report strictly by id
   const report = reports.find(r => r.id === id);
 
-  // Check if reminder is already configured for this report
-  const existingReminder = reminders.find(
-    r => report && (r.reportId === report.id || (report.shortName && r.title.includes(report.shortName)))
-  );
+  // Check if reminder is already configured strictly for this report ID
+  const existingReminder = reminders.find(r => report && r.reportId === report.id);
 
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-  const [reportModalOpen, setReportModalOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [reminderModalOpen, setReminderModalOpen] = useState(false);
+  const [isSavingReminder, setIsSavingReminder] = useState(false);
 
   // Reminder form state
   const [reminderForm, setReminderForm] = useState({
     dueDate: existingReminder ? existingReminder.dueDate : '',
     formattedDueDate: existingReminder ? existingReminder.formattedDueDate : '',
-    reminderBefore: existingReminder ? existingReminder.reminderBefore : '1 week before',
+    reminderBefore: existingReminder?.reminderBefore || '1 week',
     reminderTime: existingReminder ? existingReminder.reminderTime : '09:00 AM'
   });
+
+  useEffect(() => {
+    setReminderForm({
+      dueDate: existingReminder ? existingReminder.dueDate : '',
+      formattedDueDate: existingReminder ? existingReminder.formattedDueDate : '',
+      reminderBefore: existingReminder?.reminderBefore || '1 week',
+      reminderTime: existingReminder ? existingReminder.reminderTime : '09:00 AM'
+    });
+  }, [existingReminder]);
 
   if (!report && isLoadingData) {
     return (
@@ -82,9 +90,12 @@ export default function ReportDetailsPage() {
   const handleDownload = async () => {
     if (report.filePath) {
       try {
-        const signedUrl = await storageService.getSignedUrl(report.filePath);
-        if (signedUrl) {
-          window.open(signedUrl, '_blank', 'noopener,noreferrer');
+        const { downloadUrl } = await storageService.getAuthorizedSignedUrls(report.filePath, {
+          kind: 'report',
+          downloadFileName: `${(report.testName || 'report').replace(/[^a-zA-Z0-9._-]/g, '_')}`
+        });
+        if (downloadUrl) {
+          window.open(downloadUrl, '_blank', 'noopener,noreferrer');
           return;
         }
       } catch (err) {
@@ -136,38 +147,56 @@ export default function ReportDetailsPage() {
   };
 
   const confirmDelete = async () => {
-    await deleteReport(report.id);
-    setDeleteModalOpen(false);
-    navigate('/reports');
+    setIsDeleting(true);
+    try {
+      await deleteReport(report.id);
+      setDeleteModalOpen(false);
+      navigate('/reports');
+    } catch (_) {
+      // Toast already surfaced by context
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
-  const handleSaveReminder = (e) => {
+  const handleSaveReminder = async (e) => {
     e.preventDefault();
     if (!reminderForm.dueDate) {
       showToast('Please select a reminder due date.', 'warning');
       return;
     }
 
-    addReminder({
-      id: existingReminder?.id || `rem-${Date.now()}`,
-      type: 'test',
-      title: `${report.shortName || report.testName} Test`,
-      category: 'Test Reminder',
-      description: `Repeat ${report.testName} follow-up test`,
-      lastDate: report.date,
-      dueDate: reminderForm.dueDate,
-      formattedDueDate: formatDisplayDate(reminderForm.dueDate),
-      reminderTime: reminderForm.reminderTime,
-      reminderBefore: reminderForm.reminderBefore,
-      status: 'upcoming',
-      reportId: report.id
-    });
-    setReminderModalOpen(false);
+    setIsSavingReminder(true);
+    try {
+      await addReminder({
+        id: existingReminder?.id || `rem-${Date.now()}`,
+        type: 'test',
+        title: `${report.shortName || report.testName} Test`,
+        category: 'Test Reminder',
+        description: `Repeat ${report.testName} follow-up test`,
+        lastDate: report.date,
+        dueDate: reminderForm.dueDate,
+        formattedDueDate: formatDisplayDate(reminderForm.dueDate),
+        reminderTime: reminderForm.reminderTime,
+        reminderBefore: reminderForm.reminderBefore,
+        status: 'upcoming',
+        reportId: report.id
+      });
+      setReminderModalOpen(false);
+    } catch (_) {
+      // Toast already surfaced by context
+    } finally {
+      setIsSavingReminder(false);
+    }
   };
 
-  const handleRemoveReminder = () => {
-    if (existingReminder) {
-      removeReminder(existingReminder.id);
+  const handleRemoveReminder = async () => {
+    if (!existingReminder) return;
+    try {
+      await removeReminder(existingReminder.id);
+      setReminderModalOpen(false);
+    } catch (_) {
+      // Toast already surfaced by context
     }
   };
 
@@ -302,14 +331,28 @@ export default function ReportDetailsPage() {
             </p>
           </div>
 
-          <button
-            onClick={() => setReminderModalOpen(true)}
-            className="btn btn-secondary btn-sm"
-            style={{ gap: '6px' }}
-          >
-            <Bell size={13} />
-            <span>{existingReminder ? 'Edit Repeat Reminder' : 'Set Repeat Reminder'}</span>
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            {existingReminder && (
+              <button
+                type="button"
+                onClick={handleRemoveReminder}
+                className="btn btn-ghost btn-sm"
+                style={{ gap: '5px', color: 'var(--red)' }}
+              >
+                <Trash2 size={13} />
+                <span>Remove Reminder</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setReminderModalOpen(true)}
+              className="btn btn-secondary btn-sm"
+              style={{ gap: '6px' }}
+            >
+              <Bell size={13} />
+              <span>{existingReminder ? 'Edit Repeat Reminder' : 'Set Repeat Reminder'}</span>
+            </button>
+          </div>
         </div>
 
         {report.parameters && report.parameters.length > 0 ? (
@@ -423,11 +466,12 @@ export default function ReportDetailsPage() {
             </button>
             <button
               type="button"
+              disabled={isDeleting}
               onClick={confirmDelete}
               className="btn btn-sm"
               style={{ backgroundColor: '#B83220', color: '#FFFFFF', border: 'none' }}
             >
-              Delete Permanently
+              {isDeleting ? 'Deleting...' : 'Delete Permanently'}
             </button>
           </div>
         </div>
@@ -517,11 +561,12 @@ export default function ReportDetailsPage() {
               </button>
               <button
                 type="submit"
+                disabled={isSavingReminder}
                 className="btn btn-primary btn-sm"
                 style={{ gap: '6px' }}
               >
                 <Bell size={14} />
-                <span>Save Reminder</span>
+                <span>{isSavingReminder ? 'Saving...' : 'Save Reminder'}</span>
               </button>
             </div>
           </div>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Navigate } from 'react-router-dom';
 import { KeyRound, ShieldAlert, Eye, EyeOff, CheckCircle2, LogOut } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import adminService from '../services/adminService';
@@ -17,6 +17,13 @@ export default function AdminFirstPasswordPage() {
   const [showNew, setShowNew] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
+
+  if (user && user.role !== 'admin') {
+    return <Navigate to="/" replace />;
+  }
+  if (user?.role === 'admin' && !user?.mustChangePassword) {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();

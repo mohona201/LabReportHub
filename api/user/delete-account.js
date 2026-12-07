@@ -84,11 +84,12 @@ export default async function handler(req, res) {
     }
 
     await writeAuditLog(supabase, {
-      actorId: userId,
+      actorId: null,
       actorRole: profile?.role || 'patient',
       action: 'user_self_deleted',
       entityType: 'profile',
-      entityId: userId
+      entityId: userId,
+      metadata: { selfDeletedUserId: userId }
     }).catch(() => {});
 
     return res.status(200).json({

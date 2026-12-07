@@ -87,7 +87,7 @@ function ProtectedRoute({ children }) {
 }
 
 function RoleRoute({ allowedRoles, requireApprovedDoctor = false, requireApprovedCenter = false, allowTempPasswordAdmin = false, children }) {
-  const { user, doctorProfile, diagnosticCenterProfile, isSupabaseConfigured, isLoadingData } = useApp();
+  const { user, doctorProfile, diagnosticCenterProfile, isSupabaseConfigured, isLoadingData, profileLoadError, retrySync, logout } = useApp();
 
   if (!isSupabaseConfigured || isE2EBypassActive()) {
     return children;
@@ -100,8 +100,25 @@ function RoleRoute({ allowedRoles, requireApprovedDoctor = false, requireApprove
       (preliminaryRole === 'doctor' && !doctorProfile) ||
       (preliminaryRole === 'diagnostic_center' && !diagnosticCenterProfile));
 
-  if (waitingForRoleProfile) {
+  if (waitingForRoleProfile || (!user && !profileLoadError)) {
     return <RouteLoadingFallback />;
+  }
+
+  if (!user && profileLoadError) {
+    return (
+      <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px', backgroundColor: 'var(--warm-white)' }}>
+        <div className="card" style={{ maxWidth: '420px', width: '100%' }}>
+          <div className="card-body" style={{ padding: '28px', textAlign: 'center', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <h2 style={{ fontSize: '18px', fontWeight: 700, margin: 0 }}>Could not load account profile</h2>
+            <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', margin: 0 }}>{profileLoadError}</p>
+            <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
+              <button type="button" className="btn btn-brand" onClick={() => retrySync()}>Retry Sync</button>
+              <button type="button" className="btn btn-secondary" onClick={() => logout()}>Sign Out</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   const role = user?.role || 'patient';

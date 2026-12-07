@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Upload, FileText, X } from 'lucide-react';
 import Modal from '../Modal';
 import LoadingSpinner from '../animations/LoadingSpinner';
@@ -25,9 +25,10 @@ export default function UploadPrescriptionModal({
   const [notes, setNotes] = useState('');
   const [file, setFile] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const wasOpenRef = useRef(false);
 
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !wasOpenRef.current) {
       setPatientId(fixedPatientId || (patients[0]?.id || ''));
       setPrescriptionDate(getTodayIsoLocal());
       setTitle('');
@@ -35,6 +36,7 @@ export default function UploadPrescriptionModal({
       setNotes('');
       setFile(null);
     }
+    wasOpenRef.current = isOpen;
   }, [isOpen, fixedPatientId, patients]);
 
   const handleFileChange = async (e) => {

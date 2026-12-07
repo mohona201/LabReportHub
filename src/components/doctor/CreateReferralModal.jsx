@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Plus, Trash2, ClipboardList } from 'lucide-react';
 import Modal from '../Modal';
 import LoadingSpinner from '../animations/LoadingSpinner';
@@ -48,9 +48,10 @@ export default function CreateReferralModal({
   const [tests, setTests] = useState([createEmptyTestRow()]);
   const [centers, setCenters] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const wasOpenRef = useRef(false);
 
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !wasOpenRef.current) {
       setPatientId(fixedPatientId || (patients[0]?.id || ''));
       setReferralDate(getTodayIsoLocal());
       setTests([createEmptyTestRow()]);
@@ -59,6 +60,7 @@ export default function CreateReferralModal({
         .then(list => setCenters(list || []))
         .catch(() => setCenters([]));
     }
+    wasOpenRef.current = isOpen;
   }, [isOpen, fixedPatientId, patients]);
 
   const updateRow = (idx, field, value) => {

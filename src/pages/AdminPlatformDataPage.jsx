@@ -121,11 +121,18 @@ export default function AdminPlatformDataPage() {
     isOpen: false,
     title: '',
     signedUrl: null,
+    downloadUrl: null,
     fileType: 'PDF',
     fileName: 'document.pdf',
     isLoading: false,
     error: null
   });
+
+  useEffect(() => {
+    const paramTab = searchParams.get('tab');
+    const resolved = RESOURCE_TABS.some(t => t.key === paramTab) ? paramTab : 'orders';
+    setActiveTab(resolved);
+  }, [searchParams]);
 
   const loadResource = useCallback(async (tab = activeTab) => {
     if (!isSupabaseConfigured) {
@@ -212,19 +219,25 @@ export default function AdminPlatformDataPage() {
   const handlePreviewFile = async (row) => {
     const filePath = row.file_path || row.storage_path || row.attachment_path;
     if (!filePath) return;
+    const derivedName = filePath.split('/').pop() || 'document.pdf';
     setPreviewState({
       isOpen: true,
       title: row.test_name || row.title || row.vaccine_name || 'Private Storage File',
       signedUrl: null,
+      downloadUrl: null,
       fileType: row.file_type || 'PDF',
-      fileName: filePath.split('/').pop(),
+      fileName: derivedName,
       isLoading: true,
       error: null
     });
     try {
       const kind = row.storage_path ? 'prescription' : filePath.includes('/diagnostic/') ? 'diagnostic' : 'report';
-      const url = await storageService.getSignedUrl(filePath, 180, kind);
-      setPreviewState(prev => ({ ...prev, isLoading: false, signedUrl: url }));
+      const { signedUrl, downloadUrl } = await storageService.getAuthorizedSignedUrls(filePath, {
+        kind,
+        downloadFileName: derivedName
+      });
+      if (!signedUrl) throw new Error('Unable to authorize preview.');
+      setPreviewState(prev => ({ ...prev, isLoading: false, signedUrl, downloadUrl }));
     } catch (err) {
       setPreviewState(prev => ({ ...prev, isLoading: false, error: err.message || 'Unable to authorize preview.' }));
     }
@@ -413,7 +426,7 @@ export default function AdminPlatformDataPage() {
                               <Edit3 size={13} />
                             </button>
                           )}
-                          {canEdit && !isImmutableLedger && (
+                          {canEdit && !isImmutableLedger && activeTab !== 'orders' && (
                             <button
                               type="button"
                               onClick={() => handleDeleteRecord(row)}
@@ -490,12 +503,23 @@ export default function AdminPlatformDataPage() {
               <div><strong>{adjOrder.test_name}</strong> — {adjOrder.patientName}</div>
               <div>Total: {Number(adjOrder.total_price).toFixed(2)} • Paid: {Number(adjOrder.paid_amount).toFixed(2)} • Due: {Number(adjOrder.due_amount).toFixed(2)}</div>
             </div>
-            <div className="grid-2">
+            <div className="grid-3-col-responsive" style={{ gap: '10px' }}>
               <div>
                 <label htmlFor="adj-type" style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Entry Type</label>
                 <select id="adj-type" className="input" value={adjType} onChange={(e) => setAdjType(e.target.value)}>
                   <option value="adjustment">Adjustment (+/-)</option>
                   <option value="reversal">Reversal (Negative Refund)</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="adj-method" style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Method</label>
+                <select id="adj-method" className="input" value={adjMethod} onChange={(e) => setAdjMethod(e.target.value)}>
+                  <option value="other">Other</option>
+                  <option value="cash">Cash</option>
+                  <option value="card">Card / POS</option>
+                  <option value="mobile_banking">Mobile Banking</option>
+                  <option value="bank_transfer">Bank Transfer</option>
+                  <option value="online_gateway">Online Gateway</option>
                 </select>
               </div>
               <div>
@@ -509,7 +533,9 @@ export default function AdminPlatformDataPage() {
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
               <button type="button" onClick={() => setAdjOrder(null)} className="btn btn-secondary btn-sm">Cancel</button>
-              <button type="submit" disabled={isSaving} className="btn btn-brand btn-sm">Append Immutable Entry</button>
+              <button type="submit" disabled={isSaving} className="btn btn-brand btn-sm" style={{ gap: '6px' }}>
+                {isSaving ? <LoadingSpinner size="xs" color="#fff" /> : 'Append Immutable Entry'}
+              </button>
             </div>
           </form>
         )}
@@ -520,6 +546,7 @@ export default function AdminPlatformDataPage() {
         onClose={() => setPreviewState(prev => ({ ...prev, isOpen: false }))}
         title={previewState.title}
         signedUrl={previewState.signedUrl}
+        downloadUrl={previewState.downloadUrl}
         fileType={previewState.fileType}
         fileName={previewState.fileName}
         isLoading={previewState.isLoading}

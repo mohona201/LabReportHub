@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import {
   Search,
@@ -24,7 +24,7 @@ import storageService from '../services/storageService';
 
 export default function ReportsPage() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const initialQuery = searchParams.get('q') || '';
 
   const { reports, deleteReport, showToast, isLoadingData } = useApp();
@@ -35,6 +35,11 @@ export default function ReportsPage() {
   const [selectedStatus, setSelectedStatus] = useState('ALL');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 6;
+
+  useEffect(() => {
+    setSearchQuery(searchParams.get('q') || '');
+    setCurrentPage(1);
+  }, [searchParams]);
 
   // Dynamic filter lists from user's actual reports
   const availableCenters = useMemo(() => {
@@ -84,14 +89,20 @@ export default function ReportsPage() {
     setSelectedCenter('ALL');
     setSelectedStatus('ALL');
     setCurrentPage(1);
+    if (searchParams.get('q')) {
+      setSearchParams({}, { replace: true });
+    }
   };
 
   const handleDownload = async (report) => {
     if (report.filePath) {
       try {
-        const signedUrl = await storageService.getSignedUrl(report.filePath);
-        if (signedUrl) {
-          window.open(signedUrl, '_blank', 'noopener,noreferrer');
+        const { downloadUrl } = await storageService.getAuthorizedSignedUrls(report.filePath, {
+          kind: 'report',
+          downloadFileName: `${(report.testName || 'report').replace(/[^a-zA-Z0-9._-]/g, '_')}`
+        });
+        if (downloadUrl) {
+          window.open(downloadUrl, '_blank', 'noopener,noreferrer');
           return;
         }
       } catch (err) {

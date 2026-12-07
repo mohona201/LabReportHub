@@ -68,6 +68,17 @@ export default function LoginPage() {
     setIsSubmitting(true);
     setErrorMessage(null);
 
+    const previousSessionMode =
+      typeof window !== 'undefined' ? window.localStorage.getItem('labreporthub_session_mode') : null;
+    const restoreSessionMode = () => {
+      if (typeof window === 'undefined') return;
+      if (previousSessionMode === null) {
+        window.localStorage.removeItem('labreporthub_session_mode');
+      } else {
+        window.localStorage.setItem('labreporthub_session_mode', previousSessionMode);
+      }
+    };
+
     try {
       if (typeof window !== 'undefined') {
         window.localStorage.setItem('labreporthub_session_mode', rememberMe ? 'local' : 'session');
@@ -78,14 +89,22 @@ export default function LoginPage() {
       let mustChangePassword = Boolean(authResult?.user?.app_metadata?.must_change_password);
       let accountStatus = 'active';
       if (authResult?.user?.id) {
-        const prof = await profileService.getProfile(authResult.user.id).catch(() => null);
+        let prof = await profileService.getProfile(authResult.user.id);
+        if (!prof) {
+          prof = await profileService.ensureProfileExists(authResult.user.id, {
+            email: authResult.user.email,
+            full_name: authResult.user.user_metadata?.full_name,
+            username: authResult.user.user_metadata?.username
+          });
+        }
         role = prof?.role || 'patient';
         accountStatus = prof?.account_status || 'active';
         mustChangePassword = mustChangePassword || Boolean(prof?.must_change_password);
       }
 
       if (accountStatus !== 'active') {
-        await authService.signOut().catch(() => {});
+        restoreSessionMode();
+        await authService.signOut().catch(() => { });
         setIsAuthenticated(false);
         setErrorMessage(`Your account is currently ${accountStatus}. Please contact an administrator.`);
         showToast('Account access restricted.', 'error');
@@ -115,14 +134,15 @@ export default function LoginPage() {
       } else {
         const safePatientRedirect =
           requestedPath &&
-          !requestedPath.startsWith('/doctor') &&
-          !requestedPath.startsWith('/diagnostic-center') &&
-          !requestedPath.startsWith('/admin')
+            !requestedPath.startsWith('/doctor') &&
+            !requestedPath.startsWith('/diagnostic-center') &&
+            !requestedPath.startsWith('/admin')
             ? requestedPath
             : '/dashboard';
         navigate(safePatientRedirect);
       }
     } catch (err) {
+      restoreSessionMode();
       setErrorMessage(err.message || 'Authentication failed. Please check your email and password.');
       showToast(err.message || 'Login failed', 'error');
     } finally {
@@ -337,7 +357,9 @@ export default function LoginPage() {
               <label className="input-label" htmlFor="login-email">Email Address</label>
               <input
                 id="login-email"
+                name="email"
                 type="email"
+                autoComplete="email"
                 required
                 placeholder="name@example.com"
                 className="input-field form-input"
@@ -364,7 +386,9 @@ export default function LoginPage() {
               <div style={{ position: 'relative' }}>
                 <input
                   id="login-password"
+                  name="password"
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
                   required
                   placeholder="Enter your account password"
                   className="input-field form-input"

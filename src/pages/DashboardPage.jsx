@@ -43,6 +43,7 @@ export default function DashboardPage() {
   // Distinct categories count
   const testCategories = Array.from(new Set(reports.map(r => r.category || r.shortName).filter(Boolean)));
   const recentReports = reports.slice(0, 4);
+  const upcomingReminders = (reminders || []).filter(r => !r.status || r.status === 'upcoming');
 
   // Latest report parameters for trend preview
   const latestReport = reports[0];
@@ -123,12 +124,12 @@ export default function DashboardPage() {
         />
         <StatCard
           title="Upcoming Reminders"
-          value={reminders.length}
-          subtitle={reminders.length > 0 ? `Next: ${reminders[0].formattedDueDate || reminders[0].dueDate}` : "No reminders due"}
+          value={upcomingReminders.length}
+          subtitle={upcomingReminders.length > 0 ? `Next: ${upcomingReminders[0].formattedDueDate || upcomingReminders[0].dueDate}` : "No reminders due"}
           icon={Bell}
           iconBg="var(--yellow-soft)"
           iconColor="var(--yellow-dark)"
-          badgeText={reminders.length > 0 ? "Scheduled" : "Clear"}
+          badgeText={upcomingReminders.length > 0 ? "Scheduled" : "Clear"}
           badgeType="attention"
           isLoading={isLoadingData}
         />
@@ -229,9 +230,9 @@ export default function DashboardPage() {
         {/* Reminder Items List */}
         {isLoadingData ? (
           <SkeletonLoader type="list" count={2} />
-        ) : reminders.length > 0 ? (
+        ) : upcomingReminders.length > 0 ? (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }} className="grid-3-col-responsive">
-            {reminders.slice(0, 4).map((rem) => (
+            {upcomingReminders.slice(0, 4).map((rem) => (
               <div
                 key={rem.id}
                 style={{

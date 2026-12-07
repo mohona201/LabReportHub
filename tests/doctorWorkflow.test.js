@@ -21,7 +21,11 @@ import referralsHandler from '../api/referrals/index.js';
 import signedUrlHandler from '../api/files/signed-url.js';
 import adminDoctorsHandler from '../api/_lib/adminDoctorsHandler.js';
 import adminPlatformHandler from '../api/admin/platform.js';
-import cronRemindersHandler from '../api/cron/reminders.js';
+import cronRemindersHandler, {
+  addDaysIso,
+  getLocalDateInTimezone,
+  isReminderDueForEvaluation
+} from '../api/cron/reminders.js';
 import { detectSignature, validateDocumentFile } from '../src/services/ocr/imagePreprocessor.js';
 import deleteAccountHandler from '../api/user/delete-account.js';
 import { profileService } from '../src/services/profileService.js';
@@ -518,5 +522,44 @@ test('QA Regression Checks: Cron Auth, Delete-Account Auth & Safe Method Boundar
       await deleteAccountHandler(req, res);
       assert.equal(res.statusCode, 401);
     }
+  });
+
+  await t.test('3. cron/reminders advance_notice & user timezone logic computes local trigger window accurately', () => {
+    const utcEvening = new Date('2026-12-06T20:00:00.000Z');
+    assert.equal(getLocalDateInTimezone(utcEvening, 'UTC'), '2026-12-06');
+    assert.equal(getLocalDateInTimezone(utcEvening, 'Asia/Dhaka'), '2026-12-07');
+    assert.equal(addDaysIso('2026-12-07', 7), '2026-12-14');
+
+    const weekAheadDhaka = isReminderDueForEvaluation(
+      { due_date: '2026-12-14', advance_notice: '1 week' },
+      utcEvening,
+      'Asia/Dhaka'
+    );
+    assert.equal(weekAheadDhaka.due, true);
+    assert.equal(weekAheadDhaka.localToday, '2026-12-07');
+
+    const weekAheadUtc = isReminderDueForEvaluation(
+      { due_date: '2026-12-14', advance_notice: '1 week' },
+      utcEvening,
+      'UTC'
+    );
+    assert.equal(weekAheadUtc.due, false);
+
+    const farFuture = isReminderDueForEvaluation(
+      { due_date: '2026-12-20', advance_notice: '1 day' },
+      utcEvening,
+      'UTC'
+    );
+    assert.equal(farFuture.due, false);
+  });
+
+  await t.test('4. /api/files/signed-url rejects non-POST (405) and unauthenticated requests (401)', async () => {
+    const getRes = createMockReqRes({ method: 'GET' });
+    await signedUrlHandler(getRes.req, getRes.res);
+    assert.equal(getRes.res.statusCode, 405);
+
+    const postRes = createMockReqRes({ method: 'POST', body: { filePath: 'a/b', kind: 'avatar' } });
+    await signedUrlHandler(postRes.req, postRes.res);
+    assert.equal(postRes.res.statusCode, 401);
   });
 });

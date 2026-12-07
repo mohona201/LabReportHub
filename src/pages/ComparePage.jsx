@@ -49,6 +49,21 @@ export default function ComparePage() {
     );
   }, [reports, selectedTestType]);
 
+  const handleCategoryChange = (nextType) => {
+    setSelectedTestType(nextType);
+    if (!nextType || nextType === 'All') return;
+    const validIds = new Set(
+      reports
+        .filter(
+          r =>
+            (r.category && r.category.toLowerCase() === nextType.toLowerCase()) ||
+            (r.shortName && r.shortName.toLowerCase() === nextType.toLowerCase())
+        )
+        .map(r => r.id)
+    );
+    setSelectedForComparison(prev => prev.filter(id => validIds.has(id)));
+  };
+
   const handleLaunchCompare = (viewMode = 'table') => {
     if (selectedForComparison.length < 2) {
       showToast('Please select at least 2 reports to generate a comparison.', 'warning');
@@ -107,7 +122,7 @@ export default function ComparePage() {
               id="compare-category"
               className="select-field"
               value={selectedTestType}
-              onChange={(e) => setSelectedTestType(e.target.value)}
+              onChange={(e) => handleCategoryChange(e.target.value)}
               style={{ fontSize: '14px', padding: '12px 14px' }}
             >
               <option value="All">All Categories ({reports.length} total reports)</option>

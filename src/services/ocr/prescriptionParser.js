@@ -48,9 +48,12 @@ export function extractExplicitPrescriptionTokens(lineText) {
 
   let medicationCandidate = '';
   if (looksLikeMedication) {
-    let stripped = trimmed.replace(FORM_PREFIX_REGEX, '').trim();
-    if (dosageMatch && dosageMatch.index > 0) {
-      stripped = stripped.slice(0, Math.min(stripped.length, dosageMatch.index)).trim();
+    const prefixMatch = trimmed.match(FORM_PREFIX_REGEX);
+    const prefixLen = prefixMatch ? prefixMatch[0].length : 0;
+    let stripped = trimmed.slice(prefixLen).trim();
+    const strippedDosageMatch = stripped.match(DOSAGE_REGEX);
+    if (strippedDosageMatch && strippedDosageMatch.index > 0) {
+      stripped = stripped.slice(0, strippedDosageMatch.index).trim();
     }
     medicationCandidate = stripped.replace(/[^a-zA-Z0-9\-\s.+()/]/g, '').trim();
   }

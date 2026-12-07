@@ -446,7 +446,10 @@ async function handleCreateOrder(req, res) {
       p_notes: 'Initial order payment',
       p_recorded_by: user.id
     });
-    if (payErr) throw payErr;
+    if (payErr) {
+      await supabase.from('diagnostic_test_orders').delete().eq('id', order.id).catch(() => {});
+      throw payErr;
+    }
     finalOrder = payRes?.order || finalOrder;
     initialTx = payRes?.transaction || null;
   }

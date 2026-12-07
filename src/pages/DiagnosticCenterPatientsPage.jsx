@@ -10,7 +10,7 @@ import SkeletonLoader from '../components/animations/SkeletonLoader';
 const BLOOD_GROUPS = ['', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
 export default function DiagnosticCenterPatientsPage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { isSupabaseConfigured, showToast } = useApp();
 
@@ -45,12 +45,21 @@ export default function DiagnosticCenterPatientsPage() {
   }, [isSupabaseConfigured, showToast]);
 
   useEffect(() => {
-    loadPatients(searchParams.get('q') || '');
+    const paramQ = searchParams.get('q') || '';
+    setQuery(paramQ);
+    loadPatients(paramQ);
   }, [searchParams, loadPatients]);
 
   const handleSearch = (e) => {
     e.preventDefault();
-    loadPatients(query);
+    const trimmed = query.trim();
+    if (trimmed) {
+      setSearchParams({ q: trimmed });
+    } else if (searchParams.get('q')) {
+      setSearchParams({});
+    } else {
+      loadPatients('');
+    }
   };
 
   const handleCreatePatient = async (e) => {
@@ -134,7 +143,11 @@ export default function DiagnosticCenterPatientsPage() {
             type="button"
             onClick={() => {
               setQuery('');
-              loadPatients('');
+              if (searchParams.get('q')) {
+                setSearchParams({});
+              } else {
+                loadPatients('');
+              }
             }}
             className="btn btn-secondary btn-sm"
             style={{ minHeight: '42px' }}

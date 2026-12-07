@@ -213,14 +213,7 @@ export function parseCandidateRowFromLine(lineText, pageNumber = 1, lineConfiden
   let referenceRange = '';
   let reportedFlag = 'Normal';
 
-  // Check explicit lab flags: [H], [L], High, Low, *
-  if (/\b(high|\[h\]|\*h\b|\*)/i.test(remainder)) {
-    reportedFlag = 'High';
-  } else if (/\b(low|\[l\]|\*l\b)/i.test(remainder)) {
-    reportedFlag = 'Low';
-  }
-
-  // Identify unit from remainder
+  // Identify unit from remainder first so exponential units (e.g. 10*3/uL) are stripped before flag parsing
   const words = remainder.split(/\s+/);
   let remainderWithoutUnit = remainder;
 
@@ -229,21 +222,28 @@ export function parseCandidateRowFromLine(lineText, pageNumber = 1, lineConfiden
     const matchedUnit = COMMON_UNITS.find(u => u === cleanWord);
     if (matchedUnit) {
       unit = word.replace(/[(),;:]/g, '');
-      remainderWithoutUnit = remainder.replace(new RegExp(`\\b${escapeRegExp(word)}\\b`, 'i'), '').trim();
+      remainderWithoutUnit = remainder.replace(new RegExp(`(?:^|\\s)${escapeRegExp(word)}(?=\\s|$)`, 'i'), ' ').trim();
       break;
     }
+  }
+
+  // Check explicit lab flags: [H], [L], High, Low, standalone *
+  if (/(?:^|\s)(?:high|\[h\]|\*h|\*)(?=\s|$)/i.test(remainderWithoutUnit)) {
+    reportedFlag = 'High';
+  } else if (/(?:^|\s)(?:low|\[l\]|\*l)(?=\s|$)/i.test(remainderWithoutUnit)) {
+    reportedFlag = 'Low';
   }
 
   // Identify reference range in remainder
   // Pattern 1: Low - High (e.g. 13.8 - 17.2, 70 - 99, 4.0-10.0)
   const rangePattern = /(\d+(?:\.\d+)?)\s*(?:-|to)\s*(\d+(?:\.\d+)?)/i;
   const rangeMatch = remainderWithoutUnit.match(rangePattern);
+  const numVal = parseFloat(rawValueToken.replace(/[^\d.-]/g, ''));
 
   if (rangeMatch) {
     referenceRange = `${rangeMatch[1]} - ${rangeMatch[2]}`;
     const lowBound = parseFloat(rangeMatch[1]);
     const highBound = parseFloat(rangeMatch[2]);
-    const numVal = parseFloat(rawValueToken.replace(/[^\d.-]/g, ''));
 
     if (Number.isFinite(numVal) && Number.isFinite(lowBound) && Number.isFinite(highBound)) {
       if (numVal < lowBound) reportedFlag = 'Low';
@@ -251,11 +251,19 @@ export function parseCandidateRowFromLine(lineText, pageNumber = 1, lineConfiden
       else reportedFlag = 'Normal';
     }
   } else {
-    // Pattern 2: Cutoff range (e.g. < 200, <= 5.7, > 60)
-    const cutoffPattern = /([<>]=?\s*\d+(?:\.\d+)?)/i;
+    // Pattern 2: Cutoff range (e.g. < 200, <= 5.7, > 60, >= 40)
+    const cutoffPattern = /([<>]=?)\s*(\d+(?:\.\d+)?)/i;
     const cutoffMatch = remainderWithoutUnit.match(cutoffPattern);
     if (cutoffMatch) {
-      referenceRange = cutoffMatch[1].trim();
+      const op = cutoffMatch[1];
+      const threshold = parseFloat(cutoffMatch[2]);
+      referenceRange = `${op} ${cutoffMatch[2]}`.trim();
+      if (Number.isFinite(numVal) && Number.isFinite(threshold)) {
+        if (op === '<') reportedFlag = numVal < threshold ? 'Normal' : 'High';
+        else if (op === '<=') reportedFlag = numVal <= threshold ? 'Normal' : 'High';
+        else if (op === '>') reportedFlag = numVal > threshold ? 'Normal' : 'Low';
+        else if (op === '>=') reportedFlag = numVal >= threshold ? 'Normal' : 'Low';
+      }
     }
   }
 

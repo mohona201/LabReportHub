@@ -94,7 +94,7 @@ export default function PublicSharePage() {
   if (loading) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--warm-white)' }}>
-        <LoadingSpinner size="lg" message="Verifying secure medical share link..." />
+        <LoadingSpinner size="lg" centered label="Verifying secure medical share link..." />
       </div>
     );
   }
@@ -255,16 +255,27 @@ export default function PublicSharePage() {
                     </div>
                   </div>
                   {report.fileUrl && report.fileUrl !== '#' && (
-                    <a
-                      href={report.fileUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn btn-secondary btn-sm"
-                      style={{ gap: '6px' }}
-                    >
-                      <Download size={13} />
-                      <span>Original Document</span>
-                    </a>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                      <a
+                        href={report.fileUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn btn-secondary btn-sm"
+                        style={{ gap: '6px' }}
+                      >
+                        <ExternalLink size={13} />
+                        <span>View</span>
+                      </a>
+                      <a
+                        href={report.downloadUrl || report.fileUrl}
+                        download={`${(report.testName || 'report').replace(/[^a-zA-Z0-9._-]/g, '_')}`}
+                        className="btn btn-brand btn-sm"
+                        style={{ gap: '6px' }}
+                      >
+                        <Download size={13} />
+                        <span>Download</span>
+                      </a>
+                    </div>
                   )}
                 </div>
 
@@ -340,6 +351,17 @@ export default function PublicSharePage() {
                 )}
               </div>
             ))}
+          </div>
+        )}
+        {/* Empty Verified Share State */}
+        {shareData && (!shareData.reports || shareData.reports.length === 0) && !requiresPin && !errorMessage && (
+          <div className="card" style={{ padding: '32px', textAlign: 'center' }}>
+            <h2 style={{ fontSize: '18px', fontWeight: 700, color: 'var(--black)', marginBottom: '6px' }}>
+              No Shared Reports Available
+            </h2>
+            <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', margin: 0 }}>
+              This share link is valid, but none of its linked reports are currently present.
+            </p>
           </div>
         )}
       </div>

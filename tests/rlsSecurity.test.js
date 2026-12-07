@@ -20,6 +20,10 @@ const MIGRATION_4 = path.resolve(
   process.cwd(),
   'supabase/migrations/20261130000000_admin_system_and_security.sql'
 );
+const MIGRATION_5 = path.resolve(
+  process.cwd(),
+  'supabase/migrations/20261207000000_restore_referral_triggers_and_security.sql'
+);
 
 const IDS = {
   patientA: '11111111-1111-4111-8111-111111111111',
@@ -142,6 +146,10 @@ async function createSupabaseTestDb() {
   await db.exec(sql4);
   // Run migration 4 a second time to verify idempotency
   await db.exec(sql4);
+
+  const sql5 = fs.readFileSync(MIGRATION_5, 'utf8');
+  await db.exec(sql5);
+  await db.exec(sql5);
 
   // Seed test accounts (auth.users triggers handle_new_user -> creates profiles with role='patient')
   const users = [
@@ -1716,6 +1724,49 @@ test('PostgreSQL Migration & Real RLS Security Verification', async (t) => {
 
     // Restore centerA active status cleanly
     await db.query(`UPDATE public.profiles SET account_status = 'active', suspended_at = NULL WHERE id = $1`, [IDS.centerA]);
+  });
+
+  await t.test('20. Restored Referral Triggers, Active-Only Center Directory RPC & Safe Signup Vitals Preservation', async () => {
+    const trigRes = await db.query(
+      `SELECT c.relname, t.tgname FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid WHERE c.relname IN ('test_referrals', 'referral_reports') AND NOT t.tgisinternal ORDER BY c.relname, t.tgname`
+    );
+    assert.deepEqual(
+      trigRes.rows.map((r) => `${r.relname}:${r.tgname}`),
+      ['referral_reports:trg_validate_referral_report_ownership', 'test_referrals:trg_enforce_referral_state_machine']
+    );
+
+    // Suspended center with stale verification_status='approved' must NOT appear in list_approved_diagnostic_centers()
+    await db.query(`UPDATE public.profiles SET account_status = 'suspended', suspended_at = now() WHERE id = $1`, [IDS.centerA]);
+    const dirWhenSuspended = await runAs(db, 'authenticated', IDS.patientA, (tx) =>
+      tx.query(`SELECT user_id FROM public.list_approved_diagnostic_centers()`)
+    );
+    assert.equal(dirWhenSuspended.rows.some((r) => r.user_id === IDS.centerA), false, 'Suspended center must not appear in directory RPC');
+    await db.query(`UPDATE public.profiles SET account_status = 'active', suspended_at = NULL WHERE id = $1`, [IDS.centerA]);
+
+    // Signup trigger preserves safe patient vitals while enforcing role='patient' even if admin spoofed
+    const testPatId = 'cccc1111-cccc-4ccc-8ccc-cccccccc1111';
+    await db.query(
+      `INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES ($1, $2, $3::jsonb)`,
+      [
+        testPatId,
+        'vitals.signup@example.com',
+        JSON.stringify({
+          full_name: 'SignUp Vitals Patient',
+          role: 'admin',
+          blood_group: 'O+',
+          height_cm: '170',
+          weight_kg: '68.5',
+          phone: '+8801700000099',
+          address: 'Dhaka'
+        })
+      ]
+    );
+    const createdProf = await db.query(`SELECT role, blood_group, height_cm, weight_kg, phone, address FROM public.profiles WHERE id = $1`, [testPatId]);
+    assert.equal(createdProf.rows[0].role, 'patient');
+    assert.equal(createdProf.rows[0].blood_group, 'O+');
+    assert.equal(Number(createdProf.rows[0].height_cm), 170);
+    assert.equal(Number(createdProf.rows[0].weight_kg), 68.5);
+    assert.equal(createdProf.rows[0].phone, '+8801700000099');
   });
 
   await db.close();

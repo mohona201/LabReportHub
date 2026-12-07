@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo';
 import LoadingSpinner from '../components/animations/LoadingSpinner';
+import Modal from '../components/Modal';
 import { useApp } from '../context/AppContext';
 import authService from '../services/authService';
 import profileService from '../services/profileService';
@@ -91,6 +92,7 @@ export default function SignUpPage() {
   const [confirmationPending, setConfirmationPending] = useState(false);
   const [registeredRole, setRegisteredRole] = useState('patient');
   const [isResending, setIsResending] = useState(false);
+  const [showTermsModal, setShowTermsModal] = useState(false);
 
   const passwordStrength = useMemo(() => {
     if (!password) return { score: 0, label: '', color: '', percent: 0 };
@@ -112,10 +114,12 @@ export default function SignUpPage() {
     try {
       const validation = await validateDocumentFile(file);
       if (validation.fileType !== 'image') {
+        e.target.value = '';
         showToast('Profile photograph must be a JPG, JPEG, or PNG image.', 'warning');
         return;
       }
       if (file.size > 2 * 1024 * 1024) {
+        e.target.value = '';
         showToast('Profile photograph must be 2 MB or smaller.', 'warning');
         return;
       }
@@ -130,6 +134,7 @@ export default function SignUpPage() {
       };
       reader.readAsDataURL(file);
     } catch (err) {
+      e.target.value = '';
       showToast(err.message || 'Invalid image file.', 'error');
     }
   };
@@ -318,7 +323,15 @@ export default function SignUpPage() {
       const authData = await authService.signUp({
         email: email.trim(),
         password,
-        fullName: fullName.trim()
+        fullName: fullName.trim(),
+        metadata: {
+          blood_group: bloodGroup || null,
+          height_cm: heightNum,
+          weight_kg: weightNum,
+          phone: phone.trim() || null,
+          address: address.trim() || null,
+          username: email.trim().split('@')[0]
+        }
       });
 
       if (authData.user) {
@@ -409,8 +422,8 @@ export default function SignUpPage() {
                 {isDoctor
                   ? 'VERIFIED CLINICIAN PORTAL'
                   : isDiagnosticCenter
-                  ? 'ACCREDITED DIAGNOSTIC CENTER'
-                  : 'PATIENT-OWNED RECORDS'}
+                    ? 'ACCREDITED DIAGNOSTIC CENTER'
+                    : 'PATIENT-OWNED RECORDS'}
               </span>
             </div>
 
@@ -446,24 +459,24 @@ export default function SignUpPage() {
               {isDoctor
                 ? 'Apply for a verified LabReportHub Doctor account to review patient-authorized records, issue structured test referrals, upload prescriptions, and track submitted results.'
                 : isDiagnosticCenter
-                ? 'Register your diagnostic center or clinical laboratory to receive physician test referrals, collect tracked installment or full payments, and publish verified reports directly to patients.'
-                : 'Create your personal account to organize laboratory reports, track vital blood markers over time, maintain immunization logs, and share records securely with clinicians.'}
+                  ? 'Register your diagnostic center or clinical laboratory to receive physician test referrals, collect tracked installment or full payments, and publish verified reports directly to patients.'
+                  : 'Create your personal account to organize laboratory reports, track vital blood markers over time, maintain immunization logs, and share records securely with clinicians.'}
             </p>
 
             <div style={{ marginTop: '28px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
               {(isDoctor
                 ? [
-                    'Administrator license verification before clinical access',
-                    'Explicit patient consent & instant revocation enforced',
-                    'Structured test referrals & prescription management'
-                  ]
+                  'Administrator license verification before clinical access',
+                  'Explicit patient consent & instant revocation enforced',
+                  'Structured test referrals & prescription management'
+                ]
                 : isDiagnosticCenter
-                ? [
+                  ? [
                     'Receive verified doctor referrals & walk-in test orders',
                     'Automated payment ledger with strict paid-before-report lock',
                     'Direct report delivery to patient & referring doctor charts'
                   ]
-                : [
+                  : [
                     'Secure cloud storage isolated to your user ID',
                     'Row-level security protecting every document',
                     'Strict non-diagnostic boundaries'
@@ -615,15 +628,15 @@ export default function SignUpPage() {
               {isDoctor
                 ? 'Apply for Doctor Account'
                 : isDiagnosticCenter
-                ? 'Register Diagnostic Center'
-                : 'Create Patient Account'}
+                  ? 'Register Diagnostic Center'
+                  : 'Create Patient Account'}
             </h1>
             <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px' }}>
               {isDoctor
                 ? 'Submit your medical credentials for verification. Patient features unlock once approved.'
                 : isDiagnosticCenter
-                ? 'Register your diagnostic laboratory profile for administrator verification to receive referrals and publish results.'
-                : 'Fill in your details to establish your encrypted health repository.'}
+                  ? 'Register your diagnostic laboratory profile for administrator verification to receive referrals and publish results.'
+                  : 'Fill in your details to establish your encrypted health repository.'}
             </p>
           </div>
 
@@ -746,14 +759,16 @@ export default function SignUpPage() {
                   </label>
                   <input
                     id="full-name"
+                    name="fullName"
                     type="text"
+                    autoComplete="name"
                     required
                     placeholder={
                       isDoctor
                         ? 'e.g. Dr. Clara Adams'
                         : isDiagnosticCenter
-                        ? 'e.g. Apex Clinical Diagnostics'
-                        : 'e.g. Jane Doe'
+                          ? 'e.g. Apex Clinical Diagnostics'
+                          : 'e.g. Jane Doe'
                     }
                     className="input-field form-input"
                     value={fullName}
@@ -765,7 +780,9 @@ export default function SignUpPage() {
                   <label className="input-label" htmlFor="signup-email">Email Address *</label>
                   <input
                     id="signup-email"
+                    name="email"
                     type="email"
+                    autoComplete="email"
                     required
                     placeholder="name@example.com"
                     className="input-field form-input"
@@ -788,7 +805,9 @@ export default function SignUpPage() {
                   <div style={{ position: 'relative' }}>
                     <input
                       id="signup-password"
+                      name="password"
                       type={showPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
                       required
                       placeholder="At least 6 characters"
                       className="input-field form-input"
@@ -832,7 +851,9 @@ export default function SignUpPage() {
                   <div style={{ position: 'relative' }}>
                     <input
                       id="confirm-password"
+                      name="confirmPassword"
                       type={showConfirmPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
                       required
                       placeholder="Re-enter password"
                       className="input-field form-input"
@@ -1232,7 +1253,23 @@ export default function SignUpPage() {
                   style={{ width: '17px', height: '17px', accentColor: 'var(--orange)', cursor: 'pointer', marginTop: '2px' }}
                 />
                 <label htmlFor="agree-terms" style={{ fontSize: '12px', color: 'var(--graphite)', cursor: 'pointer', lineHeight: 1.5 }}>
-                  I acknowledge that <strong>LabReportHub is an organizational record tool and not a medical diagnostic service</strong>. {isDoctor && 'I confirm my medical registration details are accurate and understand my account requires administrator approval.'}{isDiagnosticCenter && 'I confirm this diagnostic facility registration is accurate and understand clinical operations require administrator approval and full-payment verification before report release.'} I agree to the <Link to="/" style={{ color: 'var(--orange)', textDecoration: 'underline' }}>Terms of Use and Privacy Policy</Link>.
+                  I acknowledge that <strong>LabReportHub is an organizational record tool and not a medical diagnostic service</strong>. {isDoctor && 'I confirm my medical registration details are accurate and understand my account requires administrator approval.'}{isDiagnosticCenter && 'I confirm this diagnostic facility registration is accurate and understand clinical operations require administrator approval and full-payment verification before report release.'} I agree to the{' '}
+                  <button
+                    type="button"
+                    onClick={() => setShowTermsModal(true)}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      padding: 0,
+                      fontSize: '12px',
+                      fontFamily: 'inherit',
+                      color: 'var(--orange)',
+                      textDecoration: 'underline',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    Terms of Use and Privacy Policy
+                  </button>.
                 </label>
               </div>
             </div>
@@ -1253,8 +1290,8 @@ export default function SignUpPage() {
                     {isDoctor
                       ? 'Submitting Doctor Application...'
                       : isDiagnosticCenter
-                      ? 'Submitting Facility Registration...'
-                      : 'Creating Vault Account...'}
+                        ? 'Submitting Facility Registration...'
+                        : 'Creating Vault Account...'}
                   </span>
                 </>
               ) : (
@@ -1263,8 +1300,8 @@ export default function SignUpPage() {
                     {isDoctor
                       ? 'Submit Doctor Application'
                       : isDiagnosticCenter
-                      ? 'Submit Center Registration'
-                      : 'Complete Registration'}
+                        ? 'Submit Center Registration'
+                        : 'Complete Registration'}
                   </span>
                   <ArrowRight size={16} />
                 </>
@@ -1282,6 +1319,26 @@ export default function SignUpPage() {
           </div>
         </div>
       </motion.div>
+
+      <Modal
+        isOpen={showTermsModal}
+        onClose={() => setShowTermsModal(false)}
+        title="Terms of Use & Privacy Policy"
+        maxWidth="540px"
+        secondaryText="Close"
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+          <p style={{ margin: 0 }}>
+            <strong>1. Non-Diagnostic Organizational Platform:</strong> LabReportHub stores, organizes, and displays laboratory reports, vaccine logs, and clinician referrals for reference. It does not generate automated diagnoses or clinical orders.
+          </p>
+          <p style={{ margin: 0 }}>
+            <strong>2. Data Isolation & Consent:</strong> Uploaded files are stored in private, access-controlled storage. Doctors can view patient records only while an active mutual connection exists, and diagnostic reports remain locked until payment is settled.
+          </p>
+          <p style={{ margin: 0 }}>
+            <strong>3. Account Verification:</strong> Doctor and Diagnostic Center accounts require administrator review prior to clinical portal access.
+          </p>
+        </div>
+      </Modal>
     </div>
   );
 }

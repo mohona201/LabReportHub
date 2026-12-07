@@ -264,7 +264,7 @@ export default function Sidebar({ isOpen = false, onClose = () => { } }) {
               : role === 'diagnostic_center'
                 ? '/diagnostic-center/dashboard'
                 : role === 'admin'
-                  ? '/admin/dashboard'
+                  ? (user?.mustChangePassword ? '/admin/change-password' : '/admin/dashboard')
                   : '/dashboard'
           }
         />

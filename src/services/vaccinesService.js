@@ -1,6 +1,7 @@
 import { getSupabase } from './supabaseClient';
 import { storageService } from './storageService';
 import { isDateInFuture, isDateAfter } from '../utils/dateUtils';
+import { validateDocumentFile } from './ocr/imagePreprocessor';
 
 export const vaccinesService = {
   /**
@@ -39,6 +40,7 @@ export const vaccinesService = {
 
     let attachmentPath = null;
     if (file) {
+      await validateDocumentFile(file);
       const uploadResult = await storageService.uploadReportFile(userId, `vac_${Date.now()}`, file);
       attachmentPath = uploadResult.filePath;
     }

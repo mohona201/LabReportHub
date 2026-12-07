@@ -132,11 +132,15 @@ export default async function handler(req, res) {
         if (!rep) return null;
 
         let signedUrl = null;
+        let downloadUrl = null;
         if (rep.file_path) {
-          const { data: signedData } = await supabase.storage
-            .from('medical-reports')
-            .createSignedUrl(rep.file_path, 300); // 5 minutes
+          const baseName = `${(rep.test_name || 'medical-report').replace(/[^a-zA-Z0-9._-]+/g, '_')}.${String(rep.file_type || '').toLowerCase() === 'pdf' ? 'pdf' : 'png'}`;
+          const [{ data: signedData }, { data: downloadData }] = await Promise.all([
+            supabase.storage.from('medical-reports').createSignedUrl(rep.file_path, 300),
+            supabase.storage.from('medical-reports').createSignedUrl(rep.file_path, 300, { download: baseName })
+          ]);
           signedUrl = signedData?.signedUrl || null;
+          downloadUrl = downloadData?.signedUrl || signedUrl;
         }
 
         return {
@@ -151,6 +155,7 @@ export default async function handler(req, res) {
           fileType: rep.file_type,
           fileSize: rep.file_size,
           fileUrl: signedUrl,
+          downloadUrl,
           parameters: rep.test_results?.map(r => ({
             name: r.parameter_name,
             result: r.result_value,

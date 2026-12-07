@@ -43,9 +43,14 @@ test('Specialized Handwritten Prescription OCR & Safety Unit Tests', async (t) =
     assert.equal(partial.durationCandidate, '');
 
     const full = extractExplicitPrescriptionTokens('Tab Azithromycin 500 mg 1+0+0 x 5 days');
+    assert.equal(full.medicationCandidate, 'Azithromycin');
     assert.equal(full.dosageCandidate, '500 mg');
     assert.equal(full.frequencyCandidate, '1+0+0');
     assert.match(full.durationCandidate, /5 days/i);
+
+    const prefixedCap = extractExplicitPrescriptionTokens('Cap. Amoxicillin 250mg twice daily');
+    assert.equal(prefixedCap.medicationCandidate, 'Amoxicillin');
+    assert.equal(prefixedCap.dosageCandidate, '250mg');
   });
 
   await t.test('3. Low-confidence and empty prescription OCR results force LOW_CONFIDENCE_BANNER & reviewRequired', () => {

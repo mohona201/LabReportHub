@@ -79,23 +79,56 @@ export default function CompareGraphView() {
     });
   }, [selectedReports, activeParamMeta]);
 
-  // Calculate min/max for SVG scaling
+  // Check for incompatible units across selected reports
+  const distinctUnits = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          graphPoints
+            .filter(p => p.unit && Number.isFinite(p.value))
+            .map(p => String(p.unit).trim().toLowerCase())
+        )
+      ),
+    [graphPoints]
+  );
+  const hasMixedUnits = distinctUnits.length > 1;
+
+  // Parse optional numeric lower/upper reference bounds (e.g. "13.8 - 17.2")
+  const referenceBounds = useMemo(() => {
+    const rawRef = activeParamMeta?.reference;
+    if (!rawRef) return null;
+    const m = String(rawRef).match(/(\d+(?:\.\d+)?)\s*(?:-|to)\s*(\d+(?:\.\d+)?)/i);
+    if (!m) return null;
+    const low = Number(m[1]);
+    const high = Number(m[2]);
+    if (!Number.isFinite(low) || !Number.isFinite(high) || high <= low) return null;
+    return { low, high };
+  }, [activeParamMeta]);
+
+  // Calculate min/max for SVG scaling (safely handling flat/single-value series)
   const validValues = graphPoints.map(p => p.value).filter(v => Number.isFinite(v));
-  const minVal = validValues.length > 0 ? Math.min(...validValues) : 0;
-  const maxVal = validValues.length > 0 ? Math.max(...validValues) : 100;
+  const rawMin = validValues.length > 0 ? Math.min(...validValues) : 0;
+  const rawMax = validValues.length > 0 ? Math.max(...validValues) : 100;
+  const combinedMin = referenceBounds ? Math.min(rawMin, referenceBounds.low) : rawMin;
+  const combinedMax = referenceBounds ? Math.max(rawMax, referenceBounds.high) : rawMax;
+  const isFlatSeries = combinedMin === combinedMax;
+  const minVal = isFlatSeries ? combinedMin - 1 : combinedMin;
+  const maxVal = isFlatSeries ? combinedMax + 1 : combinedMax;
   const valRange = maxVal - minVal || 1;
 
-  // SVG coordinate calculation
+  // SVG coordinate calculation with sufficient bottom margin for date & center labels
   const svgWidth = 800;
-  const svgHeight = 220;
+  const svgHeight = 250;
   const paddingX = 90;
-  const paddingY = 40;
+  const paddingTop = 34;
+  const paddingBottom = 56;
+  const plotHeight = svgHeight - paddingTop - paddingBottom;
+
+  const valueToY = (val) => paddingTop + plotHeight - ((val - minVal) / valRange) * plotHeight;
 
   const plottedPoints = graphPoints.map((pt, idx) => {
     const x = paddingX + (idx / Math.max(graphPoints.length - 1, 1)) * (svgWidth - 2 * paddingX);
-    const y = Number.isFinite(pt.value)
-      ? svgHeight - paddingY - ((pt.value - minVal) / valRange) * (svgHeight - 2 * paddingY)
-      : null;
+    const y = Number.isFinite(pt.value) ? valueToY(pt.value) : null;
     return { ...pt, x, y };
   });
 
@@ -248,18 +281,37 @@ export default function CompareGraphView() {
               <span style={{ width: '10px', height: '10px', borderRadius: '2px', backgroundColor: 'var(--orange)' }} />
               <span style={{ color: 'var(--black)', fontWeight: 600 }}>Reported Value</span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-              <span style={{ width: '10px', height: '10px', borderRadius: '2px', backgroundColor: 'var(--green-soft)', border: '1px solid var(--green-border)' }} />
-              <span style={{ color: 'var(--green-dark)', fontWeight: 600 }}>Reference Zone</span>
-            </div>
+            {referenceBounds && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                <span style={{ width: '10px', height: '10px', borderRadius: '2px', backgroundColor: 'var(--green-soft)', border: '1px solid var(--green-border)' }} />
+                <span style={{ color: 'var(--green-dark)', fontWeight: 600 }}>Reference Zone</span>
+              </div>
+            )}
           </div>
         </div>
+
+        {hasMixedUnits && (
+          <div
+            style={{
+              marginBottom: '12px',
+              padding: '8px 12px',
+              borderRadius: 'var(--radius-sm)',
+              backgroundColor: 'var(--yellow-soft)',
+              border: '1px solid var(--yellow-border)',
+              color: 'var(--yellow-dark)',
+              fontSize: '12px',
+              fontWeight: 600
+            }}
+          >
+            Different measurement units ({distinctUnits.join(', ')}) were logged across these reports. Values are plotted as recorded without unit conversion.
+          </div>
+        )}
 
         {/* SVG Responsive Vector Trend Chart */}
         <div
           style={{
             width: '100%',
-            height: '240px',
+            height: '260px',
             backgroundColor: 'var(--warm-white)',
             borderRadius: 'var(--radius-md)',
             border: '1px solid var(--cream-border)',
@@ -268,19 +320,32 @@ export default function CompareGraphView() {
           }}
         >
           <svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} style={{ width: '100%', height: '100%', overflow: 'visible' }}>
+            {/* Reference Interval Shading when parseable */}
+            {referenceBounds && (
+              <rect
+                x={paddingX}
+                y={valueToY(referenceBounds.high)}
+                width={svgWidth - 2 * paddingX}
+                height={Math.max(2, valueToY(referenceBounds.low) - valueToY(referenceBounds.high))}
+                fill="var(--green-soft)"
+                opacity="0.65"
+                rx="3"
+              />
+            )}
+
             {/* Grid Lines */}
-            <line x1={paddingX} y1={paddingY} x2={svgWidth - paddingX} y2={paddingY} stroke="#E8E1D7" strokeDasharray="3 3" />
-            <line x1={paddingX} y1={svgHeight / 2} x2={svgWidth - paddingX} y2={svgHeight / 2} stroke="#E8E1D7" strokeDasharray="3 3" />
-            <line x1={paddingX} y1={svgHeight - paddingY} x2={svgWidth - paddingX} y2={svgHeight - paddingY} stroke="#E8E1D7" strokeDasharray="3 3" />
+            <line x1={paddingX} y1={paddingTop} x2={svgWidth - paddingX} y2={paddingTop} stroke="#E8E1D7" strokeDasharray="3 3" />
+            <line x1={paddingX} y1={paddingTop + plotHeight / 2} x2={svgWidth - paddingX} y2={paddingTop + plotHeight / 2} stroke="#E8E1D7" strokeDasharray="3 3" />
+            <line x1={paddingX} y1={paddingTop + plotHeight} x2={svgWidth - paddingX} y2={paddingTop + plotHeight} stroke="#E8E1D7" strokeDasharray="3 3" />
 
             {/* Y Axis Labels */}
-            <text x={paddingX - 10} y={paddingY + 4} textAnchor="end" fill="#595959" fontSize="11" fontWeight="600">
+            <text x={paddingX - 10} y={paddingTop + 4} textAnchor="end" fill="#595959" fontSize="11" fontWeight="600">
               {maxVal.toFixed(1)}
             </text>
-            <text x={paddingX - 10} y={svgHeight / 2 + 4} textAnchor="end" fill="#595959" fontSize="11" fontWeight="600">
+            <text x={paddingX - 10} y={paddingTop + plotHeight / 2 + 4} textAnchor="end" fill="#595959" fontSize="11" fontWeight="600">
               {((maxVal + minVal) / 2).toFixed(1)}
             </text>
-            <text x={paddingX - 10} y={svgHeight - paddingY + 4} textAnchor="end" fill="#595959" fontSize="11" fontWeight="600">
+            <text x={paddingX - 10} y={paddingTop + plotHeight + 4} textAnchor="end" fill="#595959" fontSize="11" fontWeight="600">
               {minVal.toFixed(1)}
             </text>
 
@@ -319,7 +384,7 @@ export default function CompareGraphView() {
                 </text>
                 <text
                   x={pt.x}
-                  y={svgHeight - 12}
+                  y={svgHeight - 28}
                   textAnchor="middle"
                   fill="#595959"
                   fontSize="11"
@@ -329,7 +394,7 @@ export default function CompareGraphView() {
                 </text>
                 <text
                   x={pt.x}
-                  y={svgHeight + 2}
+                  y={svgHeight - 12}
                   textAnchor="middle"
                   fill="#8E8E8E"
                   fontSize="9.5"
@@ -368,7 +433,18 @@ export default function CompareGraphView() {
                   <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--black)' }}>
                     {pt.rawResult} {pt.unit}
                   </div>
-                  <span className="badge badge-normal" style={{ fontSize: '9.5px', padding: '1px 5px' }}>
+                  <span
+                    className={`badge ${
+                      pt.status === 'Normal'
+                        ? 'badge-normal'
+                        : pt.status === 'Borderline'
+                          ? 'badge-attention'
+                          : ['High', 'Low', 'Abnormal'].includes(pt.status)
+                            ? 'badge-danger'
+                            : 'badge-neutral'
+                    }`}
+                    style={{ fontSize: '9.5px', padding: '1px 5px' }}
+                  >
                     {pt.status}
                   </span>
                 </div>

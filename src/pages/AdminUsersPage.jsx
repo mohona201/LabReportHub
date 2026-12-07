@@ -91,9 +91,11 @@ export default function AdminUsersPage() {
   }, [isSupabaseConfigured, showToast, searchTerm, roleFilter, statusFilter]);
 
   useEffect(() => {
-    loadUsers(searchParams.get('q') || searchTerm, roleFilter, statusFilter);
+    const paramQ = searchParams.get('q') || '';
+    setSearchTerm(paramQ);
+    loadUsers(paramQ, roleFilter, statusFilter);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roleFilter, statusFilter]);
+  }, [searchParams, roleFilter, statusFilter]);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -102,6 +104,11 @@ export default function AdminUsersPage() {
 
   const handleCreateUser = async (e) => {
     e.preventDefault();
+    const minLen = newRole === 'admin' ? 10 : 8;
+    if (newPassword.length < minLen || !/[A-Za-z]/.test(newPassword) || !/\d/.test(newPassword)) {
+      showToast(`Password must be at least ${minLen} characters with both letters and numbers.`, 'warning');
+      return;
+    }
     setIsSubmitting(true);
     try {
       await adminService.createUser({
@@ -481,12 +488,33 @@ export default function AdminUsersPage() {
           </div>
           <div className="grid-2">
             <div>
-              <label htmlFor="adm-cu-pw" style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Initial Password (min 6) *</label>
-              <input id="adm-cu-pw" type="password" minLength={6} required className="input" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+              <label htmlFor="adm-cu-pw" style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>
+                Initial Password (min {newRole === 'admin' ? 10 : 8}, letters + numbers) *
+              </label>
+              <input
+                id="adm-cu-pw"
+                type="password"
+                minLength={newRole === 'admin' ? 10 : 8}
+                required
+                className="input"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+              />
             </div>
             <div>
               <label htmlFor="adm-cu-role" style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Role *</label>
-              <select id="adm-cu-role" className="input" value={newRole} onChange={(e) => setNewRole(e.target.value)}>
+              <select
+                id="adm-cu-role"
+                className="input"
+                value={newRole}
+                onChange={(e) => {
+                  const nextR = e.target.value;
+                  setNewRole(nextR);
+                  if (nextR === 'admin') {
+                    setNewForcePw(true);
+                  }
+                }}
+              >
                 <option value="patient">Patient</option>
                 <option value="doctor">Doctor (Approved)</option>
                 <option value="diagnostic_center">Diagnostic Center (Approved)</option>
@@ -538,13 +566,27 @@ export default function AdminUsersPage() {
                 </select>
               </div>
             </div>
-            <div>
-              <label htmlFor="adm-eu-addr" style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Address</label>
-              <input id="adm-eu-addr" type="text" className="input" value={editAddress} onChange={(e) => setEditAddress(e.target.value)} />
+            <div className="grid-2">
+              <div>
+                <label htmlFor="adm-eu-addr" style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Address</label>
+                <input id="adm-eu-addr" type="text" className="input" value={editAddress} onChange={(e) => setEditAddress(e.target.value)} />
+              </div>
+              <div>
+                <label htmlFor="adm-eu-tz" style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Timezone</label>
+                <select id="adm-eu-tz" className="input" value={editTimezone} onChange={(e) => setEditTimezone(e.target.value)}>
+                  <option value="UTC">UTC</option>
+                  <option value="Asia/Dhaka">Asia/Dhaka</option>
+                  <option value="America/New_York">America/New_York</option>
+                  <option value="Europe/London">Europe/London</option>
+                  <option value="Asia/Singapore">Asia/Singapore</option>
+                </select>
+              </div>
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
               <button type="button" onClick={() => setEditingUser(null)} className="btn btn-secondary btn-sm">Cancel</button>
-              <button type="submit" disabled={isSubmitting} className="btn btn-brand btn-sm">Save Profile</button>
+              <button type="submit" disabled={isSubmitting} className="btn btn-brand btn-sm" style={{ gap: '6px' }}>
+                {isSubmitting ? <LoadingSpinner size="xs" color="#fff" /> : 'Save Profile'}
+              </button>
             </div>
           </form>
         )}
@@ -572,7 +614,9 @@ export default function AdminUsersPage() {
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
               <button type="button" onClick={() => setRoleModalUser(null)} className="btn btn-secondary btn-sm">Cancel</button>
-              <button type="submit" disabled={isSubmitting} className="btn btn-brand btn-sm">Update Role</button>
+              <button type="submit" disabled={isSubmitting} className="btn btn-brand btn-sm" style={{ gap: '6px' }}>
+                {isSubmitting ? <LoadingSpinner size="xs" color="#fff" /> : 'Update Role'}
+              </button>
             </div>
           </form>
         )}

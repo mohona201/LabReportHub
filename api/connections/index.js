@@ -437,6 +437,14 @@ async function handleRespond(req, res) {
       if (!conn.patient_consent_at) {
         throw new ApiError(400, 'Patient consent record is missing.');
       }
+      const { data: patProf } = await supabase
+        .from('profiles')
+        .select('account_status')
+        .eq('id', conn.patient_id)
+        .maybeSingle();
+      if ((patProf?.account_status || 'active') !== 'active') {
+        throw new ApiError(403, 'Target patient account is no longer active.');
+      }
       updates.status = 'active';
       updates.activated_at = now;
     } else {

@@ -216,13 +216,20 @@ async function handleCreateReferrals(req, res) {
     for (const cid of requestedCenterIds) {
       if (!isValidUuid(cid)) throw new ApiError(400, 'Invalid diagnosticCenterId.');
     }
-    const { data: centers, error: dcErr } = await supabase
-      .from('diagnostic_centers')
-      .select('user_id, center_name, center_code, verification_status')
-      .in('user_id', requestedCenterIds)
-      .eq('verification_status', 'approved');
+    const [{ data: centers, error: dcErr }, { data: centerProfs }] = await Promise.all([
+      supabase
+        .from('diagnostic_centers')
+        .select('user_id, center_name, center_code, verification_status')
+        .in('user_id', requestedCenterIds)
+        .eq('verification_status', 'approved'),
+      supabase
+        .from('profiles')
+        .select('id, account_status')
+        .in('id', requestedCenterIds)
+    ]);
     if (dcErr) throw dcErr;
-    (centers || []).forEach(c => centerLookup.set(c.user_id, c));
+    const activeProfs = new Set((centerProfs || []).filter(p => (p.account_status || 'active') === 'active').map(p => p.id));
+    (centers || []).filter(c => activeProfs.has(c.user_id)).forEach(c => centerLookup.set(c.user_id, c));
     for (const cid of requestedCenterIds) {
       if (!centerLookup.has(cid)) {
         throw new ApiError(400, 'Selected diagnostic center is not verified and approved.');
@@ -368,16 +375,23 @@ async function handleSelectCenter(req, res) {
     throw new ApiError(409, 'A diagnostic center is already assigned to this referral.');
   }
 
-  const { data: center, error: dcErr } = await supabase
-    .from('diagnostic_centers')
-    .select('user_id, center_name, center_code, verification_status')
-    .eq('user_id', diagnosticCenterId)
-    .eq('verification_status', 'approved')
-    .maybeSingle();
+  const [{ data: center, error: dcErr }, { data: centerProf }] = await Promise.all([
+    supabase
+      .from('diagnostic_centers')
+      .select('user_id, center_name, center_code, verification_status')
+      .eq('user_id', diagnosticCenterId)
+      .eq('verification_status', 'approved')
+      .maybeSingle(),
+    supabase
+      .from('profiles')
+      .select('account_status')
+      .eq('id', diagnosticCenterId)
+      .maybeSingle()
+  ]);
 
   if (dcErr) throw dcErr;
-  if (!center) {
-    throw new ApiError(400, 'Selected diagnostic center is not verified and approved.');
+  if (!center || (centerProf?.account_status || 'active') !== 'active') {
+    throw new ApiError(400, 'Selected diagnostic center is not verified and active.');
   }
 
   const now = new Date().toISOString();
@@ -554,7 +568,7 @@ async function handleAttachReport(req, res) {
       description: `${profile?.full_name || 'Your patient'} submitted a report for the ${referral.test_name} referral. Open the patient profile to review.`,
       category: 'Referral Result',
       icon: 'file-check',
-      actionUrl: `/doctor/patients/${user.id}`,
+      actionUrl: `/doctor/patients/${user.id}?tab=referrals`,
       metadata: { referralId, patientId: user.id }
     });
   }

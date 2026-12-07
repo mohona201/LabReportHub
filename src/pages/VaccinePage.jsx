@@ -23,6 +23,7 @@ import SkeletonLoader from '../components/animations/SkeletonLoader';
 import LoadingSpinner from '../components/animations/LoadingSpinner';
 import { useApp } from '../context/AppContext';
 import { isDateInFuture, isDateAfter, formatDisplayDate, getLocalTodayIso } from '../utils/dateUtils';
+import { validateDocumentFile } from '../services/ocr/imagePreprocessor';
 import storageService from '../services/storageService';
 
 export default function VaccinePage() {
@@ -143,7 +144,7 @@ export default function VaccinePage() {
         notes: vaccineForm.notes.trim() || ''
       };
 
-      await addVaccine(newRecord, rawAttachmentFile);
+      const createdVaccine = await addVaccine(newRecord, rawAttachmentFile);
 
       // Create optional reminder if requested
       if (vaccineForm.setReminder && vaccineForm.nextDue) {
@@ -158,7 +159,7 @@ export default function VaccinePage() {
           reminderTime: '09:00 AM',
           reminderBefore: vaccineForm.reminderBefore,
           status: 'upcoming',
-          vaccineId: newRecord.id
+          vaccineId: createdVaccine?.id || null
         });
       }
 
@@ -228,9 +229,10 @@ export default function VaccinePage() {
   const handleDownloadAttachment = async (path) => {
     if (!path) return;
     try {
-      const url = await storageService.getSignedUrl(path);
-      if (url) {
-        window.open(url, '_blank', 'noopener,noreferrer');
+      const { downloadUrl, signedUrl } = await storageService.getAuthorizedSignedUrls(path, { kind: 'report' });
+      const targetUrl = downloadUrl || signedUrl;
+      if (targetUrl) {
+        window.open(targetUrl, '_blank', 'noopener,noreferrer');
       } else {
         showToast('Certificate attachment is unavailable.', 'warning');
       }
@@ -641,7 +643,21 @@ export default function VaccinePage() {
                 type="file"
                 accept=".pdf,.png,.jpg,.jpeg"
                 className="input-field"
-                onChange={(e) => setRawAttachmentFile(e.target.files?.[0] || null)}
+                onChange={async (e) => {
+                  const chosen = e.target.files?.[0];
+                  if (!chosen) {
+                    setRawAttachmentFile(null);
+                    return;
+                  }
+                  try {
+                    await validateDocumentFile(chosen);
+                    setRawAttachmentFile(chosen);
+                  } catch (err) {
+                    e.target.value = '';
+                    setRawAttachmentFile(null);
+                    showToast(err.message || 'Invalid certificate attachment.', 'error');
+                  }
+                }}
                 style={{ padding: '6px' }}
               />
             </div>
@@ -748,14 +764,42 @@ export default function VaccinePage() {
               />
             </div>
 
+            <div className="grid-2-col-responsive">
+              <div className="input-group" style={{ marginBottom: 0 }}>
+                <label className="input-label" htmlFor="edit-vac-center">Administering Center</label>
+                <input
+                  id="edit-vac-center"
+                  type="text"
+                  className="input-field"
+                  value={vaccineForm.diagnosticCenter}
+                  onChange={(e) => setVaccineForm({ ...vaccineForm, diagnosticCenter: e.target.value })}
+                />
+              </div>
+
+              <div className="input-group" style={{ marginBottom: 0 }}>
+                <label className="input-label" htmlFor="edit-vac-status">Status</label>
+                <select
+                  id="edit-vac-status"
+                  className="select-field"
+                  value={vaccineForm.status}
+                  onChange={(e) => setVaccineForm({ ...vaccineForm, status: e.target.value })}
+                >
+                  <option value="Completed">Completed</option>
+                  <option value="Reminder Set">Reminder Set</option>
+                  <option value="Upcoming">Upcoming</option>
+                </select>
+              </div>
+            </div>
+
             <div className="input-group" style={{ marginBottom: 0 }}>
-              <label className="input-label" htmlFor="edit-vac-center">Administering Center</label>
+              <label className="input-label" htmlFor="edit-vac-notes">Notes (Optional)</label>
               <input
-                id="edit-vac-center"
+                id="edit-vac-notes"
                 type="text"
                 className="input-field"
-                value={vaccineForm.diagnosticCenter}
-                onChange={(e) => setVaccineForm({ ...vaccineForm, diagnosticCenter: e.target.value })}
+                placeholder="Batch notes or clinician comments..."
+                value={vaccineForm.notes}
+                onChange={(e) => setVaccineForm({ ...vaccineForm, notes: e.target.value })}
               />
             </div>
 

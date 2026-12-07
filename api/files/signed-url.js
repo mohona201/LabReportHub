@@ -9,6 +9,29 @@ import {
   writeAuditLog
 } from '../_lib/authHelpers.js';
 
+const isUnlockedAdmin = (profile, user) =>
+  profile?.role === 'admin' &&
+  !profile?.must_change_password &&
+  user?.app_metadata?.must_change_password !== true;
+
+const deriveDownloadName = (filePath, explicitName) => {
+  if (explicitName && typeof explicitName === 'string') {
+    return explicitName;
+  }
+  const rawSegment = String(filePath || '').split('/').pop() || 'document';
+  const stripped = rawSegment.replace(/^\d+-[a-z0-9]+-/i, '');
+  return stripped || rawSegment || 'document';
+};
+
+async function buildSignedResponse(supabase, filePath, ttlSeconds, downloadFileName, defaultName = null) {
+  const signedUrl = await signStoragePath(supabase, filePath, ttlSeconds, downloadFileName);
+  const effectiveDownloadName = downloadFileName || defaultName || deriveDownloadName(filePath);
+  const downloadUrl = downloadFileName
+    ? signedUrl
+    : await signStoragePath(supabase, filePath, ttlSeconds, effectiveDownloadName);
+  return { signedUrl, downloadUrl, expiresIn: ttlSeconds };
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method Not Allowed' });
@@ -34,19 +57,29 @@ export default async function handler(req, res) {
     const TTL_SECONDS = 180;
 
     if (kind === 'avatar') {
-      // Owner or verified doctor avatar visible to authenticated users
+      // Owner, approved doctor avatars (authenticated users), or unlocked admin during review
       const { data: doc } = await supabase
         .from('doctor_profiles')
         .select('user_id, verification_status')
         .eq('avatar_path', filePath)
         .maybeSingle();
 
-      if (!doc || (doc.user_id !== user.id && doc.verification_status !== 'approved')) {
+      const adminAllowed = isUnlockedAdmin(profile, user);
+      if (!doc || (doc.user_id !== user.id && doc.verification_status !== 'approved' && !adminAllowed)) {
         throw new ApiError(403, 'Not authorized to access this profile image.');
       }
 
-      const signedUrl = await signStoragePath(supabase, filePath, TTL_SECONDS);
-      return res.status(200).json({ signedUrl, expiresIn: TTL_SECONDS });
+      const payload = await buildSignedResponse(supabase, filePath, TTL_SECONDS, downloadFileName);
+      if (adminAllowed && doc.user_id !== user.id && doc.verification_status !== 'approved') {
+        await writeAuditLog(supabase, {
+          actorId: user.id,
+          actorRole: 'admin',
+          action: 'signed_url_issued',
+          entityType: 'doctor_avatar',
+          doctorId: doc.user_id
+        });
+      }
+      return res.status(200).json(payload);
     }
 
     if (kind === 'prescription' || subFolder === 'prescriptions') {
@@ -61,13 +94,13 @@ export default async function handler(req, res) {
       }
 
       if (rx.patient_id === user.id) {
-        const signedUrl = await signStoragePath(supabase, filePath, TTL_SECONDS, downloadFileName);
-        return res.status(200).json({ signedUrl, expiresIn: TTL_SECONDS });
+        const payload = await buildSignedResponse(supabase, filePath, TTL_SECONDS, downloadFileName, rx.file_name);
+        return res.status(200).json(payload);
       }
 
       if (profile?.role === 'doctor' && rx.doctor_id === user.id) {
         await requireActiveConnection(supabase, user.id, rx.patient_id);
-        const signedUrl = await signStoragePath(supabase, filePath, TTL_SECONDS, downloadFileName);
+        const payload = await buildSignedResponse(supabase, filePath, TTL_SECONDS, downloadFileName, rx.file_name);
         await writeAuditLog(supabase, {
           actorId: user.id,
           actorRole: 'doctor',
@@ -77,11 +110,11 @@ export default async function handler(req, res) {
           patientId: rx.patient_id,
           doctorId: user.id
         });
-        return res.status(200).json({ signedUrl, expiresIn: TTL_SECONDS });
+        return res.status(200).json(payload);
       }
 
-      if (profile?.role === 'admin' && !profile?.must_change_password && user?.app_metadata?.must_change_password !== true) {
-        const signedUrl = await signStoragePath(supabase, filePath, TTL_SECONDS, downloadFileName);
+      if (isUnlockedAdmin(profile, user)) {
+        const payload = await buildSignedResponse(supabase, filePath, TTL_SECONDS, downloadFileName, rx.file_name);
         await writeAuditLog(supabase, {
           actorId: user.id,
           actorRole: 'admin',
@@ -91,7 +124,7 @@ export default async function handler(req, res) {
           patientId: rx.patient_id,
           doctorId: rx.doctor_id
         });
-        return res.status(200).json({ signedUrl, expiresIn: TTL_SECONDS });
+        return res.status(200).json(payload);
       }
 
       throw new ApiError(403, 'You are not authorized to access this prescription.');
@@ -122,14 +155,14 @@ export default async function handler(req, res) {
 
       if (orderRow.patient_id === user.id) {
         assertPaymentSettledForReport();
-        const signedUrl = await signStoragePath(supabase, filePath, TTL_SECONDS, downloadFileName);
-        return res.status(200).json({ signedUrl, expiresIn: TTL_SECONDS });
+        const payload = await buildSignedResponse(supabase, filePath, TTL_SECONDS, downloadFileName);
+        return res.status(200).json(payload);
       }
 
       if (profile?.role === 'diagnostic_center' && orderRow.center_user_id === user.id) {
         await requireApprovedDiagnosticCenter(req);
         assertPaymentSettledForReport();
-        const signedUrl = await signStoragePath(supabase, filePath, TTL_SECONDS, downloadFileName);
+        const payload = await buildSignedResponse(supabase, filePath, TTL_SECONDS, downloadFileName);
         await writeAuditLog(supabase, {
           actorId: user.id,
           actorRole: 'diagnostic_center',
@@ -138,13 +171,13 @@ export default async function handler(req, res) {
           entityId: orderRow.id,
           patientId: orderRow.patient_id
         });
-        return res.status(200).json({ signedUrl, expiresIn: TTL_SECONDS });
+        return res.status(200).json(payload);
       }
 
       if (profile?.role === 'doctor') {
         await requireActiveConnection(supabase, user.id, orderRow.patient_id);
         assertPaymentSettledForReport();
-        const signedUrl = await signStoragePath(supabase, filePath, TTL_SECONDS, downloadFileName);
+        const payload = await buildSignedResponse(supabase, filePath, TTL_SECONDS, downloadFileName);
         await writeAuditLog(supabase, {
           actorId: user.id,
           actorRole: 'doctor',
@@ -154,11 +187,11 @@ export default async function handler(req, res) {
           patientId: orderRow.patient_id,
           doctorId: user.id
         });
-        return res.status(200).json({ signedUrl, expiresIn: TTL_SECONDS });
+        return res.status(200).json(payload);
       }
 
-      if (profile?.role === 'admin' && !profile?.must_change_password && user?.app_metadata?.must_change_password !== true) {
-        const signedUrl = await signStoragePath(supabase, filePath, TTL_SECONDS, downloadFileName);
+      if (isUnlockedAdmin(profile, user)) {
+        const payload = await buildSignedResponse(supabase, filePath, TTL_SECONDS, downloadFileName);
         await writeAuditLog(supabase, {
           actorId: user.id,
           actorRole: 'admin',
@@ -167,7 +200,7 @@ export default async function handler(req, res) {
           entityId: orderRow.id,
           patientId: orderRow.patient_id
         });
-        return res.status(200).json({ signedUrl, expiresIn: TTL_SECONDS });
+        return res.status(200).json(payload);
       }
 
       throw new ApiError(403, 'Not authorized to access this diagnostic report.');
@@ -175,13 +208,13 @@ export default async function handler(req, res) {
 
     // Patient medical report or vaccine attachment
     if (ownerFolder === user.id) {
-      const signedUrl = await signStoragePath(supabase, filePath, TTL_SECONDS, downloadFileName);
-      return res.status(200).json({ signedUrl, expiresIn: TTL_SECONDS });
+      const payload = await buildSignedResponse(supabase, filePath, TTL_SECONDS, downloadFileName);
+      return res.status(200).json(payload);
     }
 
     if (profile?.role === 'doctor') {
       await requireActiveConnection(supabase, user.id, ownerFolder);
-      const signedUrl = await signStoragePath(supabase, filePath, TTL_SECONDS, downloadFileName);
+      const payload = await buildSignedResponse(supabase, filePath, TTL_SECONDS, downloadFileName);
       await writeAuditLog(supabase, {
         actorId: user.id,
         actorRole: 'doctor',
@@ -190,11 +223,11 @@ export default async function handler(req, res) {
         patientId: ownerFolder,
         doctorId: user.id
       });
-      return res.status(200).json({ signedUrl, expiresIn: TTL_SECONDS });
+      return res.status(200).json(payload);
     }
 
-    if (profile?.role === 'admin' && !profile?.must_change_password && user?.app_metadata?.must_change_password !== true) {
-      const signedUrl = await signStoragePath(supabase, filePath, TTL_SECONDS, downloadFileName);
+    if (isUnlockedAdmin(profile, user)) {
+      const payload = await buildSignedResponse(supabase, filePath, TTL_SECONDS, downloadFileName);
       await writeAuditLog(supabase, {
         actorId: user.id,
         actorRole: 'admin',
@@ -202,7 +235,7 @@ export default async function handler(req, res) {
         entityType: 'medical_document',
         patientId: ownerFolder
       });
-      return res.status(200).json({ signedUrl, expiresIn: TTL_SECONDS });
+      return res.status(200).json(payload);
     }
 
     throw new ApiError(403, 'Not authorized to access this document.');

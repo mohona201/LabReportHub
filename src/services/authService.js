@@ -4,7 +4,7 @@ export const authService = {
   /**
    * Register a new patient account with Supabase Auth.
    */
-  async signUp({ email, password, fullName }) {
+  async signUp({ email, password, fullName, metadata = {} }) {
     const supabase = getSupabase();
     if (!supabase) throw new Error('Supabase client is not configured.');
 
@@ -13,6 +13,7 @@ export const authService = {
       password,
       options: {
         data: {
+          ...metadata,
           full_name: fullName
         }
       }

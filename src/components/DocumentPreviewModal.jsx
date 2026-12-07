@@ -9,6 +9,7 @@ export default function DocumentPreviewModal({
   title = 'Document Preview',
   subtitle = '',
   signedUrl = null,
+  downloadUrl = null,
   fileType = 'PDF',
   fileName = 'document',
   isLoading = false,
@@ -93,7 +94,7 @@ export default function DocumentPreviewModal({
                   <span>Open in New Tab</span>
                 </a>
                 <a
-                  href={signedUrl}
+                  href={downloadUrl || signedUrl}
                   download={fileName}
                   className="btn btn-brand btn-sm"
                   style={{ gap: '6px' }}

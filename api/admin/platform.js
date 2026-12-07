@@ -188,7 +188,7 @@ async function handleCompleteFirstPasswordChange(req, res) {
     metadata: { rotatedAt: now }
   });
 
-  const { data: freshSignIn } = await getPublicAuthClient().auth.signInWithPassword({
+  const { data: freshSignIn, error: freshSignInErr } = await getPublicAuthClient().auth.signInWithPassword({
     email: user.email,
     password: newPassword
   });
@@ -197,7 +197,8 @@ async function handleCompleteFirstPasswordChange(req, res) {
     updated: true,
     mustChangePassword: false,
     profile: updatedProf,
-    session: freshSignIn?.session || null
+    session: freshSignIn?.session || null,
+    reauthRequired: Boolean(freshSignInErr || !freshSignIn?.session)
   });
 }
 
@@ -760,11 +761,25 @@ async function handleChangeRole(supabase, adminCtx, body) {
     .single();
   if (updErr) throw updErr;
 
+  if (current.role === 'doctor' && newRole !== 'doctor') {
+    await supabase
+      .from('doctor_profiles')
+      .update({ verification_status: 'suspended', suspended_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+      .eq('user_id', userId)
+      .neq('verification_status', 'suspended');
+  } else if (current.role === 'diagnostic_center' && newRole !== 'diagnostic_center') {
+    await supabase
+      .from('diagnostic_centers')
+      .update({ verification_status: 'suspended', suspended_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+      .eq('user_id', userId)
+      .neq('verification_status', 'suspended');
+  }
+
   if (newRole === 'doctor') {
     const { data: docExists } = await supabase.from('doctor_profiles').select('id').eq('user_id', userId).maybeSingle();
     if (!docExists) {
       const doctorCode = generateDoctorCode();
-      await supabase.from('doctor_profiles').insert({
+      const { error: insDocErr } = await supabase.from('doctor_profiles').insert({
         user_id: userId,
         doctor_code: doctorCode,
         full_name: current.full_name,
@@ -775,12 +790,13 @@ async function handleChangeRole(supabase, adminCtx, body) {
         professional_contact: current.phone || 'Verified by Admin',
         verification_status: 'pending_verification'
       });
+      if (insDocErr) throw insDocErr;
     }
   } else if (newRole === 'diagnostic_center') {
     const { data: dcExists } = await supabase.from('diagnostic_centers').select('id').eq('user_id', userId).maybeSingle();
     if (!dcExists) {
       const centerCode = generateDiagnosticCenterCode();
-      await supabase.from('diagnostic_centers').insert({
+      const { error: insDcErr } = await supabase.from('diagnostic_centers').insert({
         user_id: userId,
         center_code: centerCode,
         center_name: current.full_name,
@@ -790,6 +806,7 @@ async function handleChangeRole(supabase, adminCtx, body) {
         phone: current.phone || 'On file',
         verification_status: 'pending_verification'
       });
+      if (insDcErr) throw insDcErr;
     }
   }
 
@@ -1087,6 +1104,13 @@ export default async function handler(req, res) {
         if (action === 'delete_record') {
           const { data: existing } = await supabase.from(spec.table).select('*').eq('id', id).maybeSingle();
           if (!existing) throw new ApiError(404, 'Record not found.');
+
+          if (spec.table === 'medical_reports' && existing.diagnostic_order_id) {
+            throw new ApiError(
+              409,
+              'Cannot delete a diagnostic-center medical report tied to an active billing order.'
+            );
+          }
 
           const { error } = await supabase.from(spec.table).delete().eq('id', id);
           if (error) {

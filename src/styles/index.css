@@ -36,6 +36,12 @@
   --yellow-soft: #F8F0D9;
   --yellow-border: #E8DCB8;
 
+  /* 6. DANGER — CLINICAL ALERT / DESTRUCTIVE COLOR */
+  --red: #B42318;
+  --red-dark: #912018;
+  --red-soft: #FEE4E2;
+  --red-border: #FECDCA;
+
   /* Compatible Aliases for existing components */
   --primary-orange: var(--orange);
   --deep-orange: var(--orange-dark);
@@ -88,7 +94,8 @@ html {
   scroll-padding-top: 80px;
 }
 
-html, body {
+html,
+body {
   font-family: var(--font-family);
   background-color: var(--warm-white);
   color: var(--text-primary);
@@ -105,7 +112,10 @@ html, body {
   min-height: 100vh;
 }
 
-button, input, select, textarea {
+button,
+input,
+select,
+textarea {
   font-family: inherit;
 }
 
@@ -119,13 +129,16 @@ a {
   width: 7px;
   height: 7px;
 }
+
 ::-webkit-scrollbar-track {
   background: var(--warm-white);
 }
+
 ::-webkit-scrollbar-thumb {
   background: #D8D2C5;
   border-radius: var(--radius-full);
 }
+
 ::-webkit-scrollbar-thumb:hover {
   background: #C2BBB0;
 }
@@ -189,19 +202,24 @@ a {
   line-height: 1.2;
 }
 
-.badge-normal, .badge-green, .badge-success {
+.badge-normal,
+.badge-green,
+.badge-success {
   background-color: var(--green-soft);
   color: var(--green-dark);
   border: 1px solid var(--green-border);
 }
 
-.badge-attention, .badge-yellow, .badge-upcoming {
+.badge-attention,
+.badge-yellow,
+.badge-upcoming {
   background-color: var(--yellow-soft);
   color: var(--yellow-dark);
   border: 1px solid var(--yellow-border);
 }
 
-.badge-orange, .badge-reminder {
+.badge-orange,
+.badge-reminder {
   background-color: var(--orange-soft);
   color: var(--orange-deep);
   border: 1px solid var(--orange-soft);
@@ -211,6 +229,12 @@ a {
   background-color: var(--cream);
   color: var(--graphite);
   border: 1px solid var(--cream-dark);
+}
+
+.badge-danger {
+  background-color: var(--red-soft);
+  color: var(--red-dark);
+  border: 1px solid var(--red-border);
 }
 
 /* Formal Button Hierarchy */
@@ -247,13 +271,17 @@ a {
 }
 
 /* 2. Brand / Main CTA Button: Burnt Orange */
-.btn-brand, .btn-cta, .btn-orange {
+.btn-brand,
+.btn-cta,
+.btn-orange {
   background-color: var(--orange);
   color: var(--white);
   border-color: var(--orange);
 }
 
-.btn-brand:hover, .btn-cta:hover, .btn-orange:hover {
+.btn-brand:hover,
+.btn-cta:hover,
+.btn-orange:hover {
   background-color: var(--orange-dark);
   border-color: var(--orange-dark);
   box-shadow: 0 3px 12px rgba(212, 106, 31, 0.22);
@@ -300,6 +328,18 @@ a {
 
 .btn-success:hover {
   background-color: var(--green-dark);
+}
+
+.btn-danger {
+  background-color: var(--red);
+  color: var(--white);
+  border-color: var(--red);
+}
+
+.btn-danger:hover {
+  background-color: var(--red-dark);
+  border-color: var(--red-dark);
+  box-shadow: 0 3px 10px rgba(180, 35, 24, 0.22);
 }
 
 .btn-ghost {
@@ -487,23 +527,53 @@ select.input {
 
 /* Animation helpers */
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spin {
+  animation: spin 1s linear infinite;
 }
 
 @keyframes shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
+  0% {
+    background-position: 200% 0;
+  }
+
+  100% {
+    background-position: -200% 0;
+  }
 }
 
 @keyframes pulseGlow {
-  0%, 100% { border-color: rgba(212, 106, 31, 0.4); box-shadow: 0 0 0 0 rgba(212, 106, 31, 0.2); }
-  50% { border-color: var(--orange); box-shadow: 0 0 0 6px rgba(212, 106, 31, 0.12); }
+
+  0%,
+  100% {
+    border-color: rgba(212, 106, 31, 0.4);
+    box-shadow: 0 0 0 0 rgba(212, 106, 31, 0.2);
+  }
+
+  50% {
+    border-color: var(--orange);
+    box-shadow: 0 0 0 6px rgba(212, 106, 31, 0.12);
+  }
 }
 
 .fade-in {
@@ -538,11 +608,15 @@ select.input {
 }
 
 /* Form input focus transitions */
-.form-input, .form-select, .form-textarea {
+.form-input,
+.form-select,
+.form-textarea {
   transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
 }
 
-.form-input:focus, .form-select:focus, .form-textarea:focus {
+.form-input:focus,
+.form-select:focus,
+.form-textarea:focus {
   border-color: var(--orange) !important;
   box-shadow: 0 0 0 3px rgba(212, 106, 31, 0.15) !important;
   outline: none;
@@ -550,7 +624,10 @@ select.input {
 
 /* Accessibility: Respect Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after {
+
+  *,
+  ::before,
+  ::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -581,6 +658,18 @@ select.input {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 20px;
+}
+
+.grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+@media (max-width: 1024px) {
+  .grid-4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 .auth-mobile-logo {
@@ -788,14 +877,18 @@ select.input {
   }
 
   /* Ensure touch target height is at least 44px */
-  .btn, .input-field, .select-field, .input {
+  .btn,
+  .input-field,
+  .select-field,
+  .input {
     min-height: 44px;
   }
 }
 
 /* Smartphone Small Viewport (<= 580px) */
 @media (max-width: 580px) {
-  .filter-grid-responsive {
+  .filter-grid-responsive,
+  .grid-4 {
     grid-template-columns: 1fr !important;
   }
 
@@ -859,6 +952,7 @@ textarea:focus-visible {
 
 /* Respect user's reduced motion preferences */
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
   *::after {
@@ -888,5 +982,3 @@ textarea:focus-visible {
 .min-w-0 {
   min-width: 0;
 }
-
-

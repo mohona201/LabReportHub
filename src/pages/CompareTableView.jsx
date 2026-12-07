@@ -56,15 +56,16 @@ export default function CompareTableView() {
       });
     });
 
-    // Compute difference and percentage change between baseline (first report) and latest (last report)
+    // Compute difference and percentage change across the earliest vs latest measured values
     return Array.from(paramMap.values()).map(param => {
-      const baseline = param.values[0];
-      const latest = param.values[param.values.length - 1];
+      const measuredValues = param.values.filter(Boolean);
+      const baseline = measuredValues[0];
+      const latest = measuredValues[measuredValues.length - 1];
 
       let diffResult = null;
       let pctResult = null;
 
-      if (baseline && latest && param.values.length > 1) {
+      if (baseline && latest && measuredValues.length >= 2) {
         diffResult = calculateDifference(baseline.result, latest.result, baseline.unit, latest.unit);
         pctResult = calculatePercentageChange(baseline.result, latest.result, baseline.unit, latest.unit);
       }
@@ -275,8 +276,13 @@ export default function CompareTableView() {
                           </div>
                           <span
                             className={`badge ${
-                              v.status === 'Normal' ? 'badge-normal' :
-                              v.status === 'Borderline' ? 'badge-attention' : 'badge-orange'
+                              v.status === 'Normal'
+                                ? 'badge-normal'
+                                : v.status === 'Borderline'
+                                  ? 'badge-attention'
+                                  : ['High', 'Low', 'Abnormal'].includes(v.status)
+                                    ? 'badge-danger'
+                                    : 'badge-neutral'
                             }`}
                             style={{ fontSize: '10px', marginTop: '3px' }}
                           >
@@ -391,8 +397,13 @@ export default function CompareTableView() {
                           </div>
                           <span
                             className={`badge ${
-                              v.status === 'Normal' ? 'badge-normal' :
-                              v.status === 'Borderline' ? 'badge-attention' : 'badge-orange'
+                              v.status === 'Normal'
+                                ? 'badge-normal'
+                                : v.status === 'Borderline'
+                                  ? 'badge-attention'
+                                  : ['High', 'Low', 'Abnormal'].includes(v.status)
+                                    ? 'badge-danger'
+                                    : 'badge-neutral'
                             }`}
                             style={{ fontSize: '9px', marginTop: '3px', padding: '1px 5px' }}
                           >

@@ -35,6 +35,7 @@ export default function DoctorPrescriptionsPage() {
     title: '',
     subtitle: '',
     signedUrl: null,
+    downloadUrl: null,
     fileType: 'PDF',
     fileName: '',
     isLoading: false,
@@ -66,6 +67,7 @@ export default function DoctorPrescriptionsPage() {
       title: rx.title || 'Medical Prescription',
       subtitle: `${rx.patientName || 'Connected Patient'} • Issued ${formatDisplayDate(rx.prescription_date)}`,
       signedUrl: null,
+      downloadUrl: null,
       fileType: rx.file_type || 'PDF',
       fileName: rx.file_name || 'prescription',
       isLoading: true,
@@ -73,11 +75,12 @@ export default function DoctorPrescriptionsPage() {
     });
 
     try {
-      const signedUrl = await storageService.getAuthorizedSignedUrl(rx.storage_path, {
-        kind: 'prescription'
+      const { signedUrl, downloadUrl } = await storageService.getAuthorizedSignedUrls(rx.storage_path, {
+        kind: 'prescription',
+        downloadFileName: rx.file_name || 'prescription'
       });
       if (!signedUrl) throw new Error('Unable to generate secure prescription access link.');
-      setPreviewState(prev => ({ ...prev, signedUrl, isLoading: false }));
+      setPreviewState(prev => ({ ...prev, signedUrl, downloadUrl, isLoading: false }));
     } catch (err) {
       setPreviewState(prev => ({ ...prev, isLoading: false, error: err.message }));
     }
@@ -85,12 +88,13 @@ export default function DoctorPrescriptionsPage() {
 
   const handleDownload = async (rx) => {
     try {
-      const signedUrl = await storageService.getAuthorizedSignedUrl(rx.storage_path, {
+      const { downloadUrl, signedUrl } = await storageService.getAuthorizedSignedUrls(rx.storage_path, {
         kind: 'prescription',
         downloadFileName: rx.file_name || 'prescription'
       });
-      if (!signedUrl) throw new Error('Unable to access prescription file.');
-      window.open(signedUrl, '_blank', 'noopener,noreferrer');
+      const targetUrl = downloadUrl || signedUrl;
+      if (!targetUrl) throw new Error('Unable to access prescription file.');
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
     } catch (err) {
       showToast(err.message || 'Download failed.', 'error');
     }
@@ -289,6 +293,7 @@ export default function DoctorPrescriptionsPage() {
         title={previewState.title}
         subtitle={previewState.subtitle}
         signedUrl={previewState.signedUrl}
+        downloadUrl={previewState.downloadUrl}
         fileType={previewState.fileType}
         fileName={previewState.fileName}
         isLoading={previewState.isLoading}

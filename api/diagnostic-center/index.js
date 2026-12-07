@@ -158,13 +158,25 @@ async function handleDirectory(req, res) {
 
   if (error) throw error;
 
+  let activeCenters = centers || [];
+  if (activeCenters.length > 0) {
+    const { data: profs } = await supabase
+      .from('profiles')
+      .select('id, account_status')
+      .in('id', activeCenters.map(c => c.user_id));
+    const activeSet = new Set(
+      (profs || []).filter(p => (p.account_status || 'active') === 'active').map(p => p.id)
+    );
+    activeCenters = activeCenters.filter(c => activeSet.has(c.user_id));
+  }
+
   let catalogByCenter = {};
-  if (req.query?.includeCatalog === '1' && (centers || []).length > 0) {
+  if (req.query?.includeCatalog === '1' && activeCenters.length > 0) {
     const { data: catalogRows } = await supabase
       .from('diagnostic_test_catalog')
       .select('id, center_user_id, test_name, test_category, base_price, turnaround_hours, preparation_notes')
       .eq('is_active', true)
-      .in('center_user_id', centers.map(c => c.user_id))
+      .in('center_user_id', activeCenters.map(c => c.user_id))
       .order('test_name', { ascending: true });
 
     (catalogRows || []).forEach(item => {
@@ -174,7 +186,7 @@ async function handleDirectory(req, res) {
   }
 
   return res.status(200).json({
-    centers: (centers || []).map(c => ({
+    centers: activeCenters.map(c => ({
       ...sanitizeDiagnosticCenterPublicInfo(c),
       catalog: catalogByCenter[c.user_id] || []
     }))

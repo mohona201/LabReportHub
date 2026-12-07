@@ -45,6 +45,7 @@ export default function SettingsPage() {
 
   // Password Modal
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
@@ -66,10 +67,16 @@ export default function SettingsPage() {
     showToast(`${label} ${nextValue ? 'enabled' : 'disabled'}.`, 'info');
   };
 
+  const minPasswordLen = role === 'admin' ? 10 : 8;
+
   const handleChangePassword = async (e) => {
     e.preventDefault();
-    if (!newPassword || newPassword.length < 6) {
-      showToast('Password must be at least 6 characters.', 'warning');
+    if (!currentPassword) {
+      showToast('Please enter your current password to confirm this change.', 'warning');
+      return;
+    }
+    if (!newPassword || newPassword.length < minPasswordLen) {
+      showToast(`Password must be at least ${minPasswordLen} characters.`, 'warning');
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -77,7 +84,7 @@ export default function SettingsPage() {
       return;
     }
 
-    if (!isSupabaseConfigured) {
+    if (!isSupabaseConfigured || !user?.email) {
       showToast('Password management requires connected Supabase authentication.', 'warning');
       return;
     }
@@ -85,8 +92,10 @@ export default function SettingsPage() {
     setIsUpdatingPassword(true);
 
     try {
+      await authService.signIn({ email: user.email, password: currentPassword });
       await authService.updatePassword(newPassword);
       setPasswordModalOpen(false);
+      setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
       showToast('Password updated securely with Supabase Auth.', 'success');
@@ -134,7 +143,7 @@ export default function SettingsPage() {
         });
 
         if (!res.ok) {
-          const errData = await res.json();
+          const errData = await res.json().catch(() => ({}));
           throw new Error(errData.error || 'Server rejected account deletion.');
         }
       }
@@ -364,10 +373,26 @@ export default function SettingsPage() {
         <form onSubmit={handleChangePassword}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             <div className="input-group" style={{ marginBottom: 0 }}>
-              <label className="input-label" htmlFor="new-pw">New Password (Min 6 characters)</label>
+              <label className="input-label" htmlFor="current-pw">Current Password</label>
+              <input
+                id="current-pw"
+                name="currentPassword"
+                type="password"
+                autoComplete="current-password"
+                required
+                className="input-field"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+              />
+            </div>
+
+            <div className="input-group" style={{ marginBottom: 0 }}>
+              <label className="input-label" htmlFor="new-pw">New Password (Min {minPasswordLen} characters)</label>
               <input
                 id="new-pw"
+                name="newPassword"
                 type="password"
+                autoComplete="new-password"
                 required
                 className="input-field"
                 value={newPassword}
@@ -379,7 +404,9 @@ export default function SettingsPage() {
               <label className="input-label" htmlFor="confirm-pw">Confirm New Password</label>
               <input
                 id="confirm-pw"
+                name="confirmPassword"
                 type="password"
+                autoComplete="new-password"
                 required
                 className="input-field"
                 value={confirmPassword}

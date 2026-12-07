@@ -33,7 +33,17 @@ const ACTIVITY_LABELS = {
   referral_created: 'Created medical test referral',
   referral_result_submitted: 'Patient submitted test result for referral',
   referral_reviewed: 'Completed review of medical test referral',
-  referral_cancelled: 'Cancelled medical test referral'
+  referral_cancelled: 'Cancelled medical test referral',
+  diagnostic_order_created: 'Diagnostic test order created',
+  diagnostic_payment_recorded: 'Diagnostic payment recorded',
+  diagnostic_report_uploaded: 'Diagnostic center published verified report',
+  diagnostic_center_selected: 'Patient assigned diagnostic center to referral',
+  diagnostic_center_registered: 'Diagnostic center registered for review',
+  diagnostic_center_approved: 'Diagnostic center approved',
+  diagnostic_center_rejected: 'Diagnostic center application rejected',
+  diagnostic_center_suspended: 'Diagnostic center access suspended',
+  doctor_profile_updated: 'Updated professional practitioner profile',
+  signed_url_issued: 'Authorized document preview'
 };
 
 export default function DoctorDashboardPage() {
@@ -266,7 +276,7 @@ export default function DoctorDashboardPage() {
       value: uploadedCount,
       subtext: 'Ready for clinical review',
       icon: FileCheck2,
-      path: '/doctor/referrals',
+      path: '/doctor/referrals?status=result_uploaded',
       accentBg: '#FDF1ED',
       accentColor: '#C24127'
     }

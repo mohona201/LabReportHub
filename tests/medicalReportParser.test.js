@@ -127,3 +127,22 @@ test('parseMedicalDocument safely handles empty pages with clear warning', () =>
   assert.ok(result.warnings.some(w => w.includes('OCR engine completed without recognizing any text')));
 });
 
+test('parseCandidateRowFromLine flags cutoff intervals and exponential units accurately', () => {
+  const highChol = parseCandidateRowFromLine('Total Cholesterol 240 mg/dL < 200', 1, 95);
+  assert.ok(highChol);
+  assert.equal(highChol.reportedFlag, 'High');
+
+  const highA1c = parseCandidateRowFromLine('HbA1c 6.4 % <= 5.7', 1, 95);
+  assert.ok(highA1c);
+  assert.equal(highA1c.reportedFlag, 'High');
+
+  const lowHdl = parseCandidateRowFromLine('HDL Cholesterol 32 mg/dL > 40', 1, 95);
+  assert.ok(lowHdl);
+  assert.equal(lowHdl.reportedFlag, 'Low');
+
+  const expWbc = parseCandidateRowFromLine('WBC Count 7.5 10*3/uL 4.0 - 11.0', 1, 94);
+  assert.ok(expWbc);
+  assert.equal(expWbc.unit, '10*3/uL');
+  assert.equal(expWbc.reportedFlag, 'Normal');
+});
+

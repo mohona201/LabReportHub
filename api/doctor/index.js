@@ -247,7 +247,7 @@ async function handleGetPatientMedicalProfile(req, res) {
   if (refList.length > 0) {
     const { data: dOrders } = await supabase
       .from('diagnostic_test_orders')
-      .select('id, referral_id, order_status, payment_status, medical_report_id, report_uploaded_at')
+      .select('id, referral_id, order_status, payment_status, total_price, paid_amount, due_amount, medical_report_id, report_uploaded_at')
       .in('referral_id', refList.map(r => r.id))
       .neq('order_status', 'cancelled');
     (dOrders || []).forEach(o => ordMap.set(o.referral_id, o));

@@ -47,7 +47,7 @@ export default function SharePage() {
     if (isSupabaseConfigured && session?.user) {
       try {
         const links = await shareService.listShareLinks(session.user.id);
-        setActiveLinks(links || []);
+        setActiveLinks((links || []).filter(l => !l.isRevoked && !l.isExpired));
       } catch (err) {
         if (import.meta.env.DEV) console.warn('Error loading share links:', err.message);
       }
@@ -355,17 +355,17 @@ export default function SharePage() {
                 {activeLinks.map((link) => (
                   <tr key={link.id}>
                     <td style={{ fontWeight: 700, color: 'var(--black)' }}>
-                      {link.recipient_name || 'Healthcare Provider'}
+                      {link.recipientName || 'Healthcare Provider'}
                     </td>
                     <td style={{ fontSize: '12.5px', color: 'var(--graphite)' }}>
-                      {formatDisplayDate(link.created_at)}
+                      {formatDisplayDate(link.createdAt)}
                     </td>
                     <td style={{ fontSize: '12.5px', color: 'var(--orange)', fontWeight: 600 }}>
-                      {formatDisplayDate(link.expires_at)}
+                      {formatDisplayDate(link.expiresAt)}
                     </td>
                     <td>
-                      <span className={`badge ${link.pin_hash ? 'badge-attention' : 'badge-neutral'}`} style={{ fontSize: '11px' }}>
-                        {link.pin_hash ? 'PIN Required' : 'Open Link'}
+                      <span className={`badge ${link.hasPin ? 'badge-attention' : 'badge-neutral'}`} style={{ fontSize: '11px' }}>
+                        {link.hasPin ? 'PIN Required' : 'Open Link'}
                       </span>
                     </td>
                     <td style={{ textAlign: 'right' }}>
@@ -401,15 +401,15 @@ export default function SharePage() {
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                   <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--black)' }}>
-                    {link.recipient_name || 'Healthcare Provider'}
+                    {link.recipientName || 'Healthcare Provider'}
                   </span>
-                  <span className={`badge ${link.pin_hash ? 'badge-attention' : 'badge-neutral'}`} style={{ fontSize: '11px' }}>
-                    {link.pin_hash ? 'PIN Required' : 'Open Link'}
+                  <span className={`badge ${link.hasPin ? 'badge-attention' : 'badge-neutral'}`} style={{ fontSize: '11px' }}>
+                    {link.hasPin ? 'PIN Required' : 'Open Link'}
                   </span>
                 </div>
                 <div style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                  <span>Created: {formatDisplayDate(link.created_at)}</span>
-                  <span style={{ color: 'var(--orange)', fontWeight: 600 }}>Expires: {formatDisplayDate(link.expires_at)}</span>
+                  <span>Created: {formatDisplayDate(link.createdAt)}</span>
+                  <span style={{ color: 'var(--orange)', fontWeight: 600 }}>Expires: {formatDisplayDate(link.expiresAt)}</span>
                 </div>
                 <button
                   type="button"

@@ -359,9 +359,39 @@ test('E2E: Responsive Mobile-First Viewport & Layout Audit', async (t) => {
       const shareText = await page.evaluate(() => document.body.innerText);
       assert.ok(!/bcrypt/i.test(shareText), 'SharePage must not show inaccurate bcrypt wording');
 
+      // Verify 15-Page Website PDF export removed on desktop & mobile sidebars and fallback works cleanly
+      for (const vp of [{ width: 1440, height: 900 }, { width: 375, height: 667 }]) {
+        await page.setViewport(vp);
+        await page.goto(`${BASE_URL}/dashboard`, { waitUntil: 'networkidle0' });
+        const sidebarAudit = await page.evaluate(() => {
+          const sidebar = document.querySelector('.app-sidebar');
+          const text = sidebar ? sidebar.innerText : '';
+          const pdfLinks = document.querySelectorAll('a[href*="design-pdf"]');
+          const navLinks = Array.from(document.querySelectorAll('.app-sidebar nav a'));
+          const brokenHeight = navLinks.some((a) => a.getBoundingClientRect().height < 36);
+          return {
+            hasSidebar: Boolean(sidebar),
+            hasObsoletePdfText: /15-Page\s*PDF|A4 Presentation/i.test(text),
+            designPdfLinkCount: pdfLinks.length,
+            navLinkCount: navLinks.length,
+            brokenHeight
+          };
+        });
+        assert.strictEqual(sidebarAudit.hasSidebar, true);
+        assert.strictEqual(sidebarAudit.hasObsoletePdfText, false, `Obsolete 15-Page PDF text found at ${vp.width}px`);
+        assert.strictEqual(sidebarAudit.designPdfLinkCount, 0, `/design-pdf link found at ${vp.width}px`);
+        assert.ok(sidebarAudit.navLinkCount >= 5, 'Remaining navigation items must still render');
+        assert.strictEqual(sidebarAudit.brokenHeight, false);
+      }
+
+      // Obsolete /design-pdf URL must redirect cleanly to / without crashing
+      await page.goto(`${BASE_URL}/design-pdf`, { waitUntil: 'networkidle0' });
+      const redirectedPath = new URL(page.url()).pathname;
+      assert.strictEqual(redirectedPath, '/', '/design-pdf must redirect cleanly to /');
+
       assert.strictEqual(pageErrors.length, 0, `Unexpected page errors: ${pageErrors.join('; ')}`);
       assert.strictEqual(consoleErrors.length, 0, `Unexpected console errors: ${consoleErrors.join('; ')}`);
-      console.log('✓ Favicon, tablet auth branding (800px), desktop sidebar close button, share hashing copy, and zero console errors verified.');
+      console.log('✓ Favicon, tablet auth branding (800px), desktop sidebar close button, removed 15-Page PDF check, and zero console errors verified.');
     } finally {
       page.off('pageerror', onPageError);
       page.off('console', onConsole);

@@ -9,8 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test --test-concurrency=1 tests/*.test.js",
-    "test:e2e": "node tests/ocrBrowser.e2e.test.js",
-    "export-pdf": "node scripts/generate-pdf.js"
+    "test:e2e": "node tests/ocrBrowser.e2e.test.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.118.0",

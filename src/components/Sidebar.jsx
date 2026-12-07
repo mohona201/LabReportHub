@@ -11,7 +11,6 @@ import {
   AlertOctagon,
   LogOut,
   HelpCircle,
-  Printer,
   Syringe,
   X,
   Stethoscope,
@@ -30,7 +29,7 @@ import {
 import BrandLogo from './BrandLogo';
 import { useApp } from '../context/AppContext';
 
-export default function Sidebar({ isOpen = false, onClose = () => {} }) {
+export default function Sidebar({ isOpen = false, onClose = () => { } }) {
   const {
     user,
     doctorProfile,
@@ -369,38 +368,6 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
             })}
           </div>
         ))}
-
-        {role === 'patient' && (
-          <div style={{ marginTop: '8px', paddingTop: '12px', borderTop: '1px solid #222222' }}>
-            <NavLink
-              to="/design-pdf"
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={onClose}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '11px',
-                padding: '10px 14px',
-                minHeight: '44px',
-                borderRadius: 'var(--radius-md)',
-                textDecoration: 'none',
-                fontSize: '13px',
-                fontWeight: 600,
-                color: '#E8F1EB',
-                backgroundColor: 'rgba(57, 115, 90, 0.18)',
-                border: '1px solid rgba(57, 115, 90, 0.4)',
-                transition: 'all 0.15s ease'
-              }}
-            >
-              <Printer size={16} strokeWidth={2.2} color="#5BAA86" />
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <span style={{ color: '#FFFFFF' }}>15-Page PDF Export</span>
-                <span style={{ fontSize: '10px', color: '#97D5B6', fontWeight: 500 }}>Print / A4 Presentation</span>
-              </div>
-            </NavLink>
-          </div>
-        )}
       </nav>
 
       {/* User Section & Bottom Actions */}

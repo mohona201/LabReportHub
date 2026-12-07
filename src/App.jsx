@@ -24,7 +24,6 @@ const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
 const EmptyStatesPage = lazy(() => import('./pages/EmptyStatesPage'));
-const DesignPdfPage = lazy(() => import('./pages/DesignPdfPage'));
 const PatientDoctorsPage = lazy(() => import('./pages/PatientDoctorsPage'));
 const PatientPrescriptionsPage = lazy(() => import('./pages/PatientPrescriptionsPage'));
 const PatientReferralsPage = lazy(() => import('./pages/PatientReferralsPage'));
@@ -200,9 +199,6 @@ export default function App() {
           <Route path="/settings" element={<RoleRoute allowedRoles={['patient', 'doctor', 'diagnostic_center', 'admin']}><SettingsPage /></RoleRoute>} />
           <Route path="/notifications" element={<RoleRoute allowedRoles={['patient', 'doctor', 'diagnostic_center', 'admin']}><NotificationsPage /></RoleRoute>} />
         </Route>
-
-        {/* Dedicated Print-Ready 15-Page PDF Route */}
-        <Route path="/design-pdf" element={<DesignPdfPage />} />
 
         {/* Fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />

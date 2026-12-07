@@ -52,3 +52,49 @@ test('assert zero occurrences of demo modes, demo providers, and fake personas a
   assert.deepEqual(violations, [], `Demo references found in source code:\n${violations.join('\n')}`);
 });
 
+test('assert obsolete 15-page website PDF feature is removed while medical PDF functionality remains intact', () => {
+  const removedFiles = [
+    'src/pages/DesignPdfPage.jsx',
+    'src/components/PdfScreenShell.jsx',
+    'src/styles/print.css',
+    'scripts/generate-pdf.js',
+    'scripts/check-pages.js',
+    'LabReportHub_HighFidelity_Design_Presentation.pdf'
+  ];
+  for (const rel of removedFiles) {
+    assert.equal(fs.existsSync(path.resolve(process.cwd(), rel)), false, `${rel} must remain removed`);
+  }
+
+  const srcDir = path.resolve(process.cwd(), 'src');
+  const sourceFiles = getAllSourceFiles(srcDir);
+  const forbiddenWebsitePdfPatterns = [
+    { pattern: /\/design-pdf/i, label: '/design-pdf route' },
+    { pattern: /DesignPdfPage/i, label: 'DesignPdfPage' },
+    { pattern: /PdfScreenShell/i, label: 'PdfScreenShell' },
+    { pattern: /15-Page PDF/i, label: '15-Page PDF Export' }
+  ];
+
+  const violations = [];
+  for (const file of sourceFiles) {
+    const content = fs.readFileSync(file, 'utf8');
+    const relPath = path.relative(process.cwd(), file);
+    for (const { pattern, label } of forbiddenWebsitePdfPatterns) {
+      if (pattern.test(content)) {
+        violations.push(`${relPath} still references removed feature: ${label}`);
+      }
+    }
+  }
+  assert.deepEqual(violations, [], `Removed 15-page website PDF references found:\n${violations.join('\n')}`);
+
+  // Confirm preserved medical PDF features remain present
+  const preservedFiles = [
+    'src/services/ocr/pdfInputService.js',
+    'src/components/DocumentPreviewModal.jsx',
+    'src/pages/CompareGraphView.jsx',
+    'src/services/ocr/prescriptionOcrService.js'
+  ];
+  for (const rel of preservedFiles) {
+    assert.equal(fs.existsSync(path.resolve(process.cwd(), rel)), true, `Medical PDF module must be preserved: ${rel}`);
+  }
+});
+
